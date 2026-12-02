@@ -25,7 +25,8 @@ use crate::settings::ShellProfile;
 #[cfg(test)]
 use crate::settings::ThemeApplyScopes;
 use crate::settings::{
-    default_left_presets, default_presets, CommandPreset, LocalizationMode, Preferences,
+    default_left_presets, default_presets, ButtonTint, CommandPreset, LocalizationMode,
+    Preferences, PresetKind,
 };
 use crate::shortcuts::{ShortcutAction, ShortcutAssignError, ShortcutChord};
 #[cfg(not(target_arch = "wasm32"))]
@@ -520,6 +521,9 @@ pub struct ButtonsApp {
     preset_label_draft: String,
     preset_command_draft: String,
     preset_send_enter_draft: bool,
+    preset_kind_draft: PresetKind,
+    preset_tint_draft: ButtonTint,
+    preset_wide_draft: bool,
     preset_editor_error: Option<String>,
     confirm_preset_reset: bool,
     preset_settings_collection: PresetCollection,
@@ -1131,6 +1135,8 @@ enum AiHelpCommand {
         press_enter: bool,
     },
     OpenSettings,
+    /// Add these entries (buttons, separators) to the end of the left panel.
+    AddToDock(Vec<CommandPreset>),
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1676,6 +1682,9 @@ impl ButtonsApp {
             preset_label_draft: String::new(),
             preset_command_draft: String::new(),
             preset_send_enter_draft: true,
+            preset_kind_draft: PresetKind::Command,
+            preset_tint_draft: ButtonTint::default(),
+            preset_wide_draft: false,
             preset_editor_error: None,
             confirm_preset_reset: false,
             preset_settings_collection: PresetCollection::Commands,
@@ -2667,20 +2676,25 @@ impl ButtonsApp {
                 .preferences
                 .presets
                 .iter()
+                .filter(|preset| preset.is_command())
                 .map(|preset| crate::session::actions::PresetInfo {
                     kind: "preset".into(),
                     label: preset.label.clone(),
                     command: preset.command.clone(),
                     send_enter: preset.send_enter,
                 })
-                .chain(self.preferences.ssh_presets.iter().map(|preset| {
-                    crate::session::actions::PresetInfo {
-                        kind: "sshPreset".into(),
-                        label: preset.label.clone(),
-                        command: preset.command.clone(),
-                        send_enter: preset.send_enter,
-                    }
-                }))
+                .chain(
+                    self.preferences
+                        .ssh_presets
+                        .iter()
+                        .filter(|preset| preset.is_command())
+                        .map(|preset| crate::session::actions::PresetInfo {
+                            kind: "sshPreset".into(),
+                            label: preset.label.clone(),
+                            command: preset.command.clone(),
+                            send_enter: preset.send_enter,
+                        }),
+                )
                 .collect(),
         }
     }
@@ -3433,6 +3447,9 @@ impl ButtonsApp {
         let Some(preset) = self.presets(collection).get(index).cloned() else {
             return;
         };
+        if !preset.is_command() {
+            return;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(tab) = self.tabs.get_mut(self.focused) {
             tab.write(preset.terminal_payload());
@@ -3455,6 +3472,9 @@ impl ButtonsApp {
         self.preset_label_draft.clear();
         self.preset_command_draft.clear();
         self.preset_send_enter_draft = true;
+        self.preset_kind_draft = PresetKind::Command;
+        self.preset_tint_draft = ButtonTint::default();
+        self.preset_wide_draft = false;
         self.preset_editor_error = None;
         self.show_preset_editor = true;
     }
@@ -3468,15 +3488,31 @@ impl ButtonsApp {
         self.preset_label_draft = preset.label;
         self.preset_command_draft = preset.command;
         self.preset_send_enter_draft = preset.send_enter;
+        self.preset_kind_draft = preset.kind;
+        self.preset_tint_draft = preset.tint;
+        self.preset_wide_draft = preset.wide;
         self.preset_editor_error = None;
         self.show_preset_editor = true;
     }
 
     fn save_preset_draft(&mut self) -> bool {
+        // Only the left panel has separators, gaps and tints.
+        let left = self.preset_editor_collection == PresetCollection::Ssh;
         let preset = CommandPreset {
             label: self.preset_label_draft.clone(),
             command: self.preset_command_draft.clone(),
             send_enter: self.preset_send_enter_draft,
+            kind: if left {
+                self.preset_kind_draft
+            } else {
+                PresetKind::Command
+            },
+            tint: if left {
+                self.preset_tint_draft
+            } else {
+                ButtonTint::default()
+            },
+            wide: left && self.preset_wide_draft,
         };
         let Some(preset) = preset.normalized() else {
             self.preset_editor_error = Some("Label and command are both required.".into());
@@ -3999,6 +4035,17 @@ impl ButtonsApp {
                 let presets = self.preferences.ssh_presets.clone();
                 let mut action = None;
                 for (index, preset) in presets.iter().enumerate() {
+                    match preset.kind {
+                        PresetKind::Command => {}
+                        PresetKind::Separator => {
+                            ui.separator();
+                            continue;
+                        }
+                        PresetKind::Spacer => {
+                            ui.add_space(12.0);
+                            continue;
+                        }
+                    }
                     let response = ui
                         .add_sized(
                             [ui.available_width(), 30.0],
@@ -5508,56 +5555,7 @@ impl ButtonsApp {
             );
             ui.add_space(4.0);
         }
-        if self.preferences.dock_compact {
-            wrapping_row(ui, |ui| {
-                for (index, preset) in presets.iter().enumerate() {
-                    let response = ui
-                        .spaced_button(&preset.label)
-                        .on_hover_text(preset_hover_text(&self.locale, preset));
-                    if response.clicked() {
-                        action = Some(PresetAction::Run(PresetCollection::Ssh, index));
-                    }
-                    preset_button_menu(
-                        ui,
-                        &response,
-                        &self.locale,
-                        PresetCollection::Ssh,
-                        index,
-                        self.preferences.show_action_buttons,
-                        &mut action,
-                    );
-                }
-            });
-        } else {
-            for (index, preset) in presets.iter().enumerate() {
-                ui.horizontal(|ui| {
-                    let action_width = if self.preferences.show_action_buttons {
-                        24.0
-                    } else {
-                        0.0
-                    };
-                    let button_width = (ui.available_width() - action_width - 4.0).max(40.0);
-                    let response = ui
-                        .add_sized(
-                            [button_width, 30.0],
-                            crate::ui_text::button(ui, &preset.label),
-                        )
-                        .on_hover_text(preset_hover_text(&self.locale, preset));
-                    if response.clicked() {
-                        action = Some(PresetAction::Run(PresetCollection::Ssh, index));
-                    }
-                    preset_button_menu(
-                        ui,
-                        &response,
-                        &self.locale,
-                        PresetCollection::Ssh,
-                        index,
-                        self.preferences.show_action_buttons,
-                        &mut action,
-                    );
-                });
-            }
-        }
+        self.dock_preset_list(ui, &presets, &mut action);
         if ui
             .add_sized(
                 [ui.available_width(), 28.0],
@@ -14998,7 +14996,22 @@ impl ButtonsApp {
                     &self.font_catalog,
                     &self.preferences.typography.settings,
                 );
-                ui.spaced_label(crate::i18n::literal(&self.locale, "Button label"));
+                #[cfg(not(target_arch = "wasm32"))]
+                let is_command = if self.preset_editor_collection == PresetCollection::Ssh {
+                    self.preset_layout_editor(ui);
+                    ui.add_space(6.0);
+                    self.preset_kind_draft == PresetKind::Command
+                } else {
+                    true
+                };
+                #[cfg(target_arch = "wasm32")]
+                let is_command = true;
+                if is_command || self.preset_kind_draft == PresetKind::Separator {
+                ui.spaced_label(if is_command {
+                    crate::i18n::literal(&self.locale, "Button label")
+                } else {
+                    crate::i18n::literal(&self.locale, "Label on the line (optional)")
+                });
                 ui.add(
                     egui::TextEdit::singleline(&mut self.preset_label_draft)
                         .hint_text(crate::i18n::literal(&self.locale, "Git status"))
@@ -15014,6 +15027,8 @@ impl ButtonsApp {
                         }
                     }
                 });
+                }
+                if is_command {
                 ui.add_space(8.0);
                 ui.spaced_label(crate::i18n::literal(&self.locale, "Command or text"));
                 ui.add(
@@ -15032,6 +15047,7 @@ impl ButtonsApp {
                     .small()
                     .color(ui.visuals().weak_text_color()),
                 );
+                }
                 if let Some(error) = &self.preset_editor_error {
                     ui.add_space(6.0);
                     ui.spaced_colored_label(ui.visuals().error_fg_color, error);
@@ -18752,6 +18768,8 @@ mod copied_toast;
 mod dock_arrange;
 #[cfg(not(target_arch = "wasm32"))]
 mod dock_nav;
+#[cfg(not(target_arch = "wasm32"))]
+mod dock_style;
 mod docs_capture;
 #[cfg(not(target_arch = "wasm32"))]
 mod feature_flags;

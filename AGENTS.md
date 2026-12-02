@@ -277,6 +277,14 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   with a long listing: the `ls` line scrolls off screen. In-terminal folder
   buttons (`src/app/folder_chips.rs`, `DockNavigation::in_terminal`) reuse
   that parser; spans are cached per pane by output sequence/scroll/size.
+  A listing's output ends at the next row that starts with the same prompt
+  text (`dock_nav::newest_listing`), so later output never adds folders.
+- Left panel entries are `CommandPreset`s with a `kind` (Command, Separator,
+  Spacer), `tint` and `wide` (`src/app/dock_style.rs`). Separators and
+  gaps never run and are left out of the control API's preset list.
+  `with_tint` swaps the visuals and restores them; a `ui.scope` would make
+  a child `Ui` and break the dock's wrapping rows. AI Help adds entries
+  through `AiHelpCommand::AddToDock` (`dock_entries_from_code`).
 - Shell integration (OSC 133/633): vte ignores these, so
   `session::marks::MarkScanner` finds them in `OutputCapture`'s raw observer
   and keeps a `CommandLog` (exit codes, absolute output positions). Scripts:

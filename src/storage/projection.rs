@@ -241,6 +241,7 @@ fn parse_preset(value: &Value) -> Option<CommandPreset> {
         label,
         command,
         send_enter,
+        ..CommandPreset::default()
     })
 }
 

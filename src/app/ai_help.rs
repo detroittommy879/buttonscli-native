@@ -441,7 +441,7 @@ impl ChatView {
                         if message.is_empty() && state.busy {
                             ui.spaced_weak(crate::i18n::literal(&self.locale, "Thinking…"));
                         } else if *assistant {
-                            render_message(ui, &self.locale, message);
+                            render_message(ui, &self.locale, message, Some(queue));
                         } else {
                             ui.add(egui::Label::new(message).wrap().selectable(true));
                         }
@@ -462,8 +462,13 @@ impl ChatView {
                             crate::assistant::reply::SuggestedAction::Command { label, description, command, .. } => {
                                 ui.spaced_strong(label);
                                 ui.spaced_label(description);
-                                code_block_with_locale(ui, &self.locale, command);
+                                code_block_with_locale(ui, &self.locale, command, None);
                                 wrapping_row(ui, |ui| {
+                                    if ui.button(crate::i18n::literal(&self.locale, "Add to left panel")).on_hover_text(crate::i18n::literal(&self.locale, "Adds a button for this command to the left panel. It types the command without pressing Enter.")).clicked() {
+                                        let mut preset = CommandPreset::new(label, command, false);
+                                        preset.label = short_label(label);
+                                        queue(AiHelpCommand::AddToDock(vec![preset]));
+                                    }
                                     if ui.add_enabled(ready, egui::Button::new(crate::i18n::literal(&self.locale, "Insert"))).clicked() {
                                         queue(AiHelpCommand::Deliver { target_id, action: action.clone(), press_enter: false });
                                     }
@@ -507,22 +512,132 @@ impl ChatView {
 
 #[cfg(test)]
 fn code_block(ui: &mut egui::Ui, code: &str) {
-    code_block_with_locale(ui, "en", code);
+    code_block_with_locale(ui, "en", code, None);
 }
 
-fn code_block_with_locale(ui: &mut egui::Ui, locale: &str, code: &str) {
+/// Longest label a button gets from a command or an AI label.
+const DOCK_LABEL_CHARS: usize = 28;
+/// At most this many entries from one code block.
+const DOCK_BLOCK_LIMIT: usize = 40;
+
+/// `text` cut to a button-sized label.
+fn short_label(text: &str) -> String {
+    let text = text.trim();
+    if text.chars().count() <= DOCK_LABEL_CHARS {
+        return text.to_owned();
+    }
+    let cut: String = text.chars().take(DOCK_LABEL_CHARS - 1).collect();
+    format!("{}…", cut.trim_end())
+}
+
+/// Left panel entries for a code block. `Label :: command` lines name their
+/// button, `--- Title` lines are separators, a `# comment` names the command
+/// after it, and lines ending in `\` continue on the next line. Every other
+/// line is a command labeled with its own text. Buttons type without Enter:
+/// AI text is reviewed in the terminal before it runs.
+pub(super) fn dock_entries_from_code(code: &str) -> Vec<CommandPreset> {
+    let mut entries = Vec::new();
+    let mut pending_label: Option<String> = None;
+    let mut continued = String::new();
+    for line in code.lines() {
+        let line = line.trim();
+        if let Some(head) = line.strip_suffix('\\') {
+            continued.push_str(head.trim_end());
+            continued.push(' ');
+            continue;
+        }
+        let line = if continued.is_empty() {
+            line.to_owned()
+        } else {
+            format!("{}{line}", std::mem::take(&mut continued))
+        };
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if let Some(title) = line.strip_prefix("---") {
+            let title = title.trim().trim_matches('-').trim();
+            entries.push(CommandPreset {
+                kind: crate::settings::PresetKind::Separator,
+                label: short_label(title),
+                command: String::new(),
+                send_enter: false,
+                ..CommandPreset::default()
+            });
+            pending_label = None;
+            continue;
+        }
+        if let Some(comment) = line.strip_prefix('#') {
+            let comment = comment.trim();
+            if !comment.is_empty() && !comment.starts_with('!') {
+                pending_label = Some(short_label(comment));
+            }
+            continue;
+        }
+        let (label, command) = match line.split_once(" :: ") {
+            Some((label, command)) if !label.trim().is_empty() && !command.trim().is_empty() => {
+                (short_label(label), command.trim().to_owned())
+            }
+            _ => (
+                pending_label.take().unwrap_or_else(|| short_label(line)),
+                line.to_owned(),
+            ),
+        };
+        pending_label = None;
+        entries.push(CommandPreset::new(&label, &command, false));
+        if entries.len() >= DOCK_BLOCK_LIMIT {
+            break;
+        }
+    }
+    entries
+}
+
+fn code_block_with_locale(
+    ui: &mut egui::Ui,
+    locale: &str,
+    code: &str,
+    queue: Option<&dyn Fn(AiHelpCommand)>,
+) {
     egui::Frame::new()
         .fill(ui.visuals().code_bg_color)
         .corner_radius(5)
         .inner_margin(8)
         .show(ui, |ui| {
             ui.set_width((ui.available_width() - 1.0).max(0.0));
-            if ui
-                .spaced_small_button(crate::i18n::literal(locale, "Copy code"))
-                .clicked()
-            {
-                ui.ctx().copy_text(code.to_owned());
-            }
+            wrapping_row(ui, |ui| {
+                if ui
+                    .spaced_small_button(crate::i18n::literal(locale, "Copy code"))
+                    .clicked()
+                {
+                    ui.ctx().copy_text(code.to_owned());
+                }
+                let Some(queue) = queue else {
+                    return;
+                };
+                let buttons = dock_entries_from_code(code)
+                    .iter()
+                    .filter(|entry| entry.is_command())
+                    .count();
+                if buttons == 0 {
+                    return;
+                }
+                let label = if buttons == 1 {
+                    crate::i18n::literal(locale, "Add to left panel").to_string()
+                } else {
+                    crate::i18n::literal(locale, "Add {count} buttons to left panel")
+                        .replace("{count}", &buttons.to_string())
+                };
+                if ui
+                    .spaced_small_button(label)
+                    .on_hover_text(crate::i18n::literal(
+                        locale,
+                        "One button per command line (a # comment above a line names it; Label :: command and --- Title lines work too). Buttons type the command without pressing Enter, so you can review it.",
+                    ))
+                    .clicked()
+                {
+                    queue(AiHelpCommand::AddToDock(dock_entries_from_code(code)));
+                }
+            });
             ui.add(
                 egui::Label::new(RichText::new(code).monospace())
                     .wrap()
@@ -644,11 +759,16 @@ fn inline_text(ui: &egui::Ui, source: &str, strong: bool) -> egui::text::LayoutJ
     job
 }
 
-fn render_message(ui: &mut egui::Ui, locale: &str, message: &str) {
+fn render_message(
+    ui: &mut egui::Ui,
+    locale: &str,
+    message: &str,
+    queue: Option<&dyn Fn(AiHelpCommand)>,
+) {
     for block in chat_blocks(message) {
         match block {
             ChatBlock::Code(code) => {
-                code_block_with_locale(ui, locale, code);
+                code_block_with_locale(ui, locale, code, queue);
             }
             ChatBlock::Text(text) => {
                 for line in text.lines() {
@@ -777,6 +897,26 @@ impl ButtonsApp {
                 AiHelpCommand::OpenSettings => {
                     self.show_settings = true;
                     self.settings_tab = SettingsTab::Providers;
+                }
+                AiHelpCommand::AddToDock(entries) => {
+                    let added = entries.iter().filter(|entry| entry.is_command()).count();
+                    let entries: Vec<_> = entries
+                        .into_iter()
+                        .filter_map(CommandPreset::normalized)
+                        .collect();
+                    if entries.is_empty() {
+                        continue;
+                    }
+                    self.preferences.ssh_presets.extend(entries);
+                    self.preferences.show_sidebar = true;
+                    self.persist_native_preferences();
+                    self.notice = Some(
+                        crate::i18n::literal(
+                            &locale,
+                            "Added {count} to the left panel. They type without pressing Enter; edit a button to make it run at once.",
+                        )
+                        .replace("{count}", &added.to_string()),
+                    );
                 }
                 AiHelpCommand::Deliver {
                     target_id,
