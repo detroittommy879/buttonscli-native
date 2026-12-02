@@ -15,6 +15,8 @@ pub(super) struct FolderSpan {
     pub column: usize,
     pub width: usize,
     pub name: String,
+    /// What clicking it types (`cd "name"`, or through the listed folder).
+    pub command: String,
 }
 
 /// Where each listed folder appears in the rows after the listing.
@@ -23,9 +25,12 @@ pub(super) fn folder_spans(rows: &[(String, Vec<bool>)]) -> Vec<FolderSpan> {
     if names.is_empty() {
         return Vec::new();
     }
-    let start = dock_nav::listing_start(rows);
+    let (start, end, dir) = match dock_nav::newest_listing(rows) {
+        Some(listing) => (listing.start, listing.end, listing.dir),
+        None => (0, rows.len(), dock_nav::ListingDir::Here),
+    };
     let mut spans = Vec::new();
-    for (row, (text, colored)) in rows.iter().enumerate().skip(start) {
+    for (row, (text, colored)) in rows.iter().enumerate().take(end).skip(start) {
         let chars: Vec<char> = text.chars().collect();
         for name in &names {
             let needle: Vec<char> = name.chars().collect();
@@ -53,6 +58,7 @@ pub(super) fn folder_spans(rows: &[(String, Vec<bool>)]) -> Vec<FolderSpan> {
                         column,
                         width: needle.len(),
                         name: name.clone(),
+                        command: dock_nav::folder_cd_command(&dir, name),
                     });
                 }
                 from = end.max(column + 1);
@@ -153,9 +159,9 @@ pub(super) fn paint(
             widget.fg_stroke.color,
         );
         if response.clicked() {
-            run = Some(dock_nav::cd_command(&span.name));
+            run = Some(span.command.clone());
         }
-        response.on_hover_text(dock_nav::cd_command(&span.name));
+        response.on_hover_text(&span.command);
     }
     run
 }
