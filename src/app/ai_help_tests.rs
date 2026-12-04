@@ -666,3 +666,34 @@ fn new_chat_starts_blank_and_keeps_the_terminal_choice() {
     assert_eq!(state.selected_target.as_ref().map(|t| t.0), Some(7));
     assert!(state.include_context && state.agent_mode);
 }
+
+#[test]
+fn code_blocks_become_left_panel_entries() {
+    use crate::settings::PresetKind;
+    let entries = dock_entries_from_code(
+        "--- Disk\n# Check disk space\ndf -h\nFree memory :: free -m\n\njournalctl -u nginx \\\n  --since today\n#!/bin/bash\n",
+    );
+    let shape: Vec<_> = entries
+        .iter()
+        .map(|entry| (entry.kind, entry.label.as_str(), entry.command.as_str()))
+        .collect();
+    assert_eq!(
+        shape,
+        [
+            (PresetKind::Separator, "Disk", ""),
+            (PresetKind::Command, "Check disk space", "df -h"),
+            (PresetKind::Command, "Free memory", "free -m"),
+            (
+                PresetKind::Command,
+                "journalctl -u nginx --since…",
+                "journalctl -u nginx --since today"
+            ),
+        ]
+    );
+    assert!(
+        entries.iter().all(|entry| !entry.send_enter),
+        "AI buttons only type"
+    );
+    assert!(dock_entries_from_code("\n\n").is_empty());
+    assert_eq!(dock_entries_from_code(&"ls\n".repeat(100)).len(), 40);
+}

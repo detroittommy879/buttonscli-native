@@ -44,7 +44,16 @@ impl ButtonsApp {
             .preferences
             .ssh_presets
             .iter()
-            .map(|preset| preset.label.clone())
+            .map(|preset| match preset.kind {
+                crate::settings::PresetKind::Command => preset.label.clone(),
+                crate::settings::PresetKind::Separator if !preset.label.is_empty() => {
+                    format!("── {} ──", preset.label)
+                }
+                crate::settings::PresetKind::Separator => "────────".to_owned(),
+                crate::settings::PresetKind::Spacer => {
+                    crate::i18n::literal(&self.locale, "(gap)").to_string()
+                }
+            })
             .collect();
         let count = labels.len();
         let mut moved = None;

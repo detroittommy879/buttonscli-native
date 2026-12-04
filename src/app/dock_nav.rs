@@ -23,17 +23,154 @@ const LIST_COMMANDS: [&str; 10] = [
 ];
 const MOVE_COMMANDS: [&str; 6] = ["cd", "cd..", "pushd", "popd", "z", "set-location"];
 
-/// The command typed on a prompt line: the text after the last prompt mark.
-fn typed_command(row: &str) -> Option<&str> {
+/// A prompt line split at its last prompt mark: the prompt itself (up to
+/// and including the mark) and the command typed after it, if any.
+fn prompt_parts(row: &str) -> Option<(&str, &str)> {
     let end = row.rfind(['>', '$', '#', '%', '❯'])?;
     let mark = row[end..].chars().next()?;
-    let command = row[end + mark.len_utf8()..].trim();
-    (!command.is_empty()).then_some(command)
+    let split = end + mark.len_utf8();
+    Some((&row[..split], row[split..].trim()))
 }
 
-fn first_word_in(command: &str, words: &[&str]) -> bool {
-    let word = command.split_whitespace().next().unwrap_or_default();
-    words.iter().any(|known| word.eq_ignore_ascii_case(known))
+/// The command typed on a prompt line: the text after the last prompt mark.
+fn typed_command(row: &str) -> Option<&str> {
+    prompt_parts(row)
+        .map(|(_, command)| command)
+        .filter(|command| !command.is_empty())
+}
+
+/// The parts of a command line run one after another (`a && b; c`).
+fn segments(command: &str) -> impl Iterator<Item = &str> {
+    command
+        .split("&&")
+        .flat_map(|part| part.split("||"))
+        .flat_map(|part| part.split(';'))
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+}
+
+/// The words of one command, without `sudo`/`command`-style prefixes and a
+/// leading backslash (`\ls` skips aliases), and without anything piped on.
+fn command_words(segment: &str) -> Vec<&str> {
+    let before_pipe = segment.split('|').next().unwrap_or_default();
+    let mut words: Vec<&str> = before_pipe.split_whitespace().collect();
+    while words.first().is_some_and(|word| {
+        ["sudo", "doas", "command", "builtin", "nocorrect", "noglob"]
+            .iter()
+            .any(|prefix| word.eq_ignore_ascii_case(prefix))
+    }) {
+        words.remove(0);
+    }
+    if let Some(first) = words.first_mut() {
+        *first = first.trim_start_matches('\\');
+    }
+    words
+}
+
+fn is_one_of(word: Option<&&str>, known: &[&str]) -> bool {
+    word.is_some_and(|word| known.iter().any(|known| word.eq_ignore_ascii_case(known)))
+}
+
+/// Which folder a listing command listed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum ListingDir {
+    /// The current folder.
+    Here,
+    /// One other folder (`ls src`): buttons cd into `src/<name>`.
+    Path(String),
+    /// Several folders or a pattern: names alone cannot tell where they are.
+    Unknown,
+}
+
+/// The listing a command line runs, if its last part is a listing command
+/// (`cd src && ls` counts; `ls | wc -l` does not, nothing is listed).
+fn listing_command(command: &str) -> Option<ListingDir> {
+    let last = segments(command).last()?;
+    let words = command_words(last);
+    if !is_one_of(words.first(), &LIST_COMMANDS) {
+        return None;
+    }
+    if last.contains('|')
+        && !last.split('|').skip(1).all(|piped| {
+            ["more", "less", "head", "tail"]
+                .contains(&piped.split_whitespace().next().unwrap_or_default())
+        })
+    {
+        return None;
+    }
+    let paths: Vec<&str> = words[1..]
+        .iter()
+        .copied()
+        .filter(|word| !word.starts_with('-'))
+        .collect();
+    Some(match paths.as_slice() {
+        [] => ListingDir::Here,
+        [path] if *path == "." || *path == "./" => ListingDir::Here,
+        [path] if !path.contains(['*', '?', '[', '{', '$', '`']) => {
+            ListingDir::Path(path.trim_matches(['"', '\'']).to_owned())
+        }
+        _ => ListingDir::Unknown,
+    })
+}
+
+/// True when a command line changes the folder (`cd`, `pushd`, also after `&&`).
+fn moves_folder(command: &str) -> bool {
+    segments(command).any(|segment| is_one_of(command_words(segment).first(), &MOVE_COMMANDS))
+}
+
+/// A word like `10:03`, `10:03:44` or `10:03:44.123456789`.
+fn is_time(word: &str) -> bool {
+    let mut parts = word.splitn(2, ':');
+    let hours = parts.next().unwrap_or_default();
+    let Some(rest) = parts.next() else {
+        return false;
+    };
+    let minutes = rest.split(':').next().unwrap_or_default();
+    (1..=2).contains(&hours.len())
+        && hours.bytes().all(|b| b.is_ascii_digit())
+        && minutes.len() == 2
+        && minutes.bytes().all(|b| b.is_ascii_digit())
+        && rest
+            .bytes()
+            .all(|b| b.is_ascii_digit() || b == b':' || b == b'.')
+}
+
+fn all_digits(word: &str, lengths: std::ops::RangeInclusive<usize>) -> bool {
+    lengths.contains(&word.len()) && word.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// The name in a Unix long listing row: everything after its time (`17:31`),
+/// or after its year in `Dec  2  2025` form, plus an optional `+0000` zone.
+/// Works for `ls -l` with any `--time-style`, `eza -l` and `lsd -l`.
+fn unix_long_name(row: &str) -> Option<&str> {
+    let mut words = Vec::new();
+    let mut rest = row;
+    let mut offset = 0;
+    while let Some(start) = rest.find(|c: char| !c.is_whitespace()) {
+        let len = rest[start..]
+            .find(char::is_whitespace)
+            .unwrap_or(rest.len() - start);
+        words.push((offset + start, &rest[start..start + len]));
+        offset += start + len;
+        rest = &row[offset..];
+    }
+    let date_end = (3..words.len()).find(|&index| {
+        let word = words[index].1;
+        is_time(word)
+            || (all_digits(word, 4..=4)
+                && all_digits(words[index - 1].1, 1..=2)
+                && words[index - 2].1.chars().all(char::is_alphabetic))
+    })?;
+    let mut name_at = date_end + 1;
+    if words.get(name_at).is_some_and(|(_, word)| {
+        word.len() == 5
+            && (word.starts_with('+') || word.starts_with('-'))
+            && all_digits(&word[1..], 4..=4)
+    }) {
+        name_at += 1;
+    }
+    let (start, _) = *words.get(name_at)?;
+    Some(row[start..].trim())
 }
 
 /// A folder named by one row of a long listing, if it is one.
@@ -44,23 +181,19 @@ fn long_listing_folder(row: &str) -> Option<String> {
     }
     let mode = row.split_whitespace().next()?;
     let is_mode = |allowed: &str| mode.chars().all(|c| allowed.contains(c));
-    // Fields before the name: PowerShell "d----- date time [AM]", `ls -l`
-    // "drwxr-xr-x links owner group size month day time".
-    let skip = if mode.len() >= 10 && mode.starts_with('d') && is_mode("drwxsStT-+.@") {
-        8
-    } else if (5..=6).contains(&mode.len()) && mode.starts_with('d') && is_mode("darhsl-") {
-        let meridiem = row
-            .split_whitespace()
-            .nth(3)
-            .is_some_and(|word| word == "AM" || word == "PM");
-        if meridiem {
-            4
-        } else {
-            3
-        }
-    } else {
+    // `ls -l` / `eza -l`: "drwxr-xr-x links owner group size date name".
+    if mode.len() >= 10 && mode.starts_with('d') && is_mode("drwxsStT-+.@") {
+        return unix_long_name(row).map(str::to_owned);
+    }
+    // PowerShell: "d----- date time [AM] name".
+    if !((5..=6).contains(&mode.len()) && mode.starts_with('d') && is_mode("darhsl-")) {
         return None;
-    };
+    }
+    let meridiem = row
+        .split_whitespace()
+        .nth(3)
+        .is_some_and(|word| word == "AM" || word == "PM");
+    let skip = if meridiem { 4 } else { 3 };
     let mut rest = row.trim_start();
     for _ in 0..skip {
         let end = rest.find(char::is_whitespace)?;
@@ -69,30 +202,55 @@ fn long_listing_folder(row: &str) -> Option<String> {
     Some(rest.trim().to_owned())
 }
 
-/// The row after the newest listing command on screen (0 if it scrolled off).
-pub(super) fn listing_start(rows: &[(String, Vec<bool>)]) -> usize {
-    rows.iter()
-        .rposition(|(text, _)| {
-            typed_command(text).is_some_and(|command| first_word_in(command, &LIST_COMMANDS))
-        })
-        .map_or(0, |row| row + 1)
+/// The newest listing on screen: the rows its output may use and what it
+/// listed. `None` when its command scrolled off (or there is none).
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Listing {
+    /// First output row.
+    pub(super) start: usize,
+    /// One past the last output row: the next prompt with the same prompt
+    /// text, so later output (`docker ps`, `git log`) never adds folders.
+    pub(super) end: usize,
+    pub(super) dir: ListingDir,
+}
+
+pub(super) fn newest_listing(rows: &[(String, Vec<bool>)]) -> Option<Listing> {
+    let (row, dir, prompt) = rows.iter().enumerate().rev().find_map(|(row, (text, _))| {
+        let (prompt, command) = prompt_parts(text)?;
+        listing_command(command).map(|dir| (row, dir, prompt.trim()))
+    })?;
+    let start = row + 1;
+    let end = rows[start..]
+        .iter()
+        .position(|(text, _)| !prompt.is_empty() && text.trim_start().starts_with(prompt))
+        .map_or(rows.len(), |offset| start + offset);
+    Some(Listing { start, end, dir })
+}
+
+/// The folder the newest listing on screen listed.
+pub(super) fn listing_dir(rows: &[(String, Vec<bool>)]) -> ListingDir {
+    newest_listing(rows).map_or(ListingDir::Here, |listing| listing.dir)
 }
 
 /// Folder names in the newest listing on screen. `rows` are the displayed
 /// lines with a flag per character for folder-colored cells.
 pub(super) fn listed_folders(rows: &[(String, Vec<bool>)]) -> Vec<String> {
-    let listing = rows.iter().rposition(|(text, _)| {
-        typed_command(text).is_some_and(|command| first_word_in(command, &LIST_COMMANDS))
-    });
+    let listing = newest_listing(rows);
+    if listing
+        .as_ref()
+        .is_some_and(|listing| listing.dir == ListingDir::Unknown)
+    {
+        return Vec::new();
+    }
     // A long listing scrolls its command off the screen. Then only rows
     // shaped like a long listing count: other programs print blue text too.
-    let (start, by_color) = match listing {
-        Some(row) => (row + 1, true),
-        None => (0, false),
+    let (start, end, by_color) = match &listing {
+        Some(listing) => (listing.start, listing.end, true),
+        None => (0, rows.len(), false),
     };
-    let moved = rows[start..].iter().any(|(text, _)| {
-        typed_command(text).is_some_and(|command| first_word_in(command, &MOVE_COMMANDS))
-    });
+    let moved = rows[start..]
+        .iter()
+        .any(|(text, _)| typed_command(text).is_some_and(moves_folder));
     if moved {
         return Vec::new();
     }
@@ -108,7 +266,7 @@ pub(super) fn listed_folders(rows: &[(String, Vec<bool>)]) -> Vec<String> {
             folders.push(name.to_owned());
         }
     };
-    for (text, colored) in &rows[start..] {
+    for (text, colored) in &rows[start..end] {
         if let Some(name) = long_listing_folder(text) {
             add(&name);
             continue;
@@ -140,6 +298,24 @@ pub(super) fn listed_folders(rows: &[(String, Vec<bool>)]) -> Vec<String> {
         }
     }
     folders
+}
+
+/// `cd` into folder `name` of a listing of `dir`.
+pub(super) fn folder_cd_command(dir: &ListingDir, name: &str) -> String {
+    let ListingDir::Path(dir) = dir else {
+        return cd_command(name);
+    };
+    let separator = if dir.contains('\\') && !dir.contains('/') {
+        '\\'
+    } else {
+        '/'
+    };
+    let joined = format!("{}{separator}{name}", dir.trim_end_matches(['/', '\\']));
+    // `~` only expands unquoted.
+    match joined.strip_prefix("~/") {
+        Some(rest) => format!("cd ~/{}", cd_command(rest).trim_start_matches("cd ")),
+        None => cd_command(&joined),
+    }
 }
 
 /// `cd` into `name`, quoted so bash, PowerShell and cmd all accept it.
@@ -206,8 +382,12 @@ impl ButtonsApp {
                         .terminal_mode
                         .contains(egui_term::TerminalMode::ALT_SCREEN)
                 })
-                .map(|tab| listed_folders(&tab.backend.screen_rows()))
-                .unwrap_or_default();
+                .map(|tab| {
+                    let rows = tab.backend.screen_rows();
+                    (listed_folders(&rows), listing_dir(&rows))
+                })
+                .unwrap_or((Vec::new(), ListingDir::Here));
+            let (folders, dir) = folders;
             if folders.is_empty() {
                 ui.spaced_label(
                     RichText::new(crate::i18n::literal(
@@ -220,7 +400,7 @@ impl ButtonsApp {
             } else {
                 wrapping_row(ui, |ui| {
                     for name in &folders {
-                        let command = cd_command(name);
+                        let command = folder_cd_command(&dir, name);
                         if ui
                             .spaced_button(format!("▸ {name}"))
                             .on_hover_text(&command)
@@ -354,6 +534,61 @@ mod tests {
         assert_eq!(listed_folders(&scrolled), ["src"]);
         let blue = vec![("docs  a.txt".to_owned(), vec![true; 11])];
         assert!(listed_folders(&blue).is_empty());
+    }
+
+    #[test]
+    fn chained_and_prefixed_listings_count_and_other_output_does_not() {
+        let rows = plain(&[
+            "tom@box:~$ cd app && sudo \\ls -la",
+            "drwxr-xr-x  5 tom tom 4096 Nov 12 10:03 src",
+            "tom@box:~$ docker ps",
+            "drwxr-xr-x  5 tom tom 4096 Nov 12 10:03 not-a-listing",
+        ]);
+        assert_eq!(listed_folders(&rows), ["src"], "ends at the next prompt");
+        assert_eq!(listing_command("ls | wc -l"), None, "nothing listed");
+        assert_eq!(listing_command("ls -la | less"), Some(ListingDir::Here));
+        assert!(
+            listed_folders(&plain(&["$ ls a b", "docs/"])).is_empty(),
+            "two folders listed"
+        );
+        let rows = plain(&["$ ls && cd docs", "docs/", "$ "]);
+        assert!(listed_folders(&rows).is_empty(), "a chained cd moves too");
+    }
+
+    #[test]
+    fn long_listing_names_follow_the_time_in_any_style() {
+        for row in [
+            "drwxr-xr-x  2 tom tom 4096 Dec  2 01:05 my stuff",
+            "drwxr-xr-x  2 tom tom 4096 Dec  2  2025 my stuff",
+            "drwxr-xr-x  2 tom tom 4096 2026-12-02 01:05 my stuff",
+            "drwxr-xr-x  2 tom tom 4096 2026-12-02 01:05:33.123456789 +0000 my stuff",
+            "drwxr-xr-x@ - tom 30 Nov 17:31 my stuff",
+            "drwxr-xr-x. 7 opc opc 4096 Dec  2 01:05 my stuff",
+        ] {
+            assert_eq!(
+                long_listing_folder(row).as_deref(),
+                Some("my stuff"),
+                "{row}"
+            );
+        }
+    }
+
+    #[test]
+    fn listing_another_folder_cds_through_it() {
+        let rows = plain(&["$ ls -F /var/www", "html/  logs/"]);
+        assert_eq!(listed_folders(&rows), ["html", "logs"]);
+        let dir = listing_dir(&rows);
+        assert_eq!(dir, ListingDir::Path("/var/www".into()));
+        assert_eq!(folder_cd_command(&dir, "html"), "cd \"/var/www/html\"");
+        assert_eq!(
+            folder_cd_command(&ListingDir::Path("~/src/".into()), "app"),
+            "cd ~/\"src/app\""
+        );
+        assert_eq!(
+            folder_cd_command(&ListingDir::Path("C:\\code".into()), "app"),
+            "cd \"C:\\code\\app\""
+        );
+        assert_eq!(folder_cd_command(&ListingDir::Here, "app"), "cd \"app\"");
     }
 
     #[test]

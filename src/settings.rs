@@ -141,6 +141,64 @@ pub(crate) struct CommandPreset {
     pub(crate) label: String,
     pub(crate) command: String,
     pub(crate) send_enter: bool,
+    /// A command button, or a separator line / gap that only arranges the
+    /// panel. Absent in older files: a command.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) kind: PresetKind,
+    /// Offsets from the theme's own button colors, for this button only.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) tint: ButtonTint,
+    /// In the compact dock: a row of its own, full width.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) wide: bool,
+}
+
+fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
+}
+
+/// What a dock entry is. Separators and gaps never send anything.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum PresetKind {
+    #[default]
+    Command,
+    /// A line across the panel; the label, if any, is drawn on it.
+    Separator,
+    /// Empty space that also starts a new row.
+    Spacer,
+}
+
+/// Per-button color offsets on top of the current theme. Whole numbers so
+/// presets stay `Eq` and files stay readable: hue in degrees, the others in
+/// percent (-100..=100). All zero = the theme's colors unchanged.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub(crate) struct ButtonTint {
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) hue: i16,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) saturation: i8,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) brightness: i8,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) contrast: i8,
+}
+
+impl ButtonTint {
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))] // The web demo has no tints.
+    pub(crate) fn is_plain(&self) -> bool {
+        *self == Self::default()
+    }
+
+    pub(crate) fn clamped(self) -> Self {
+        Self {
+            hue: self.hue.clamp(-180, 180),
+            saturation: self.saturation.clamp(-100, 100),
+            brightness: self.brightness.clamp(-100, 100),
+            contrast: self.contrast.clamp(-100, 100),
+        }
+    }
 }
 
 impl Default for CommandPreset {
@@ -149,6 +207,9 @@ impl Default for CommandPreset {
             label: "New preset".into(),
             command: String::new(),
             send_enter: true,
+            kind: PresetKind::Command,
+            tint: ButtonTint::default(),
+            wide: false,
         }
     }
 }
@@ -159,9 +220,16 @@ impl CommandPreset {
             label: label.into(),
             command: command.into(),
             send_enter,
+            ..Self::default()
         }
     }
 
+    pub(crate) fn is_command(&self) -> bool {
+        self.kind == PresetKind::Command
+    }
+
+    /// Trimmed and checked. Commands need a label and a command; a separator
+    /// may have a label; a gap has neither.
     pub(crate) fn normalized(mut self) -> Option<Self> {
         self.label = self.label.trim().to_owned();
         self.command = self
@@ -169,7 +237,22 @@ impl CommandPreset {
             .trim_end_matches(&['\r', '\n'][..])
             .trim()
             .to_owned();
-        (!self.label.is_empty() && !self.command.is_empty()).then_some(self)
+        self.tint = self.tint.clamped();
+        match self.kind {
+            PresetKind::Command => {
+                (!self.label.is_empty() && !self.command.is_empty()).then_some(self)
+            }
+            PresetKind::Separator | PresetKind::Spacer => {
+                if self.kind == PresetKind::Spacer {
+                    self.label.clear();
+                }
+                self.command.clear();
+                self.send_enter = false;
+                self.tint = ButtonTint::default();
+                self.wide = false;
+                Some(self)
+            }
+        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]

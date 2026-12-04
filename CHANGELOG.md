@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- **Left panel separators, gaps and full-width buttons.** The left command
+  editor has a **Type** choice: **Button**, **Separator line** (with an
+  optional label on the line) or **Gap**. Buttons can take a row of their own
+  in the compact dock (**Full width**).
+- **Per-button colors in the left panel.** Hue, saturation, brightness and
+  text contrast sliders shift one button's colors relative to the current
+  theme, with a live preview. No new theme is needed, and the button follows
+  theme changes.
+- **AI Help → Add to left panel.** Code blocks in answers get a button that
+  adds each command as a left-panel button (a `# comment` above a line names
+  it; `Label :: command` and `--- Title` lines work too), and suggested
+  commands get one as well. Ask AI Help to "fill my left panel with server
+  maintenance commands" and add the whole block with one click. Added buttons
+  type their command without pressing Enter.
+- **Copied to clipboard** is bigger, uses the pane hover label's font, and
+  has a thin outline around its backing.
+- Folder buttons are more reliable: `cd app && ls`, `sudo ls` and `\ls`
+  count as listings, `ls /var/www` gives buttons that `cd` into
+  `/var/www/<name>`, `ls a b` gives none (the folders are ambiguous), and
+  output of later commands (`docker ps`, `git log`) no longer adds folders.
+  Long listings work with any `--time-style` and with `eza -l`.
 - Saved shaders keep their identity: renaming one and choosing **Update in
   shader list** updates it instead of adding a second entry, and the new
   **Fork** button saves a separate copy ("Name v2") that leaves the original
