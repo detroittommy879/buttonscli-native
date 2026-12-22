@@ -378,7 +378,7 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   gaps never run and are left out of the control API's preset list.
   `with_tint` swaps the visuals and restores them; a `ui.scope` would make
   a child `Ui` and break the dock's wrapping rows. AI Help adds entries
-  through `AiHelpCommand::AddToDock` (`dock_entries_from_code`).
+  through `AiHelpCommand::AddToDock` (`CodeKind::dock_entries`).
 - Shell integration (OSC 133/633): vte ignores these, so
   `session::marks::MarkScanner` finds them in `OutputCapture`'s raw observer
   and keeps a `CommandLog` (exit codes, absolute output positions). Scripts:
