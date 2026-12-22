@@ -657,22 +657,23 @@ impl AnswerActions<'_> {
     /// The Paste buttons with the command beside them, or below them when
     /// the window is too narrow (or the font too large) for both.
     fn paste_row(&self, ui: &mut egui::Ui, item: Pasteable, code: &str) {
-        ui.horizontal_top(|ui| {
-            self.paste_buttons(ui, item);
-            if ui.available_width() >= MIN_COMMAND_WIDTH {
-                ui.vertical(|ui| {
-                    // Line the first row up with the text in the buttons.
-                    ui.add_space(ui.spacing().button_padding.y + 1.5);
-                    code_text(ui, code);
-                });
-                true
-            } else {
-                false
-            }
-        })
-        .inner
-        .then_some(())
-        .unwrap_or_else(|| code_text(ui, code));
+        let beside = ui
+            .horizontal_top(|ui| {
+                self.paste_buttons(ui, item);
+                let fits = ui.available_width() >= MIN_COMMAND_WIDTH;
+                if fits {
+                    ui.vertical(|ui| {
+                        // Line the first row up with the text in the buttons.
+                        ui.add_space(ui.spacing().button_padding.y + 1.5);
+                        code_text(ui, code);
+                    });
+                }
+                fits
+            })
+            .inner;
+        if !beside {
+            code_text(ui, code);
+        }
     }
 
     fn add_to_dock_button(&self, ui: &mut egui::Ui, entries: Vec<CommandPreset>) {
