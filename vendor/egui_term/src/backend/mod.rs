@@ -832,16 +832,11 @@ impl TerminalBackend {
         }
         let history = grid.history_size();
         let screen = grid.screen_lines();
-        let rows = limit
-            .div_ceil(columns)
-            .saturating_add(1)
-            .min(history.saturating_add(screen));
-        // Grid lines run from -history through screen - 1. Count backwards
-        // from the end, rather than subtracting history a second time.
-        let first = screen as i32 - rows as i32;
-        let mut output =
-            String::with_capacity(limit.min(rows.saturating_mul(columns)));
-        for row in first..screen as i32 {
+        // Lines run from -history through screen - 1. Read them newest first:
+        // most are shorter than the pane, so the limit is only known then.
+        let mut lines = Vec::new();
+        let mut chars = 0;
+        for row in (-(history as i32)..screen as i32).rev() {
             let mut line = String::with_capacity(columns);
             for column in 0..columns {
                 push_cell_text(
@@ -849,9 +844,15 @@ impl TerminalBackend {
                     grid.index(Point::new(Line(row), Column(column))),
                 );
             }
-            output.push_str(line.trim_end());
-            output.push('\n');
+            line.truncate(line.trim_end().len());
+            line.push('\n');
+            chars += line.chars().count();
+            lines.push(line);
+            if chars >= limit {
+                break;
+            }
         }
+        let output: String = lines.into_iter().rev().collect();
         let mut chars: Vec<char> = output.chars().rev().take(limit).collect();
         chars.reverse();
         chars.into_iter().collect()
@@ -891,7 +892,12 @@ impl TerminalBackend {
             let grid = terminal.grid();
             let mut url = String::from(grid.index(*start).c);
             for indexed in grid.iter_from(*start) {
-                url.push(indexed.c);
+                // The second half of a wide character is not part of the link.
+                if !indexed.flags.intersects(
+                    Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER,
+                ) {
+                    url.push(indexed.c);
+                }
                 if indexed.point == *end {
                     break;
                 }
@@ -1031,14 +1037,7 @@ impl TerminalBackend {
     }
 
     fn selection_side(&self, x: f32) -> Side {
-        let cell_x = x as usize % self.size.cell_width as usize;
-        let half_cell_width = (self.size.cell_width as f32 / 2.0) as usize;
-
-        if cell_x > half_cell_width {
-            Side::Right
-        } else {
-            Side::Left
-        }
+        selection_side(x, &self.size)
     }
 
     fn resize(
@@ -1056,7 +1055,8 @@ impl TerminalBackend {
 
         let lines = (layout_size.height / font_size.height.floor()) as u16;
         let cols = (layout_size.width / font_size.width.floor()) as u16;
-        if lines > 0 && cols > 0 {
+        // As Alacritty's MIN_COLUMNS: a wide character needs two cells.
+        if lines > 0 && cols > 1 {
             let changed = self.size.num_cols != cols
                 || self.size.num_lines != lines
                 || self.size.cell_height != font_size.height as u16
@@ -1118,9 +1118,63 @@ impl TerminalBackend {
         point: Point,
         regex: &mut RegexSearch,
     ) -> Option<Match> {
-        let x = visible_regex_match_iter(terminal, regex)
-            .find(|rm| rm.contains(&point));
-        x
+        let found = visible_regex_match_iter(terminal, regex)
+            .find(|rm| rm.contains(&point))?;
+        let trimmed = trim_link(terminal, found);
+        trimmed.contains(&point).then_some(trimmed)
+    }
+}
+
+/// Leave out the punctuation around a link, as Alacritty does: the closing
+/// bracket in "(see https://a.test/b)" and the dot that ends a sentence.
+/// Brackets opened inside the link stay ("/wiki/Rust_(language)").
+fn trim_link<T>(term: &Term<T>, found: Match) -> Match {
+    let grid = term.grid();
+    let (start, end) = found.into_inner();
+    let mut open = (0, 0);
+    // The last character worth keeping so far.
+    let mut last = start;
+    let mut cells = grid.iter_from(start);
+    let mut point = start;
+    let mut character = grid[start].c;
+    loop {
+        match character {
+            '(' => open.0 += 1,
+            '[' => open.1 += 1,
+            ')' if open.0 == 0 => break,
+            ']' if open.1 == 0 => break,
+            ')' => open.0 -= 1,
+            ']' => open.1 -= 1,
+            _ => {},
+        }
+        if !matches!(
+            character,
+            '.' | ',' | ':' | ';' | '?' | '!' | '(' | '[' | '\''
+        ) {
+            last = point;
+        }
+        if point >= end {
+            break;
+        }
+        let Some(cell) = cells.next() else { break };
+        point = cell.point;
+        character = cell.c;
+    }
+    start..=last
+}
+
+fn selection_side(x: f32, size: &TerminalSize) -> Side {
+    let cell_width = size.cell_width as usize;
+    // Past the last column (the leftover strip, the scrollbar or outside the
+    // pane) the whole last cell is meant, wherever the pointer is.
+    if x as usize >= cell_width * size.num_cols as usize {
+        return Side::Right;
+    }
+    let half_cell_width = (size.cell_width as f32 / 2.0) as usize;
+    if x as usize % cell_width > half_cell_width {
+        Side::Right
+    } else {
+        Side::Left
     }
 }
 
@@ -1560,6 +1614,11 @@ mod scrollback_tests {
         let tail = backend.plain_text_tail(200_000);
         assert!(tail.contains("history-0\n"), "tail must include scrollback");
         assert!(tail.trim_end().ends_with("history-499"));
+        // Short lines: the limit counts characters, not pane widths.
+        let tail = backend.plain_text_tail(2_000);
+        assert_eq!(tail.chars().count(), 2_000);
+        assert!(tail.contains("history-400\n"), "{tail}");
+        assert!(tail.trim_end().ends_with("history-499"));
     }
 
     #[test]
@@ -1588,6 +1647,46 @@ mod scrollback_tests {
         let matches = collect_search_matches(&history, "older").unwrap();
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].start().line, Line(-1));
+    }
+
+    #[test]
+    fn links_end_before_the_punctuation_around_them() {
+        for (text, expected) in [
+            ("(see https://a.test/b).", "https://a.test/b"),
+            ("https://a.test/b, and", "https://a.test/b"),
+            ("https://a.test/w_(x)", "https://a.test/w_(x)"),
+            ("[https://a.test/b](x)", "https://a.test/b"),
+            ("'https://a.test/?a=1&b=2'!", "https://a.test/?a=1&b=2"),
+            ("https://a.test/", "https://a.test/"),
+        ] {
+            let term = mock_term(text);
+            let found = collect_search_matches(&term, r"https://[^\s]+")
+                .unwrap()
+                .remove(0);
+            let trimmed = trim_link(&term, found);
+            let link: String = (trimmed.start().column.0
+                ..=trimmed.end().column.0)
+                .map(|column| term.grid()[Line(0)][Column(column)].c)
+                .collect();
+            assert_eq!(link, expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn dragging_past_the_right_edge_keeps_the_last_character() {
+        let size = TerminalSize {
+            cell_width: 10,
+            cell_height: 20,
+            num_cols: 8,
+            num_lines: 2,
+            layout_size: Size::new(88.0, 40.0),
+        };
+        assert_eq!(selection_side(71.0, &size), Side::Left);
+        assert_eq!(selection_side(78.0, &size), Side::Right);
+        for x in [80.0, 81.0, 87.0, 92.0, 500.0] {
+            assert_eq!(selection_side(x, &size), Side::Right, "{x}");
+        }
+        assert_eq!(selection_side(-5.0, &size), Side::Left);
     }
 
     #[test]

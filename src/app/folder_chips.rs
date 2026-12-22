@@ -7,6 +7,7 @@
 //! output sequence, scroll position and size), not every frame.
 
 use super::*;
+use unicode_width::UnicodeWidthChar;
 
 /// A folder name on screen: visible row, first column, width in cells.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,10 +54,18 @@ pub(super) fn folder_spans(rows: &[(String, Vec<bool>)]) -> Vec<FolderSpan> {
                 let colored_ok =
                     !colored.contains(&true) || colored.get(column).copied().unwrap_or(false);
                 if before_ok && after_ok && colored_ok {
+                    // Rows hold one entry per character; wide ones (CJK)
+                    // fill two cells on screen.
+                    let cells = |chars: &[char]| {
+                        chars
+                            .iter()
+                            .map(|c| UnicodeWidthChar::width(*c).unwrap_or(1).max(1))
+                            .sum::<usize>()
+                    };
                     spans.push(FolderSpan {
                         row,
-                        column,
-                        width: needle.len(),
+                        column: cells(&chars[..column]),
+                        width: cells(&needle),
                         name: name.clone(),
                         command: dock_nav::folder_cd_command(&dir, name),
                     });
@@ -198,6 +207,16 @@ mod tests {
             .map(|span| (span.row, span.column, span.width, span.name.as_str()))
             .collect();
         assert_eq!(found, [(1, 0, 3, "src"), (1, 14, 4, "docs")]);
+    }
+
+    #[test]
+    fn wide_characters_take_two_cells() {
+        let screen = rows(&[("$ ls", ""), ("文档  src", "##  ###"), ("$ ", "")]);
+        let found: Vec<_> = folder_spans(&screen)
+            .iter()
+            .map(|span| (span.column, span.width, span.name.clone()))
+            .collect();
+        assert_eq!(found, [(0, 4, "文档".into()), (6, 3, "src".into())]);
     }
 
     #[test]

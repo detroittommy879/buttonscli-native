@@ -552,18 +552,15 @@ fn install_embedded_helper(
     fs::create_dir_all(&helper_dir).map_err(|error| error.to_string())?;
     set_private_directory_permissions(&helper_dir)?;
     let helper_path = helper_dir.join(format!("{file_stem}-{name}.mjs"));
-    if helper_path.is_file() {
-        let current = fs::read(&helper_path).map_err(|error| error.to_string())?;
-        if current != helper_source {
-            return Err(format!(
-                "installed native helper does not match its version hash: {}",
-                helper_path.display()
-            ));
-        }
+    // A damaged copy is written again below; refusing it kept the whole
+    // control API from starting until someone deleted the file.
+    if fs::read(&helper_path).is_ok_and(|current| current == helper_source) {
         return Ok(helper_path);
     }
 
     let temp_path = helper_dir.join(format!(".{name}-{}.tmp", std::process::id()));
+    // Left by a crashed run that had the same process ID.
+    let _ = fs::remove_file(&temp_path);
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -1091,7 +1088,11 @@ async fn run_command(
     let target_id = target.id;
     // Shell integration: wait for the next command-finished mark instead of
     // guessing from quiet output (a silent build is not a finished one).
-    let marks = !wait_quiet && target.output_capture.commands().active;
+    // Not while a command is already running: the text goes to that program
+    // (a REPL, ssh, a prompt), and the next finish would be that one's.
+    let log = target.output_capture.commands();
+    let marks = !wait_quiet && log.active && log.running().is_none();
+    let output_before = target.output_capture.position();
     let finished_before = target.output_capture.finished_commands();
     execute_delivery(&state, target_id, prepared).await?;
     let started = std::time::Instant::now();
@@ -1124,12 +1125,17 @@ async fn run_command(
             stable_since = now;
         }
         if let Some(needle) = request.wait_for_text.as_ref() {
+            // Only what came after the payload: older output often holds the
+            // same words from the last run.
+            let new_text = session
+                .output_capture
+                .read_since(output_before, MAX_READ_CHARS);
             let matches = if request.ignore_case {
-                current_text
+                new_text
                     .to_ascii_lowercase()
                     .contains(&needle.to_ascii_lowercase())
             } else {
-                current_text.contains(needle)
+                new_text.contains(needle)
             };
             if matches {
                 matched_text = Some(needle.clone());
@@ -1138,7 +1144,10 @@ async fn run_command(
                 break;
             }
         }
-        if !marks && now.duration_since(stable_since) >= Duration::from_millis(quiet_ms) {
+        // An exited shell never reports a finish.
+        if (!marks || session.exited)
+            && now.duration_since(stable_since) >= Duration::from_millis(quiet_ms)
+        {
             completion_reason = "quiet".into();
             text = current_text;
             break;
@@ -1676,4 +1685,23 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_millis().min(u64::MAX as u128) as u64)
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_damaged_helper_file_is_replaced() {
+        let root =
+            std::env::temp_dir().join(format!("buttonscli-helper-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let path = install_embedded_helper(&root, "helper", b"code").unwrap();
+        fs::write(&path, b"damaged").unwrap();
+        let again = install_embedded_helper(&root, "helper", b"code").unwrap();
+        assert_eq!(again, path);
+        assert_eq!(fs::read(&path).unwrap(), b"code");
+        assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

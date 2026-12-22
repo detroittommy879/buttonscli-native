@@ -518,6 +518,13 @@ cargo build --locked --release --bin buttonscli
   with the keychain entry of profile `default`: probes set
   `tab.simulated = None`. `ViewportCommand::InnerSize` is in points at the
   current zoom, so set pixels-per-point first.
+- Terminal key and mouse tests live in the widget: `cargo test --locked -p egui_term
+  --lib` (plain `cargo test` skips them).
+- Enter in a singleline `TextEdit` drops its focus in egui 0.31: test
+  `lost_focus() && key_pressed(Enter)`, never `has_focus()`.
+- Type-check Windows code from Linux: `apt install gcc-mingw-w64-x86-64`, `rustup
+  target add x86_64-pc-windows-gnu`, then `cargo check --locked --target
+  x86_64-pc-windows-gnu` with its own `CARGO_TARGET_DIR`.
 - `scripts/native-smoke.ps1 -SkipBuild -Release` checks isolated startup, not interactive
   acceptance. Do not rebuild a running test executable; Windows locks it.
 - Real-mouse checks: Win32 `SendInput`/`mouse_event` drags against the isolated

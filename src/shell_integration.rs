@@ -155,7 +155,10 @@ fn prepare_in(
             let Some(script) = write(dir, "buttonscli.fish", FISH) else {
                 return false;
             };
-            let quoted = script.to_string_lossy().replace('\'', "\\'");
+            let quoted = script
+                .to_string_lossy()
+                .replace('\\', "\\\\")
+                .replace('\'', "\\'");
             args.push("--init-command".into());
             args.push(format!("source '{quoted}'"));
         }

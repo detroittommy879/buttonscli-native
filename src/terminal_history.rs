@@ -1,5 +1,7 @@
 //! Opt-in, bounded plain-text snapshots. Only our own files are expired.
+use std::collections::HashMap;
 use std::fs;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread::JoinHandle;
@@ -41,8 +43,9 @@ impl HistoryWriter {
         let worker = std::thread::Builder::new()
             .name("terminal-history".into())
             .spawn(move || {
+                let mut written = HashMap::new();
                 for batch in receiver {
-                    if let Err(error) = save_batch(&folder, &instance, batch) {
+                    if let Err(error) = save_batch(&folder, &instance, batch, &mut written) {
                         let _ = errors_tx.try_send(error);
                     }
                 }
@@ -85,8 +88,18 @@ impl Drop for HistoryWriter {
     }
 }
 
-fn save_batch(root: &Path, instance: &str, batch: Batch) -> Result<(), String> {
-    prune(root, batch.now, batch.retention_days).map_err(|error| error.to_string())?;
+/// `written` holds what each file was last written with, so the 5-second
+/// autosave leaves the disk alone while a terminal is idle.
+fn save_batch(
+    root: &Path,
+    instance: &str,
+    batch: Batch,
+    written: &mut HashMap<PathBuf, u64>,
+) -> Result<(), String> {
+    // One old file that cannot be removed must not stop new snapshots.
+    if let Err(error) = prune(root, batch.now, batch.retention_days) {
+        tracing::warn!("Old terminal history was not removed: {error}");
+    }
     if batch.snapshots.is_empty() {
         return Ok(());
     }
@@ -110,8 +123,17 @@ fn save_batch(root: &Path, instance: &str, batch: Batch) -> Result<(), String> {
             .collect();
         let text: String = snapshot.text.chars().take(SNAPSHOT_CHARS).collect();
         let document = format!("Terminal: {title}\nSaved date (UTC): {}\nSnapshot of retained terminal text; older discarded lines are not included.\n\n{text}", date_folder(day));
+        let mut hasher = DefaultHasher::new();
+        document.hash(&mut hasher);
+        let hash = hasher.finish();
+        if written.get(&path) == Some(&hash) && path.is_file() {
+            continue;
+        }
         atomic_replace(&path, document.as_bytes()).map_err(|error| error.to_string())?;
+        written.insert(path, hash);
     }
+    // Yesterday's paths are not written again.
+    written.retain(|path, _| path.starts_with(&folder));
     Ok(())
 }
 
@@ -144,6 +166,7 @@ fn dated_folder(name: &str) -> bool {
 /// Never recurse or follow links; unknown files/folders are left alone.
 fn prune(root: &Path, now: SystemTime, days: u32) -> std::io::Result<()> {
     let age = Duration::from_secs(days.clamp(1, 365) as u64 * 86_400);
+    let mut failed = Ok(());
     for entry in fs::read_dir(root)? {
         let entry = entry?;
         if !entry.file_type()?.is_dir() || !dated_folder(&entry.file_name().to_string_lossy()) {
@@ -165,13 +188,15 @@ fn prune(root: &Path, now: SystemTime, days: u32) -> std::io::Result<()> {
                 .duration_since(file.metadata()?.modified()?)
                 .is_ok_and(|elapsed| elapsed >= age)
             {
-                fs::remove_file(file.path())?;
+                if let Err(error) = fs::remove_file(file.path()) {
+                    failed = Err(error);
+                }
             }
         }
         // Fails harmlessly if the folder contains anything we do not own.
         let _ = fs::remove_dir(&folder);
     }
-    Ok(())
+    failed
 }
 
 // Gregorian civil date from Unix days (400-year eras), independent of locale.
@@ -209,6 +234,7 @@ mod tests {
         let writer = HistoryWriter::new(&profile).unwrap();
         let root = writer.root.clone();
         let now = SystemTime::now();
+        let mut written = HashMap::new();
         let snapshot = |text: &str| Snapshot {
             id: 3,
             title: "term3".into(),
@@ -222,6 +248,7 @@ mod tests {
                 retention_days: 7,
                 now,
             },
+            &mut written,
         )
         .unwrap();
         save_batch(
@@ -232,10 +259,26 @@ mod tests {
                 retention_days: 7,
                 now,
             },
+            &mut written,
         )
         .unwrap();
         let folder = fs::read_dir(&root).unwrap().next().unwrap().unwrap().path();
         let path = folder.join("native-00000000000000000000000000000000-3.txt");
+        assert!(fs::read_to_string(&path).unwrap().ends_with("new 🦇"));
+        // Unchanged text is not written again; a missing file is.
+        let mut save = || {
+            let batch = Batch {
+                snapshots: vec![snapshot("new 🦇")],
+                retention_days: 7,
+                now,
+            };
+            save_batch(&root, &"0".repeat(32), batch, &mut written).unwrap();
+        };
+        fs::write(&path, "untouched").unwrap();
+        save();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "untouched");
+        fs::remove_file(&path).unwrap();
+        save();
         assert!(fs::read_to_string(&path).unwrap().ends_with("new 🦇"));
         fs::write(folder.join("personal.txt"), "keep").unwrap();
         fs::create_dir(folder.join("nested")).unwrap();

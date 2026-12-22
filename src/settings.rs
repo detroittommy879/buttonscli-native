@@ -1226,7 +1226,8 @@ impl Preferences {
         // the UI refuses to add past a cap, and pane slots past
         // MAX_PANE_LOOKS are kept but not applied.
         self.simulation.persona = self.simulation.persona.chars().take(512).collect();
-        self.simulation.prompt = self.simulation.prompt.chars().take(8192).collect();
+        // As `validate_prompts`: a shorter cut here dropped text it had accepted.
+        self.simulation.prompt = self.simulation.prompt.chars().take(16 * 1024).collect();
         self.shortcuts.normalize();
         for source in [
             &mut self.app_theme_id,
