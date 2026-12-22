@@ -27,6 +27,10 @@ pub struct ThemeDefinition {
     /// Custom text backing colors (`terminal.textBacking`); `None` follows
     /// the global Text backing settings.
     pub text_backing: Option<TextBackingColors>,
+    /// Set on a personal file that only keeps unsaved edits
+    /// (`metadata.editOf`): the ID of the theme they were made to, or empty
+    /// when it has none. Such files are never listed as themes.
+    pub edit_of: Option<String>,
 }
 
 /// How custom text backing colors are laid out (see egui_term's renderer).
@@ -200,6 +204,11 @@ pub struct PaneDividerTheme {
 }
 
 impl ThemeDefinition {
+    /// The file only keeps unsaved edits; lists, Shuffle and Random skip it.
+    pub fn is_edit(&self) -> bool {
+        self.edit_of.is_some()
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn editor_document(document: &Value) -> Result<Self, serde_json::Error> {
         parse_legacy_value("editor", document, ThemeSource::Personal)
@@ -929,6 +938,7 @@ fn native_themes() -> Vec<ThemeDefinition> {
             },
             typography: None,
             text_backing: None,
+            edit_of: None,
         }
     })
     .collect()
@@ -1086,6 +1096,9 @@ fn parse_legacy_value(
         effects: parse_effects(terminal, effects_value),
         typography: parse_typography(&theme["typography"], terminal),
         text_backing: TextBackingColors::from_value(&terminal["textBacking"]),
+        edit_of: (source == ThemeSource::Personal)
+            .then(|| document["metadata"]["editOf"].as_str().map(str::to_owned))
+            .flatten(),
     })
 }
 

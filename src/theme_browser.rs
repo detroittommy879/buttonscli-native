@@ -61,7 +61,7 @@ pub(crate) fn matches(
         .iter()
         .enumerate()
         .filter(|(_, theme)| {
-            if theme.id.starts_with("preview:") {
+            if theme.id.starts_with("preview:") || theme.is_edit() {
                 return false;
             }
             let native = theme.native_version.is_some();
