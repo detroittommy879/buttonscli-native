@@ -468,11 +468,6 @@ mod tests {
                         let (id, _) = app.edit_target_theme();
                         assert!(!app.themes.get(&id).is_edit(), "{case_name}: {id}");
                         assert!(!app.theme_has_changes(), "{case_name}");
-                        let own = edited_pane.map(|pane| app.theme_overrides.get(&pane).cloned());
-                        assert!(
-                            own.is_none_or(|own| own.is_some()),
-                            "{case_name}: the pane keeps a theme of its own"
-                        );
                     }
                 }
                 let _ = std::fs::remove_dir_all(&case.base);

@@ -111,7 +111,7 @@ impl ButtonsApp {
     pub(super) fn save_theme(&mut self, save: &ThemeSave) {
         self.appearance_save_status = Some(if self.edited_pane().is_some() {
             match self.save_pane_theme(save) {
-                Ok(name) => format!("Saved {name} for this pane"),
+                Ok(name) => format!("Saved {name}"),
                 Err(error) => format!("Save failed: {error}"),
             }
         } else {
@@ -833,8 +833,18 @@ mod tests {
         assert_eq!(background(&app, 0), "#111111");
         assert!(!app.theme_has_changes());
 
-        // The shared look works the same way.
+        // A pane that showed the shared look goes back to sharing it.
         app.use_shared_look(0);
+        let pane = app.tabs[0].id;
+        app.retarget_theme_editor(Some(pane)).unwrap();
+        edit(&mut app, "#333333");
+        app.autosave_theme_draft().unwrap();
+        assert!(app.theme_overrides.contains_key(&pane));
+        app.undo_theme_edits();
+        assert!(!app.theme_overrides.contains_key(&pane));
+        assert!(!app.theme_has_changes());
+
+        // The shared look works the same way.
         app.retarget_theme_editor(None).unwrap();
         let shared = app.preferences.theme_id.clone();
         let before = background(&app, 0);
@@ -845,6 +855,33 @@ mod tests {
         assert_eq!(app.preferences.theme_id, shared);
         assert_eq!(background(&app, 0), before);
         assert!(!app.theme_has_changes());
+        let _ = std::fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn opening_the_shaders_page_is_not_an_edit() {
+        let (ctx, mut app, base) = test_app(1, "shaders-page");
+        let mut draft = app.theme_editor.draft().cloned();
+        if draft.is_none() {
+            app.sync_theme_editor_to_current();
+            draft = app.theme_editor.draft().cloned();
+        }
+        let mut draft = draft.unwrap();
+        draft["effects"]
+            .as_object_mut()
+            .unwrap()
+            .remove("shaderBackground");
+        let session = app.theme_editor.session.as_mut().unwrap();
+        session.original = draft.clone();
+        session.document = draft;
+        fonts::install(&ctx, &app.font_catalog);
+        for _ in 0..2 {
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| app.shader_settings(ui));
+            });
+        }
+        assert!(app.theme_editor.draft().is_some());
+        assert!(!app.theme_draft_edited());
         let _ = std::fs::remove_dir_all(base);
     }
 

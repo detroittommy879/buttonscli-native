@@ -6017,7 +6017,7 @@ impl ButtonsApp {
             if let Some(session) = &mut self.theme_editor.session {
                 session.preview_due = None;
             }
-            // Keep saves what the editor shows (numbered if new); Revert drops it.
+            // Keep saves what the editor shows; Revert drops it.
             #[cfg(not(target_arch = "wasm32"))]
             if action == SettingsCloseAction::Keep {
                 if let Err(error) = self.autosave_theme_draft() {
@@ -10497,7 +10497,9 @@ impl ButtonsApp {
                 &mut document["effects"]["shaderBackground"],
                 &json!(shader),
             );
-        } else {
+        } else if !document["effects"]["shaderBackground"].is_null() {
+            // A theme without the field is left alone: opening this page is
+            // not an edit.
             set_theme_document_value(&mut document, "/effects/shaderBackground", Value::Null);
         }
         if document != before {
@@ -12086,7 +12088,7 @@ impl ButtonsApp {
         if !theme_generation_available() {
             return;
         }
-        // Unsaved edits are saved (numbered), like switching panes.
+        // Unsaved edits are kept, like switching panes.
         if let Err(error) = self.autosave_theme_draft() {
             self.theme_generation_message =
                 Some(format!("Could not save the current edit first: {error}"));
@@ -12801,7 +12803,7 @@ impl ButtonsApp {
                     .filter(|tab| self.tabs.iter().any(|t| t.id == *tab));
                 self.theme_editor.status = Some(if pane.is_some() {
                     // Only this pane changes; the shared theme stays as it was.
-                    "Previewing on this pane only. Save to keep it or discard to restore.".into()
+                    "Showing on this pane only.".into()
                 } else {
                     crate::i18n::literal(
                         &self.locale,
@@ -13952,7 +13954,7 @@ impl ButtonsApp {
     }
 
     /// Settles the editor before any look change or a pane closing. An
-    /// edited draft is always kept (saved under the next numbered name), for
+    /// edited draft is always kept (see `theme_edits`), for
     /// one pane or the shared theme, even when the edited pane itself gets a
     /// new theme: restoring the preview instead threw the edit away. If
     /// saving fails, the draft goes to the debug backups and the notice says
@@ -13977,7 +13979,7 @@ impl ButtonsApp {
         self.discard_theme_editor_session();
     }
 
-    /// Saves an edited draft (next numbered name) before something replaces
+    /// Keeps an edited draft (see `theme_edits`) before something replaces
     /// it in the editor. On failure the draft goes to the debug backups and
     /// the notice says so.
     #[cfg(not(target_arch = "wasm32"))]
@@ -14011,8 +14013,8 @@ impl ButtonsApp {
     }
 
     /// "Use on the whole app": the look being edited goes to the app colors
-    /// and every pane. From one pane, its edit is saved first (a new numbered
-    /// theme when it came from another file, as switching panes does) and that
+    /// and every pane. From one pane, its edit is kept first,
+    /// as switching panes does, and that
     /// theme is then used everywhere. From All panes, panes with a theme of
     /// their own (a Library pick, Shuffle's per-pane picks) drop it.
     #[cfg(not(target_arch = "wasm32"))]
@@ -14128,7 +14130,7 @@ impl ButtonsApp {
 
     /// Changes one pane's look from a menu. It goes through the same draft as
     /// Settings → "Edit for: Pane N", so only that pane changes, and the edit
-    /// is saved like any pane edit (as a numbered theme when you switch to
+    /// is kept like any pane edit (when you switch to
     /// another pane, close Settings or quit).
     #[cfg(not(target_arch = "wasm32"))]
     fn edit_pane_look(&mut self, index: usize, edit: impl FnOnce(&mut Value)) {
@@ -14253,7 +14255,7 @@ impl ButtonsApp {
             .and_then(|tab| self.tabs.iter().position(|t| t.id == tab))
             .and_then(|index| displayed.iter().position(|slot| *slot == index))
             .map_or("All panes".to_owned(), |slot| format!("Pane {}", slot + 1));
-        // Switching keeps the edits: they are saved under the next numbered name.
+        // Switching keeps the edits (see `theme_edits`).
         let saved = match self.retarget_theme_editor(wanted) {
             Ok(saved) => saved,
             Err(error) => {
@@ -14271,13 +14273,13 @@ impl ButtonsApp {
                 return;
             }
         };
-        if let Some(name) = saved {
-            self.theme_editor.status = Some(format!("{current}'s changes were saved as {name}."));
+        if saved.is_some() {
+            self.theme_editor.status = Some(format!("{current}'s changes are kept."));
         }
     }
 
     /// Points the editor at another pane (`None` = all panes). The current
-    /// draft is saved first (numbered name) and the editor starts fresh from
+    /// draft is kept first and the editor starts fresh from
     /// the new target's theme. The only way the editor target changes, so the
     /// UI and the tests run the same steps.
     #[cfg(not(target_arch = "wasm32"))]

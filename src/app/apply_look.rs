@@ -191,7 +191,21 @@ impl ButtonsApp {
             LookChange::UndoEdit { theme_id, pane } => {
                 match pane {
                     Some(pane) => {
-                        self.theme_overrides.insert(pane, theme_id);
+                        // A pane edited while it showed the shared look goes
+                        // back to sharing it, so its font does not change.
+                        let prefs = &self.preferences;
+                        if [
+                            &prefs.terminal_theme_id,
+                            &prefs.gradient_theme_id,
+                            &prefs.effects_theme_id,
+                        ]
+                        .into_iter()
+                        .all(|shared| *shared == theme_id)
+                        {
+                            self.theme_overrides.remove(&pane);
+                        } else {
+                            self.theme_overrides.insert(pane, theme_id);
+                        }
                     }
                     None => {
                         let theme = self.themes.get(&theme_id).clone();
@@ -570,7 +584,7 @@ mod tests {
     }
 
     /// The edited pane itself: Use global, closing it (and reopening it) and
-    /// a new theme for it all keep the edit as a numbered theme. They used to
+    /// a new theme for it all keep the edit. They used to
     /// drop the edit or leave the preview's theme behind.
     #[test]
     fn the_edited_pane_keeps_its_edit_when_it_changes_or_closes() {
