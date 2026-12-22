@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "everyday-spring-rain",
+    "name": "Everyday / Spring Rain",
+    "nativeThemeVersion": 1,
+    "description": "Fine rain and slow ripples in soft grey-green."
+  },
+  "theme": {
+    "mode": "dark",
+    "app": {
+      "shell": {
+        "background": "#161e1f",
+        "backgroundSecondary": "#1d2829",
+        "buttonBackground": "#293738",
+        "border": "#394b4b",
+        "textMain": "#e5ebe8",
+        "textDim": "#a4b3ae",
+        "accent": "#a5cba6",
+        "accentHover": "#384b4b",
+        "paneDivider": {
+          "color": "#394b4b",
+          "thickness": 2.0
+        }
+      },
+      "tabs": {
+        "background": "#161e1f",
+        "idleBackground": "#1d2829",
+        "activeBackground": "#384b4b",
+        "activeBorder": "#a5cba6"
+      },
+      "presetDock": {
+        "background": "#1d2829",
+        "buttonBackground": "#293738",
+        "buttonHover": "#384b4b",
+        "buttonText": "#e5ebe8",
+        "accent": "#a5cba6"
+      },
+      "settings": {
+        "background": "#1d2829"
+      },
+      "statusBar": {
+        "background": "#161e1f",
+        "border": "#394b4b",
+        "text": "#a4b3ae",
+        "warning": "#e6cb8c"
+      }
+    },
+    "terminal": {
+      "background": "#182123",
+      "foreground": "#e5ebe8",
+      "ansiColors": {
+        "black": "#5b6472",
+        "red": "#ec9a94",
+        "green": "#a8d19c",
+        "yellow": "#e6cb8c",
+        "blue": "#9cbeee",
+        "magenta": "#cfb2e4",
+        "cyan": "#96d2d0",
+        "white": "#dde2e9",
+        "brightBlack": "#a3acb9",
+        "brightRed": "#ffb8b1",
+        "brightGreen": "#c4e8b9",
+        "brightYellow": "#f6e2ae",
+        "brightBlue": "#bdd6fb",
+        "brightMagenta": "#e2ccf4",
+        "brightCyan": "#b8e8e5",
+        "brightWhite": "#f7f9fc"
+      },
+      "useGradient": true,
+      "gradientType": "linear",
+      "gradientAngle": 180.0,
+      "gradientColors": [
+        "#141c1e",
+        "#1d2a2c",
+        "#27383a",
+        "#2d4141"
+      ],
+      "gradientAnimation": false
+    }
+  },
+  "effects": {
+    "masterDisabled": false,
+    "staticEnabled": false,
+    "scanlinesEnabled": false,
+    "rowBandingEnabled": false,
+    "simpleNoiseEnabled": false,
+    "shaderBackground": {
+      "version": 1,
+      "preset": "aurora",
+      "strength": 1.0,
+      "speed": 1.0,
+      "scale": 1.0,
+      "animated": true,
+      "colors": [
+        "#162023",
+        "#2a3c3e",
+        "#435a59",
+        "#9dbfb4",
+        "#dbe8e4"
+      ],
+      "theme_colors": false,
+      "custom": {
+        "name": "Everyday / Spring Rain",
+        "expression": "var color = mix(c2, c1, smoothstep(-0.5, 0.4, p.y));\ncolor = mix(color, c3, 0.38 * cloud(p * vec2<f32>(1.0, 2.2) + vec2<f32>(t * 0.025, t * 0.01)));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let wide = 64.0 - k * 17.0;\n    let x = (p.x + p.y * 0.10) * wide + k * 13.0;\n    let column = floor(x);\n    let seed = hash(vec2<f32>(column, k + 3.0));\n    let y = p.y * (1.5 - k * 0.25) + t * (0.55 + 0.25 * k + seed * 0.2) + seed * 9.0;\n    let on = step(1.0 - amount, hash(vec2<f32>(column, floor(y) + k * 7.0)));\n    let head = fract(y);\n    let streak = smoothstep(0.0, 0.03, head) * smoothstep(0.30, 0.03, head);\n    let line = 1.0 - smoothstep(0.03, 0.16, abs(fract(x) - 0.5));\n    color = mix(color, c5, line * streak * on * (0.16 + 0.08 * k));\n}\nlet pool = smoothstep(-0.24, -0.5, p.y);\nlet g = vec2<f32>(p.x * 5.0, p.y * 14.0);\nlet cell = floor(g);\nlet age = fract(t * 0.32 + hash(cell) * 5.0);\nlet ring = abs(length((fract(g) - 0.5) * vec2<f32>(1.0, 0.95)) - age * 0.42);\ncolor += c4 * (1.0 - smoothstep(0.01, 0.05, ring)) * (1.0 - age) * pool * 0.30;\nreturn mix(bg, color, strength);",
+        "y_up": true,
+        "variables": [
+          {
+            "name": "amount",
+            "min": 0.1,
+            "max": 1.0,
+            "value": 0.55
+          }
+        ]
+      }
+    }
+  }
+}

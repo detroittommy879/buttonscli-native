@@ -51,6 +51,7 @@ pub struct TerminalView<'a> {
     theme: TerminalTheme,
     background_gradient: Option<BackgroundGradient>,
     background_callback: Option<egui::PaintCallback>,
+    background_rect: Option<Rect>,
     row_banding_color: Option<Color32>,
     text_backing: Option<crate::TextBacking>,
     row_brightness: u8,
@@ -134,6 +135,7 @@ impl<'a> TerminalView<'a> {
             theme: TerminalTheme::default(),
             background_gradient: None,
             background_callback: None,
+            background_rect: None,
             row_banding_color: None,
             text_backing: None,
             row_brightness: 0,
@@ -166,6 +168,13 @@ impl<'a> TerminalView<'a> {
 
     /// Paint a procedural background above the fallback fill but below all
     /// cells, selection and cursor. The host owns the callback and resources.
+    /// Where the background (color, gradient or callback) is painted, when
+    /// it should reach past the cells, such as under a scrollbar beside them.
+    pub fn set_background_rect(mut self, rect: Rect) -> Self {
+        self.background_rect = Some(rect);
+        self
+    }
+
     pub fn set_background_callback(
         mut self,
         callback: Option<egui::PaintCallback>,
@@ -573,24 +582,29 @@ impl<'a> TerminalView<'a> {
         let global_bg =
             self.theme.get_color(Color::Named(NamedColor::Background));
 
+        let background_rect = self
+            .background_rect
+            .unwrap_or(Rect::from_min_max(layout_min, layout_max));
         let background = if let Some(gradient) = self.background_gradient {
-            Shape::mesh(background_gradient_mesh(
-                Rect::from_min_max(layout_min, layout_max),
-                gradient,
-            ))
+            Shape::mesh(background_gradient_mesh(background_rect, gradient))
         } else {
             Shape::Rect(RectShape::filled(
-                Rect::from_min_max(layout_min, layout_max),
+                background_rect,
                 CornerRadius::ZERO,
                 global_bg,
             ))
         };
         let procedural_background = self.background_callback.is_some()
             || self.background_gradient.is_some();
-        let mut shapes = vec![background];
+        // Painted at once, under the cells: only the background may leave
+        // the terminal's own rectangle.
+        let mut behind = painter.clone();
+        behind.set_clip_rect(painter.clip_rect().union(background_rect));
+        behind.add(background);
         if let Some(callback) = self.background_callback {
-            shapes.push(Shape::Callback(callback));
+            behind.add(Shape::Callback(callback));
         }
+        let mut shapes = Vec::new();
         if self.row_brightness > 0 {
             shapes.extend(brightness_banding_shapes(
                 layout.rect,
@@ -606,14 +620,13 @@ impl<'a> TerminalView<'a> {
         // turning the plain foreground (which looked like color was lost).
         let cell_fg = |c: &alacritty_terminal::grid::Indexed<cell::Cell>| {
             let mut fg = if self.draw_bold_bright
-                && c.flags
-                    .intersects(cell::Flags::BOLD | cell::Flags::DIM_BOLD)
+                && c.flags.contains(cell::Flags::BOLD)
             {
                 self.theme.get_bold_color(c.fg)
             } else {
                 self.theme.get_color(c.fg)
             };
-            if c.flags.intersects(cell::Flags::DIM | cell::Flags::DIM_BOLD) {
+            if c.flags.contains(cell::Flags::DIM) {
                 fg = fg.linear_multiply(0.7);
             }
             fg
@@ -690,9 +703,7 @@ impl<'a> TerminalView<'a> {
                 for (rect, color, c) in cells {
                     let mut text = String::from(c.c);
                     text.extend(c.zerowidth().into_iter().flatten());
-                    let bold = c
-                        .flags
-                        .intersects(cell::Flags::BOLD | cell::Flags::DIM_BOLD);
+                    let bold = c.flags.contains(cell::Flags::BOLD);
                     crate::letter_rings::stamps_for(
                         &fonts,
                         rect.center_top(),
@@ -759,10 +770,10 @@ impl<'a> TerminalView<'a> {
 
             let is_wide_char = flags.contains(cell::Flags::WIDE_CHAR);
             let is_inverse = flags.contains(cell::Flags::INVERSE);
-            let is_bold =
-                flags.intersects(cell::Flags::BOLD | cell::Flags::DIM_BOLD);
-            let is_dim =
-                flags.intersects(cell::Flags::DIM | cell::Flags::DIM_BOLD);
+            // `DIM_BOLD` is both bits, so testing for any of it made bold text
+            // dim and dim text bold.
+            let is_bold = flags.contains(cell::Flags::BOLD);
+            let is_dim = flags.contains(cell::Flags::DIM);
             let is_hidden = flags.contains(cell::Flags::HIDDEN);
             let is_selected = content
                 .selectable_range
@@ -2481,6 +2492,18 @@ mod render_parity_tests {
             crate::contrast_ratio(lifted[1].2, Color32::from_rgb(0, 0, 200))
                 >= 7.0
         );
+    }
+
+    #[test]
+    fn bold_text_keeps_full_color_and_only_dim_text_fades() {
+        // One run each: plain red, bold red, dim red, bold and dim red.
+        let (shapes, _) =
+            render(b"\x1b[?25l\x1b[31mA\x1b[1mB\x1b[0;2;31mC\x1b[1mD", true);
+        let texts = texts(&shapes);
+        let red = texts[0].2;
+        assert_eq!(texts[1].2, red, "bold is not dimmed");
+        assert_eq!(texts[2].2, red.linear_multiply(0.7));
+        assert_eq!(texts[3].2, red.linear_multiply(0.7));
     }
 
     fn texts(shapes: &[Shape]) -> Vec<(String, Pos2, Color32)> {

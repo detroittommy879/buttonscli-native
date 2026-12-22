@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "everyday-first-snow",
+    "name": "Everyday / First Snow",
+    "nativeThemeVersion": 1,
+    "description": "Large soft flakes over a deep blue evening."
+  },
+  "theme": {
+    "mode": "dark",
+    "app": {
+      "shell": {
+        "background": "#131c2c",
+        "backgroundSecondary": "#1a2538",
+        "buttonBackground": "#26344b",
+        "border": "#35465f",
+        "textMain": "#e8eef6",
+        "textDim": "#a3b1c6",
+        "accent": "#9cc3ea",
+        "accentHover": "#344663",
+        "paneDivider": {
+          "color": "#35465f",
+          "thickness": 2.0
+        }
+      },
+      "tabs": {
+        "background": "#131c2c",
+        "idleBackground": "#1a2538",
+        "activeBackground": "#344663",
+        "activeBorder": "#9cc3ea"
+      },
+      "presetDock": {
+        "background": "#1a2538",
+        "buttonBackground": "#26344b",
+        "buttonHover": "#344663",
+        "buttonText": "#e8eef6",
+        "accent": "#9cc3ea"
+      },
+      "settings": {
+        "background": "#1a2538"
+      },
+      "statusBar": {
+        "background": "#131c2c",
+        "border": "#35465f",
+        "text": "#a3b1c6",
+        "warning": "#e6cb8c"
+      }
+    },
+    "terminal": {
+      "background": "#142033",
+      "foreground": "#e8eef6",
+      "ansiColors": {
+        "black": "#5b6472",
+        "red": "#ec9a94",
+        "green": "#a8d19c",
+        "yellow": "#e6cb8c",
+        "blue": "#9cbeee",
+        "magenta": "#cfb2e4",
+        "cyan": "#96d2d0",
+        "white": "#dde2e9",
+        "brightBlack": "#a3acb9",
+        "brightRed": "#ffb8b1",
+        "brightGreen": "#c4e8b9",
+        "brightYellow": "#f6e2ae",
+        "brightBlue": "#bdd6fb",
+        "brightMagenta": "#e2ccf4",
+        "brightCyan": "#b8e8e5",
+        "brightWhite": "#f7f9fc"
+      },
+      "useGradient": true,
+      "gradientType": "linear",
+      "gradientAngle": 180.0,
+      "gradientColors": [
+        "#101a2b",
+        "#182840",
+        "#21344f",
+        "#2a405d"
+      ],
+      "gradientAnimation": false
+    }
+  },
+  "effects": {
+    "masterDisabled": false,
+    "staticEnabled": false,
+    "scanlinesEnabled": false,
+    "rowBandingEnabled": false,
+    "simpleNoiseEnabled": false,
+    "shaderBackground": {
+      "version": 1,
+      "preset": "aurora",
+      "strength": 1.0,
+      "speed": 1.0,
+      "scale": 1.0,
+      "animated": true,
+      "colors": [
+        "#111b2d",
+        "#263b58",
+        "#5d7da3",
+        "#9cc3ea",
+        "#eaf2fa"
+      ],
+      "theme_colors": false,
+      "custom": {
+        "name": "Everyday / First Snow",
+        "expression": "var color = mix(c2, c1, smoothstep(-0.55, 0.45, p.y));\ncolor += c3 * 0.10 * cloud(p * vec2<f32>(1.2, 2.4) + vec2<f32>(t * 0.02, 0.0));\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i);\n    let size = 16.0 - k * 2.7;\n    let wind = 0.05 * sin(t * 0.25 + k * 1.7 + p.y * 2.0) + t * 0.008 * k;\n    let q = vec2<f32>(p.x + wind + k * 3.1, p.y + t * (0.022 + 0.011 * k) * fall) * size;\n    let cell = floor(q);\n    let seed = hash(cell + k * 17.0);\n    let spot = 0.28 + 0.44 * hash2(cell + k * 31.0);\n    let r = (0.035 + 0.05 * seed) * (1.0 + k * 0.12);\n    let d = length(fract(q) - spot);\n    let soft = 1.0 - smoothstep(r * (0.75 - k * 0.12), r * 1.5, d);\n    color = mix(color, c5, soft * step(1.0 - amount, seed) * (0.26 + 0.05 * k));\n}\nreturn mix(bg, color, strength);",
+        "y_up": true,
+        "variables": [
+          {
+            "name": "amount",
+            "min": 0.1,
+            "max": 1.0,
+            "value": 0.36
+          },
+          {
+            "name": "fall",
+            "min": 0.2,
+            "max": 2.5,
+            "value": 1.0
+          }
+        ]
+      }
+    }
+  }
+}
