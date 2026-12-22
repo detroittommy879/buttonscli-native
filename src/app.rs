@@ -2120,6 +2120,9 @@ impl ButtonsApp {
             log::warn!("personal theme: {warning}");
         }
         self.preferences = preferences;
+        // Read once at startup otherwise: new tabs kept the old profile's choice.
+        crate::shell_integration::set_enabled(self.preferences.shell_integration.enabled);
+        self.apply_shader_lab();
         self.announcements = Default::default();
         self.refresh_locale();
         self.theme_overrides.clear();
