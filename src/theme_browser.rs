@@ -49,6 +49,63 @@ impl ThemeCollection {
     }
 }
 
+/// "Snow v3" → ("Snow", 3); a name without a number is version 0.
+pub(crate) fn split_version(name: &str) -> (&str, u64) {
+    name.rsplit_once(" v")
+        .and_then(|(base, version)| version.parse().ok().map(|version| (base, version)))
+        .unwrap_or((name, 0))
+}
+
+/// One Library entry: a theme, and how many other versions of it ("Snow",
+/// "Snow v2"…) are folded behind it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Entry {
+    pub(crate) index: usize,
+    pub(crate) folded: usize,
+}
+
+/// Folds numbered versions of the same theme into one entry: the theme in
+/// use (`current`) if it is one of them, else the newest. Families in
+/// `open` stay unfolded. The order of `indices` is kept.
+pub(crate) fn fold_versions(
+    themes: &[ThemeDefinition],
+    indices: &[usize],
+    current: &str,
+    open: &std::collections::BTreeSet<String>,
+) -> Vec<Entry> {
+    let mut families: std::collections::BTreeMap<&str, Vec<usize>> = Default::default();
+    for &index in indices {
+        families
+            .entry(split_version(&themes[index].name).0)
+            .or_default()
+            .push(index);
+    }
+    let shown = |family: &[usize]| {
+        family
+            .iter()
+            .copied()
+            .find(|&index| themes[index].id == current)
+            .or_else(|| {
+                family
+                    .iter()
+                    .copied()
+                    .max_by_key(|&index| split_version(&themes[index].name).1)
+            })
+    };
+    indices
+        .iter()
+        .filter_map(|&index| {
+            let base = split_version(&themes[index].name).0;
+            let family = &families[base];
+            let first = shown(family) == Some(index);
+            (first || open.contains(base)).then_some(Entry {
+                index,
+                folded: if first { family.len() - 1 } else { 0 },
+            })
+        })
+        .collect()
+}
+
 pub(crate) fn matches(
     themes: &[ThemeDefinition],
     search: &str,
@@ -61,7 +118,7 @@ pub(crate) fn matches(
         .iter()
         .enumerate()
         .filter(|(_, theme)| {
-            if theme.id.starts_with("preview:") {
+            if theme.id.starts_with("preview:") || theme.is_edit() {
                 return false;
             }
             let native = theme.native_version.is_some();
@@ -103,6 +160,32 @@ pub(crate) fn matches(
 mod tests {
     use super::*;
     use crate::theme::ThemeCatalog;
+
+    #[test]
+    fn numbered_versions_fold_behind_the_newest_or_the_one_in_use() {
+        let catalog = ThemeCatalog::load();
+        let themes: Vec<_> = ["Snow", "Rain v2", "Snow v10", "Snow v9", "Vivid"]
+            .into_iter()
+            .map(|name| {
+                let mut theme = catalog.get("aurora").clone();
+                theme.id = name.into();
+                theme.name = name.into();
+                theme
+            })
+            .collect();
+        let entry = |index, folded| Entry { index, folded };
+        let mut open = std::collections::BTreeSet::new();
+        assert_eq!(
+            fold_versions(&themes, &[0, 1, 2, 3, 4], "", &open),
+            [entry(1, 0), entry(2, 2), entry(4, 0)]
+        );
+        assert_eq!(
+            fold_versions(&themes, &[0, 1, 2, 3, 4], "Snow v9", &open),
+            [entry(1, 0), entry(3, 2), entry(4, 0)]
+        );
+        open.insert("Snow".into());
+        assert_eq!(fold_versions(&themes, &[0, 1, 2, 3, 4], "", &open).len(), 5);
+    }
 
     #[test]
     fn collection_filter_sort_and_search_preserve_theme_identity() {

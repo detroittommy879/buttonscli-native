@@ -41,7 +41,7 @@ table, the editor): `docs/dev/LOOK-STATE.md`.
    `*_background_override` fields directly; a pane gets a saved look only via
    `put_pane_look`. A new action is a new `look_actions::LookAction`.
 3. **Never lose an edit.** `change_look` calls `settle_pane_draft` first
-   (it saves an edited draft, pane or shared, under the next numbered name). Change the editor target only with
+   (it keeps an edited draft, pane or shared, in a hidden "kept edit" file). Change the editor target only with
    `retarget_theme_editor`. End a draft only with `settle_pane_draft` or
    `discard_theme_editor_session`. Editor state is `theme_editor`
    (`src/app/editor_session.rs`: target, status, `session:
@@ -217,9 +217,14 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
 - The theme/shader editor targets `theme_editor.pane` (a PTY ID) in pane mode:
   the preview overlay shows only on that pane, and saving sets only that
   pane's `theme_overrides`, never shared sources.
-  Edits never block: `autosave_theme_draft` saves them under the next numbered
-  name when switching panes, on Keep and close, and on quit. Never overwrite
-  a theme file that another pane, the shared sources or a bundle uses.
+  Edits never block: `autosave_theme_draft` keeps them when switching panes,
+  on Keep and close, and on quit, in one reused file per pane marked
+  `metadata.editOf` (`ThemeDefinition::is_edit()`). Only the Save buttons
+  (`save_theme`, `src/app/theme_edits.rs`) write a real theme. Every new list
+  of themes must skip `is_edit()`; built-ins must never set `editOf`.
+  Rules: "Themes and kept edits" in `docs/dev/LOOK-STATE.md`.
+- Drawing an editor page must not change the draft (a missing field is not
+  `null`): any difference shows as "unsaved changes" and is written on close.
 - Theme bundles and `pane_looks` are keyed by slot (`slot_order`: displayed
   panes, then other tabs), never by PTY ID. `preferences_to_save` fills
   `pane_looks`; unused slots wait in `pending_pane_looks` for new tabs.
@@ -299,7 +304,7 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   `theme_apply` scopes, per-PTY overrides, Calm mode and unsupported JSON fields.
 - Editor state lives in `theme_editor.session` (`source_id`, draft, original,
   file, preview); open a new one with `EditorSession::new`, after saving or
-  settling the old draft. **New variant** creates a draft; saving creates a file. Library/Edit/Generate
+  settling the old draft. **Save changes** updates the theme, **Save as new theme** makes one. Library/Edit/Generate
   use ordinary page scrolling, with separate positions, not stacked resize panels.
 - Theme shader strings are inert metadata. Do not claim legacy GLSL effects execute.
 - Custom shader code gets `strength`, `bg` and c1–c5; `CustomShader::y_up` (default on)
@@ -520,6 +525,8 @@ cargo build --locked --release --bin buttonscli
   current zoom, so set pixels-per-point first.
 - `scripts/native-smoke.ps1 -SkipBuild -Release` checks isolated startup, not interactive
   acceptance. Do not rebuild a running test executable; Windows locks it.
+- Xvfb checks: `xdotool click` presses and releases inside one frame, which
+  sliders and open egui menus ignore. Use mousedown, a short sleep, mouseup.
 - Real-mouse checks: Win32 `SendInput`/`mouse_event` drags against the isolated
   debug exe, then `Get-Clipboard`. Screenshot first: a miss on the dock looks
   like a failed copy.

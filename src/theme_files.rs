@@ -91,6 +91,7 @@ pub(crate) fn import_theme_file(
     source: &Path,
 ) -> Result<(String, Value, FormatReport), String> {
     let mut document = read_theme_file(source)?;
+    clear_edit_mark(&mut document);
     let report = look_format::validate_theme_document(&document);
     if !report.warnings.is_empty() {
         tracing::warn!(
@@ -123,6 +124,47 @@ pub(crate) fn set_file_identity(document: &mut Value, file_name: &str) {
             Value::String(file_name.trim_end_matches(".json").to_owned()),
         );
     }
+}
+
+/// Added to the name of a file that only keeps unsaved edits.
+const EDIT_SUFFIX: &str = " (edited)";
+
+/// The theme these unsaved edits were made to (empty: none), or `None` for
+/// an ordinary theme document.
+pub(crate) fn edit_of(document: &Value) -> Option<&str> {
+    document["metadata"]["editOf"].as_str()
+}
+
+/// Turns `document` into kept edits of `origin`: marked, and named after it.
+/// Older versions ignore the mark and list the file as a theme.
+pub(crate) fn mark_edit(document: &mut Value, origin: &str) {
+    let name = theme_name_without_edit(document);
+    document["metadata"]["editOf"] = json!(origin);
+    document["metadata"]["name"] = json!(format!("{name}{EDIT_SUFFIX}"));
+}
+
+/// Turns kept edits back into an ordinary theme document.
+pub(crate) fn clear_edit_mark(document: &mut Value) {
+    if edit_of(document).is_none() {
+        return;
+    }
+    let name = theme_name_without_edit(document);
+    document["metadata"]["name"] = json!(name);
+    if let Some(metadata) = document["metadata"].as_object_mut() {
+        metadata.remove("editOf");
+    }
+}
+
+/// The document's name; for kept edits, that of the theme they belong to.
+pub(crate) fn theme_name_without_edit(document: &Value) -> String {
+    let name = document["metadata"]["name"]
+        .as_str()
+        .unwrap_or("Custom theme");
+    match edit_of(document) {
+        Some(_) => name.strip_suffix(EDIT_SUFFIX).unwrap_or(name),
+        None => name,
+    }
+    .to_owned()
 }
 
 /// Saves `document` as a new theme file, under the next free name if

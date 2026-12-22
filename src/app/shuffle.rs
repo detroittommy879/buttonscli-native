@@ -238,7 +238,7 @@ fn ease(t: f32) -> f32 {
 impl ButtonsApp {
     /// The themes Shuffle picks from.
     pub(super) fn shuffle_pool(&self) -> Vec<String> {
-        let themes = self.themes.all().iter();
+        let themes = self.themes.all().iter().filter(|theme| !theme.is_edit());
         match self.preferences.shuffle.pool {
             ShufflePool::Favorites => self
                 .preferences

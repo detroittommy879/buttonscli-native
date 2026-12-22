@@ -32,8 +32,7 @@ Each theme card in the Library has four buttons:
 - **This terminal**: only the active pane.
 - **All terminals**: every pane, but the app's own colors stay as they are.
 
-An unsaved edit of one pane is never lost: it is saved as a new numbered
-theme first.
+Unsaved edits are kept: they stay on their pane until you save or undo them.
 
 - **One pane**: right-click a pane → **Random theme** or a favorite, or use
   **Edit for: Pane N** (below). That pane keeps its look while the shared
@@ -87,13 +86,12 @@ When two or more panes are on screen, the Edit and Shaders tabs show an
 - **Pane N** edits only that pane. Clicking a terminal also switches which
   pane you are editing.
 
-Switching panes never asks you to save: unfinished edits are saved as a new,
-numbered personal theme (for example *Ember Veil 2*), so nothing is lost and
-no other pane's theme is overwritten.
+Switching panes never asks you to save. Your edits stay on that pane, also
+after a restart, and the theme itself does not change until you save.
 
 When your edits won't reach the whole app (you are editing one pane, or
 panes on screen have a theme of their own), the Shaders tab says so next to
-Create with AI and **Keep it**. **Use on the whole app** then saves the
+Create with AI and **Keep it**. **Use on the whole app** then keeps the
 pane's edit and uses it for the app colors and every pane, or, from **All
 panes**, makes every pane use the shared theme again.
 
@@ -102,11 +100,29 @@ panes**, makes every pane use the shared theme again.
 
 ## Making your own theme
 
-- **New from current appearance** (Library) captures what you see now.
-- In **Edit**, **New variant** starts a copy of the current theme; saving
-  writes a personal theme file.
+Change anything in **Edit** or **Shaders** and you see it right away. Then:
+
+- **Save changes to …** updates the theme everywhere it is used. Theme
+  bundles keep the look they were saved with.
+- **Save as new theme** makes a new theme with the name in the box and leaves
+  the old one alone. For a built-in theme this is the only choice.
+- **Undo changes** goes back to the theme as it was last saved.
+
+The same choices are under **Save theme** at the bottom of Settings, and under
+**Save current look as a theme** in the Library.
+
 - **Edit raw theme file…** opens the JSON if you like editing text.
 - Themes import and export as `.json` files, so you can share them.
+
+### Tidying up
+
+Your own themes come first in the Library. *Pur*, *Pur v2* and *Pur v3* show
+as one theme with a **+2 versions** button.
+
+**Library → Tidy up my themes** lists old versions that nothing uses.
+**Put away** hides them; you can bring them back from the same place. It also
+lists edits you never saved, so you can turn one into a theme. Unsaved edits
+that nothing has used for 30 days are removed.
 
 <!-- IMAGE: theme-editor.png — Edit tab with the ANSI palette and gradient controls. | alt: Settings, Themes, Edit: the Edit for row, the theme picker and the first color groups of the theme editor -->
 ![Settings, Themes, Edit: the Edit for row, the theme picker and the first color groups of the theme editor](images/theme-editor.png)

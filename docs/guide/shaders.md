@@ -104,8 +104,7 @@ to four. AI adds them for you when it writes a shader with sliders on.
 - **Status bar → ◆ Bundles** applies a saved (★) or built-in (◆) bundle.
 
 These change only that pane, the same way **Edit for: Pane N** does, and the
-change is saved like any pane edit: as a numbered personal theme when you
-switch panes, close Settings or quit.
+change stays on that pane, also after a restart, until you save or undo it.
 
 **◐ Look → Override panes** sets one Strength for every pane's shader at
 once, whatever each theme says; moving its slider turns it on. Nothing is
@@ -139,8 +138,7 @@ any theme or pane:
 
 A shader is part of a theme. When you are editing **All panes**, saving the
 theme saves the shader. When you are editing one pane, your changes stay on
-that pane and are saved automatically as a numbered personal theme when you
-switch panes or close Settings. To use a shader in many places, save it to
+that pane until you save them into the theme or as a new one, or undo them. To use a shader in many places, save it to
 your shader list or a [theme bundle](theme-bundles.md).
 
 ## Performance

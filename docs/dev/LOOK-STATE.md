@@ -17,8 +17,8 @@ copies. Read this before changing any of it.
    draft ends only through `settle_pane_draft` or
    `discard_theme_editor_session`. Do not set those fields anywhere else.
 3. **Never lose an edit.** Anything that replaces a pane's theme first calls
-   `settle_pane_draft`, which saves an unsaved pane edit under the next
-   numbered name. `clear_theme_preview` only takes the live preview off the
+   `settle_pane_draft`, which keeps an unsaved edit in a hidden file (see
+   Themes and kept edits). `clear_theme_preview` only takes the live preview off the
    screen; the edit stays unsaved in the session.
 4. **Previews never write state.** The editor's live preview is an overlay
    (`EditorSession::preview`) applied when resolving what to draw. It is
@@ -42,7 +42,8 @@ copies. Read this before changing any of it.
 | File | Holds |
 | --- | --- |
 | `native.json` | `Preferences`: the five source IDs, Apply-to scopes, global typography, text backing, Calm, shaders on, Look strength override, Shuffle, saved shaders, theme bundles, `pane_looks`, bar background overrides, divider, row banding, Motion, FPS |
-| `themes/*.json` | Personal themes. Each embeds colors, terminal palette, typography, a **copy** of its shader code, optional own text backing colors, and a `nativeAppearance` copy of some Preferences fields |
+| `themes/archive/*.json` | Themes put away with Tidy up; not loaded |
+| `themes/*.json` | Personal themes and kept edits (`metadata.editOf`). Each embeds colors, terminal palette, typography, a **copy** of its shader code, optional own text backing colors, and a `nativeAppearance` copy of some Preferences fields |
 
 Built in: `assets/themes/*.json` (embedded by `build.rs`), shaders and
 bundles in `assets/library/*.json`, the legacy catalog in
@@ -111,7 +112,7 @@ Every look change goes through `change_look(LookChange, LookSource)` in
 
 1. checks the theme or bundle exists (else does nothing, returns `None`);
 2. settles the editor (`settle_pane_draft`: an edited draft, pane or shared,
-   is saved under the next numbered name; Use global from the shared editor
+   is kept, see Themes and kept edits; Use global from the shared editor
    is the one case that keeps the shared draft open);
 3. snapshots the look (`look_state`), writes the fields through one of the
    `set_*_look` steps, records the change with its source in the look
@@ -122,7 +123,8 @@ Every look change goes through `change_look(LookChange, LookSource)` in
 calm }`, `AllTerminals`, `Pane(index)`), `UseShared { index }` (`None` =
 every pane), `Bundle { name }`, `Shuffle { .. }`, `Preset { look }` or
 `SaveEdit { theme_id, pane }` (the editor just saved its draft; the only
-change that does not settle the editor first, since it is the settling).
+change that does not settle the editor first, since it is the settling), or
+`UndoEdit { theme_id, pane }` (the edits are dropped; back to that theme).
 `LookSource` is `User("<button>")`, `Shuffle`, `Api(client)` or
 `Plugin(id)`. A pane is given a saved look (bundle slot, new terminal, tab
 group, reopened tab) only through `put_pane_look`.
@@ -143,7 +145,8 @@ its `ALL` list); each names its entry function.
 | **Shuffle** step | `shuffle_now` → `Shuffle` | yes (not "Shaders only") | yes, or only the shader | cleared; per-pane picks if "Every pane" | kept on screen unless Shuffle changes fonts | cleared (not "Shaders only") | unchanged |
 | **Look preset** | `apply_look_preset` → `Preset` | Basic/Minimal: theme; Moderate/Showoff: bundle | same | same | Basic: basic fonts | same | Basic/Minimal on, Moderate/Showoff off |
 | **Undo look change** | `undo_look_change` | back | back | back | back | back | back |
-| Editor **Save** (and autosave) | `save_personal_theme_draft` → `SaveEdit` | shared edit: if App ticked | shared edit: Apply-to parts | pane edit: that pane gets the saved file | unchanged (drafts carry the fonts in use) | shared edit: cleared if App ticked | unchanged |
+| Editor **Save changes**, **Save as new theme** (`save_theme`) and autosave | `write_theme_draft` → `SaveEdit` | shared edit: if App ticked | shared edit: Apply-to parts | pane edit: that pane gets the saved file | unchanged (drafts carry the fonts in use) | shared edit: cleared if App ticked | unchanged |
+| Editor **Undo changes** | `undo_theme_edits` → `UndoEdit` | shared edit: if App ticked | shared edit: Apply-to parts | pane edit: back to the theme edited, or to sharing if that is the shared theme | unchanged | unchanged | unchanged |
 
 Undo restores themes, pane themes and fonts, the shared font, bar colors,
 the window appearance fields and the preset switches. It does not restore
@@ -211,7 +214,7 @@ confirm, `preview_due`, `preview`). A session is opened and dropped whole.
 
 - Target: `theme_editor.pane` (a PTY ID) in pane mode, otherwise the shared
   theme. Change it only with `retarget_theme_editor`, which autosaves.
-- Drafts end through `settle_pane_draft` (saves an edited draft, then ends
+- Drafts end through `settle_pane_draft` (keeps an edited draft, then ends
   a pane session; a shared one stays open) or
   `discard_theme_editor_session`.
 - **Previews are an overlay.** `preview_personal_theme_draft` builds
@@ -231,13 +234,41 @@ confirm, `preview_due`, `preview`). A session is opened and dropped whole.
   catalog, bundles, `pane_looks`, closed tabs and the look history never
   see a preview, so nothing has to be restored. `clear_theme_preview`
   takes it off (the draft stays open).
-- Saving (`save_personal_theme_draft`, also autosave) writes the file, ends
+- Saving (`write_theme_draft`, also autosave) writes the file, ends
   the preview, then applies the saved theme through
   `change_look(LookChange::SaveEdit { theme_id, pane })`: the edited pane's
   own theme, or the shared sources ticked in Apply to (other panes keep
   their own themes). It is recorded in the look history.
-- Saving never overwrites a theme file that another pane, the shared
-  sources or a bundle uses: it makes the next numbered copy.
+
+### Themes and kept edits
+
+`src/app/theme_edits.rs`. A **theme** changes only when the user presses a
+Save button. Everything else that writes a draft (switching panes, closing
+Settings, applying something, quitting) writes a **kept edit**:
+
+- A kept edit is a personal theme file whose `metadata.editOf` holds the ID
+  of the theme it came from (`""`: none, e.g. a bundle's snapshot) and whose
+  name is "<theme> (edited)". `ThemeDefinition::is_edit()` is the test.
+  Every list of themes to pick from must skip them (Library, menus, Shuffle,
+  Gallery, look API).
+- There is one per edited pane (and one for the shared look), rewritten in
+  place (`draft_file(DraftWrite::KeptEdit)`). If something else uses that
+  file, a new one is made.
+- **Save changes** (`ThemeSave::Update`) writes the origin theme, so every
+  pane using it changes. Bundles do not: `keep_bundle_looks` first points
+  them at a hidden snapshot of the old look.
+- **Save as new theme** (`ThemeSave::New`) writes a new named theme.
+- A draft with a new name of its own (an AI result, a rename in the raw
+  editor) is autosaved as a normal theme, not a kept edit.
+- Saving refuses when the file changed on disk since it was loaded.
+- `NativeStore::drop_unused_edits` deletes kept edits that nothing uses and
+  that are older than 30 days, at startup, after a copy to the backups.
+- Importing a file clears the mark. Built-in themes must never carry it.
+
+`src/app/theme_shelf.rs` is Library → **Tidy up my themes**: old numbered
+versions nothing uses move to `themes/archive/` and can be brought back with
+the same file name (so the same ID). The Library folds "Name", "Name v2", …
+into one entry (`theme_browser::fold_versions`).
 
 ## Shaders and names
 
