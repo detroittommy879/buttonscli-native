@@ -52,7 +52,7 @@ under **Edit for**). Then choose:
 | **Edit in theme library** | Opens it in the Edit tab to adjust colors first. |
 | **Discard candidate** | Throws it away and puts your previous look back. |
 
-Unsaved edits are saved first as a numbered copy, so nothing is lost.
+Unsaved edits are kept first, so nothing is lost.
 
 ## Checks
 
