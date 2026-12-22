@@ -286,6 +286,8 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   `src/look_format.rs` ("File versions" in `docs/dev/LOOK-STATE.md`).
   Deserialize a bundle only after `look_format::upgrade_bundle`.
   Pane Focus assets regenerate with `python scripts/generate-pane-focus-library.py`.
+  The default looks (`everyday-*`) regenerate with
+  `python scripts/generate-everyday-library.py`; edit the script, not the JSON.
   Bundles queue at most eight looks (no cycling); applying one preserves the
   global shader-enable/Calm/font settings. Include static gradient fallbacks.
 

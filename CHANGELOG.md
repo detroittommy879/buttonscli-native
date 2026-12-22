@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Everyday looks: ten calm themes**, from plain Charcoal and Linen to First
+  Snow, Spring Rain, Autumn Leaves, Winter Village and Northern Lights. Buttons,
+  bars and terminal colors are matched and checked for contrast, and nothing
+  flashes. The **Minimal**, **Moderate** and **Showoff** looks now use them;
+  your own themes and the older bundles are unchanged.
+- **Tidier panels.** Compact left-panel buttons fill each row, the panel title
+  no longer runs under its buttons, bars have a faint shade, lines follow the
+  theme, status bar buttons are one size, and scrollbars stay quiet until you
+  point at them. Shaders and gradients fill the whole pane.
+- Light themes: buttons, disabled buttons and strong text are readable.
+- Fixed: a bundle, Look preset or theme picked outside Settings left the
+  previous theme's button colors on the menu, status bar and top buttons.
+- Fixed: bold terminal text was drawn at 70% strength, and dim text was bold.
 - **Much lighter on Linux.** Memory at a prompt drops from about 400 MB to
   under 200 MB: installed fonts are no longer copied into memory (this helps
   Windows and macOS too), and OpenGL is not started when Vulkan is enough.
