@@ -832,16 +832,11 @@ impl TerminalBackend {
         }
         let history = grid.history_size();
         let screen = grid.screen_lines();
-        let rows = limit
-            .div_ceil(columns)
-            .saturating_add(1)
-            .min(history.saturating_add(screen));
-        // Grid lines run from -history through screen - 1. Count backwards
-        // from the end, rather than subtracting history a second time.
-        let first = screen as i32 - rows as i32;
-        let mut output =
-            String::with_capacity(limit.min(rows.saturating_mul(columns)));
-        for row in first..screen as i32 {
+        // Lines run from -history through screen - 1. Read them newest first:
+        // most are shorter than the pane, so the limit is only known then.
+        let mut lines = Vec::new();
+        let mut chars = 0;
+        for row in (-(history as i32)..screen as i32).rev() {
             let mut line = String::with_capacity(columns);
             for column in 0..columns {
                 push_cell_text(
@@ -849,9 +844,15 @@ impl TerminalBackend {
                     grid.index(Point::new(Line(row), Column(column))),
                 );
             }
-            output.push_str(line.trim_end());
-            output.push('\n');
+            line.truncate(line.trim_end().len());
+            line.push('\n');
+            chars += line.chars().count();
+            lines.push(line);
+            if chars >= limit {
+                break;
+            }
         }
+        let output: String = lines.into_iter().rev().collect();
         let mut chars: Vec<char> = output.chars().rev().take(limit).collect();
         chars.reverse();
         chars.into_iter().collect()
@@ -1568,6 +1569,11 @@ mod scrollback_tests {
         assert!(!backend.visible_text().contains("history-0\n"));
         let tail = backend.plain_text_tail(200_000);
         assert!(tail.contains("history-0\n"), "tail must include scrollback");
+        assert!(tail.trim_end().ends_with("history-499"));
+        // Short lines: the limit counts characters, not pane widths.
+        let tail = backend.plain_text_tail(2_000);
+        assert_eq!(tail.chars().count(), 2_000);
+        assert!(tail.contains("history-400\n"), "{tail}");
         assert!(tail.trim_end().ends_with("history-499"));
     }
 
