@@ -147,7 +147,11 @@ impl ButtonsApp {
     }
 
     pub(super) fn announcement_popup(&mut self, ctx: &egui::Context) {
-        if self.show_localization_onboarding || self.show_settings || self.show_about {
+        if self.show_localization_onboarding
+            || self.show_settings
+            || self.show_about
+            || self.help.touring()
+        {
             return;
         }
         let Some(message) = self.visible_announcement(true) else {

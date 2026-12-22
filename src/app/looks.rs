@@ -126,6 +126,7 @@ pub(super) fn motion_speed_drag(locale: &str, ui: &mut egui::Ui, speed: &mut f32
                 .suffix("%")
                 .prefix(crate::i18n::literal(locale, "Motion ")),
         )
+        .help_topic("motion")
         .on_hover_text(crate::i18n::literal(
             locale,
             "Drag to speed up or slow down shader and gradient motion in every pane. \
@@ -289,7 +290,7 @@ impl ButtonsApp {
             ),
             None => crate::i18n::literal(&self.locale, "No look change to undo yet.").to_string(),
         };
-        if button.on_hover_text(hint).clicked() {
+        if button.help_topic("undo-look").on_hover_text(hint).clicked() {
             if let Some(label) = self.undo_look_change() {
                 self.notice = Some(crate::i18n::formatted_literal(
                     &self.locale,
@@ -360,7 +361,9 @@ impl ButtonsApp {
                 ui.set_min_width(260.0);
                 ui.spaced_strong(crate::i18n::literal(&self.locale, "Look"));
                 let mut look = self.current_look().unwrap_or_default();
-                if look_slider(&self.locale, ui, &mut look) {
+                if crate::ui_help::region(ui, "look-presets", |ui| {
+                    look_slider(&self.locale, ui, &mut look)
+                }) {
                     chosen = Some(look);
                 }
                 ui.spaced_small(crate::i18n::literal(&self.locale, look.description()));
@@ -397,13 +400,13 @@ impl ButtonsApp {
                     }
                 });
                 ui.separator();
-                changed |= self.strength_override_row(ui);
+                changed |= crate::ui_help::region(ui, "strength-override", |ui| self.strength_override_row(ui));
                 ui.separator();
-                changed |= self.shuffle_menu(ui);
+                changed |= crate::ui_help::region(ui, "shuffle", |ui| self.shuffle_menu(ui));
                 ui.separator();
-                changed |= self.idle_glow_menu(ui);
+                changed |= crate::ui_help::region(ui, "idle-glow", |ui| self.idle_glow_menu(ui));
                 ui.separator();
-                changed |= self.look_display_section(ui, ctx);
+                changed |= crate::ui_help::region(ui, "look-display", |ui| self.look_display_section(ui, ctx));
             })
             .response
             .on_hover_text(

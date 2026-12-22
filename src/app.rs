@@ -2276,7 +2276,7 @@ impl ButtonsApp {
                 ui.close_menu();
             }
         });
-        if response.response.clicked() {
+        if response.response.help_topic("profile").clicked() {
             // Re-read on every open so new or imported profiles show up.
             self.native_profiles = None;
         }
@@ -4478,6 +4478,7 @@ impl ButtonsApp {
                                     ),
                                 ),
                             )
+                            .help_topic("reopen-closed")
                             .clicked()
                         {
                             self.dispatch_ui_or_notice(None, Action::Reopen, ctx);
@@ -4577,6 +4578,7 @@ impl ButtonsApp {
                                     ),
                                 ),
                             )
+                            .help_topic("find")
                             .clicked()
                         {
                             self.show_terminal_search = true;
@@ -4592,6 +4594,7 @@ impl ButtonsApp {
                                     crate::i18n::literal(&self.locale, "Read terminal text…"),
                                 ),
                             )
+                            .help_topic("read-text")
                             .clicked()
                         {
                             self.open_terminal_reader();
@@ -4610,6 +4613,7 @@ impl ButtonsApp {
                                     ),
                                 ),
                             )
+                            .help_topic("select-all")
                             .clicked()
                         {
                             self.select_all_active_terminal();
@@ -4628,6 +4632,7 @@ impl ButtonsApp {
                                     ),
                                 ),
                             )
+                            .help_topic("clear-screen")
                             .clicked()
                         {
                             self.clear_active_terminal_screen();
@@ -5071,27 +5076,30 @@ impl ButtonsApp {
                                     colors.border
                                 },
                             ));
-                        let response = ui.add_sized([150.0, 28.0], button).on_hover_text(format!(
-                            "{}\n{}",
-                            match pane_number {
-                                Some(number) => format!(
-                                    "Pane {number}{}",
-                                    if active {
-                                        " · keyboard focus"
-                                    } else {
-                                        " · click to focus"
-                                    }
-                                ),
-                                None if !self.auto_tile.includes(tab.id) =>
-                                    "Click to show this terminal alone".into(),
-                                None => format!("Click to replace Pane {focused_pane}"),
-                            },
-                            crate::i18n::text(
-                                &self.locale,
-                                crate::i18n::MessageKey::TabThemeTooltip,
-                                &[("name", &self.themes.get(self.theme_for_tab(index)).name)],
-                            )
-                        ));
+                        let response = ui
+                            .add_sized([150.0, 28.0], button)
+                            .help_topic("tab")
+                            .on_hover_text(format!(
+                                "{}\n{}",
+                                match pane_number {
+                                    Some(number) => format!(
+                                        "Pane {number}{}",
+                                        if active {
+                                            " · keyboard focus"
+                                        } else {
+                                            " · click to focus"
+                                        }
+                                    ),
+                                    None if !self.auto_tile.includes(tab.id) =>
+                                        "Click to show this terminal alone".into(),
+                                    None => format!("Click to replace Pane {focused_pane}"),
+                                },
+                                crate::i18n::text(
+                                    &self.locale,
+                                    crate::i18n::MessageKey::TabThemeTooltip,
+                                    &[("name", &self.themes.get(self.theme_for_tab(index)).name)],
+                                )
+                            ));
                         if response.hovered() {
                             self.hovered_tab = Some(tab.id);
                         }
@@ -5121,7 +5129,9 @@ impl ButtonsApp {
                                     included,
                                     &mut action,
                                 );
-                            });
+                            })
+                            .response
+                            .help_topic("tab-menu");
                         }
                     }
                     let options = self.shell_menu_options();
@@ -5134,6 +5144,7 @@ impl ButtonsApp {
                         }
                     })
                     .response
+                    .help_topic("new-tab")
                     .on_hover_text(crate::i18n::literal(
                         &self.locale,
                         "New terminal with a shell profile",
@@ -5188,6 +5199,7 @@ impl ButtonsApp {
                         for (index, preset) in presets.iter().enumerate() {
                             let response = ui
                                 .spaced_button(&preset.label)
+                                .help_topic("command-button")
                                 .on_hover_text(preset_hover_text(&self.locale, preset));
                             if response.clicked() {
                                 action = Some(PresetAction::Run(PresetCollection::Commands, index));
@@ -5204,6 +5216,7 @@ impl ButtonsApp {
                         }
                         if ui
                             .spaced_button(crate::i18n::literal(&self.locale, "+"))
+                            .help_topic("add-command")
                             .on_hover_text(crate::i18n::literal(&self.locale, "Add a preset"))
                             .clicked()
                         {
@@ -5387,6 +5400,7 @@ impl ButtonsApp {
                                     .small()
                                     .selected(arranging),
                             )
+                            .help_topic("arrange")
                             .on_hover_text(crate::i18n::literal(
                                 &self.locale,
                                 "Arrange: drag buttons into a new order",
@@ -5446,6 +5460,7 @@ impl ButtonsApp {
                 [ui.available_width(), 28.0],
                 crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "Add left command")),
             )
+            .help_topic("add-command")
             .clicked()
         {
             self.open_add_preset_editor(PresetCollection::Ssh);
@@ -5463,17 +5478,20 @@ impl ButtonsApp {
                 .strong()
                 .color(colors.muted),
         );
-        let response = ui.add(
-            egui::TextEdit::singleline(&mut self.command)
-                .hint_text(crate::i18n::literal(&self.locale, "command…"))
-                .desired_width(f32::INFINITY),
-        );
+        let response = ui
+            .add(
+                egui::TextEdit::singleline(&mut self.command)
+                    .hint_text(crate::i18n::literal(&self.locale, "command…"))
+                    .desired_width(f32::INFINITY),
+            )
+            .help_topic("run-command");
         let run = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
         if (ui
             .add_sized(
                 [ui.available_width(), 30.0],
                 crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "Run in terminal")),
             )
+            .help_topic("run-command")
             .clicked()
             || run)
             && !self.command.trim().is_empty()
@@ -5528,7 +5546,7 @@ impl ButtonsApp {
                     let status_label = crate::i18n::literal(&self.locale, "SHELL READY");
                     #[cfg(target_arch = "wasm32")]
                     let status_label = crate::i18n::literal(&self.locale, if self.browser_simulator.busy() { "THINKING" } else { "READY" });
-                    let status = ui.spaced_label(RichText::new(status_label).small().color(colors.accent));
+                    let status = ui.spaced_label(RichText::new(status_label).small().color(colors.accent)).help_topic("shell-ready");
                     if let Some(last) = self.notice.as_ref().or(self.last_notice.as_ref()) {
                         status.on_hover_text(crate::i18n::formatted_literal(&self.locale, "Last message: {last}", &[("last", &(last).to_string())]));
                     }
@@ -5575,7 +5593,7 @@ impl ButtonsApp {
                             ui.solo_menu_button("status-favorites", crate::i18n::literal(&self.locale, "★ Favorites"), |ui| {
                                 favorite_theme_menu(ui, &self.locale, &current, &favorites, &mut action);
                             });
-                            if ui.spaced_button(crate::i18n::literal(&self.locale, "Random theme"))
+                            if ui.spaced_button(crate::i18n::literal(&self.locale, "Random theme")).help_topic("random-theme")
                                 .on_hover_text(crate::i18n::literal(&self.locale, "Apply a random theme to the whole app and every terminal")).clicked() {
                                 action = Some(PaneAction::RandomTheme);
                             }
@@ -5606,8 +5624,8 @@ impl ButtonsApp {
                         self.profile_menu(ui, ctx);
                         ui.separator();
                         self.text_backing_controls(ui);
-                        ui.spaced_label(crate::i18n::literal(&self.locale, "Row banding"));
-                        let banding = ui.add(egui::DragValue::new(&mut self.preferences.row_banding_brightness).range(0..=64).prefix("± ").speed(0.25)).on_hover_text(crate::i18n::literal(&self.locale, "For readability: alternate row brightness above and below the theme background in every pane, replacing shaders while it is on. 0 turns it off and brings the shaders back."));
+                        ui.spaced_label(crate::i18n::literal(&self.locale, "Row banding")).help_topic("row-banding");
+                        let banding = ui.add(egui::DragValue::new(&mut self.preferences.row_banding_brightness).range(0..=64).prefix("± ").speed(0.25)).help_topic("row-banding").on_hover_text(crate::i18n::literal(&self.locale, "For readability: alternate row brightness above and below the theme background in every pane, replacing shaders while it is on. 0 turns it off and brings the shaders back."));
                         // Save when a drag ends or a typed value lands, like Motion.
                         if banding.drag_stopped() || (banding.changed() && !banding.dragged()) {
                             self.persist_native_preferences();
@@ -5648,6 +5666,7 @@ impl ButtonsApp {
                                 pane_count > 1 && !self.preferences.pane_split_ratios.is_empty(),
                                 crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "↺")),
                             )
+                            .help_topic("reset-dividers")
                             .on_hover_text(crate::i18n::literal(&self.locale, "Reset draggable pane dividers"))
                             .clicked()
                         {
@@ -5655,6 +5674,7 @@ impl ButtonsApp {
                         }
                         if ui
                             .add_enabled(pane_count > 1, crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "−")))
+                            .help_topic("pane-count")
                             .on_hover_text(crate::i18n::literal(&self.locale, "Show one fewer terminal"))
                             .clicked()
                         {
@@ -5664,9 +5684,10 @@ impl ButtonsApp {
                             RichText::new(if !self.rendered_panes.is_empty() && self.rendered_panes.len() < pane_count { format!("{}/{pane_count}", self.rendered_panes.len()) } else { pane_count.to_string() })
                                 .small()
                                 .color(colors.status_text),
-                        ).on_hover_text(crate::i18n::literal(&self.locale, "Visible / requested panes. Use the tab strip to reach panes hidden by window size."));
+                        ).help_topic("pane-count").on_hover_text(crate::i18n::literal(&self.locale, "Visible / requested panes. Use the tab strip to reach panes hidden by window size."));
                         if ui
                             .add_enabled(pane_count < crate::settings::MAX_PANES, crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "+")))
+                            .help_topic("pane-count")
                             .on_hover_text(crate::i18n::literal(&self.locale, "Show one more terminal"))
                             .clicked()
                         {
@@ -5676,6 +5697,7 @@ impl ButtonsApp {
                     #[cfg(not(target_arch = "wasm32"))]
                     if ui.add_enabled(self.auto_tile.eligible_count(&self.tab_ids()) > 0,
                         crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "All")))
+                        .help_topic("show-all")
                         .on_hover_text(crate::i18n::literal(&self.locale, "Auto-tile all included terminals. No new terminals are opened."))
                         .clicked() {
                         self.show_all_auto_tiles();
@@ -5707,6 +5729,7 @@ impl ButtonsApp {
                         }
                         if ui.add(crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "Settings"))
                             .small().selected(self.show_settings))
+                            .help_topic("settings")
                             .on_hover_text(if self.show_settings { crate::i18n::literal(&self.locale, "Settings is open. Click to bring it to the front.") } else { crate::i18n::literal(&self.locale, "Open Settings") })
                             .clicked() {
                             self.open_settings(ctx);
@@ -5717,6 +5740,7 @@ impl ButtonsApp {
                             self.motion_status_controls(ui, ctx, controls_enabled);
                             let zoom_in = ui
                                 .add_enabled(controls_enabled, crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "+")))
+                                .help_topic("zoom")
                                 .on_hover_text(crate::i18n::text(&self.locale,
                                     crate::i18n::MessageKey::TerminalZoomIn,
                                     &[],
@@ -5726,6 +5750,7 @@ impl ButtonsApp {
                             }
                             let zoom_out = ui
                                 .add_enabled(controls_enabled, crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "−")))
+                                .help_topic("zoom")
                                 .on_hover_text(crate::i18n::text(&self.locale,
                                     crate::i18n::MessageKey::TerminalZoomOut,
                                     &[],
@@ -5742,6 +5767,7 @@ impl ButtonsApp {
                             } else {
                                 ui.spaced_label(format!("{zoom}%"))
                             }
+                                .help_topic("zoom")
                                 .on_hover_text(crate::i18n::text(&self.locale,
                                     crate::i18n::MessageKey::TerminalZoomReset,
                                     &[],
@@ -6385,6 +6411,15 @@ impl ButtonsApp {
         ));
     }
 
+    /// First run, Continue: use the chosen look, then show the window around.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn finish_first_run(&mut self, ctx: &egui::Context, look: looks::LookPreset) {
+        self.preferences.localization.first_run_language_confirmed = true;
+        self.show_localization_onboarding = false;
+        self.apply_look_preset(ctx, look);
+        self.start_tour(ctx);
+    }
+
     fn localization_onboarding(&mut self, ctx: &egui::Context) {
         if !self.show_localization_onboarding {
             return;
@@ -6456,12 +6491,10 @@ impl ButtonsApp {
         #[cfg(not(target_arch = "wasm32"))]
         ctx.data_mut(|data| data.insert_temp(look_id, first_run_look));
         if confirmed {
-            self.preferences.localization.first_run_language_confirmed = true;
-            self.show_localization_onboarding = false;
             #[cfg(not(target_arch = "wasm32"))]
-            self.apply_look_preset(ctx, first_run_look);
-            #[cfg(not(target_arch = "wasm32"))]
-            self.start_tour(ctx);
+            self.finish_first_run(ctx, first_run_look);
+            #[cfg(target_arch = "wasm32")]
+            self.skip_browser_onboarding();
         }
         self.refresh_locale();
     }
@@ -8813,7 +8846,8 @@ impl ButtonsApp {
             ui.spaced_checkbox(
                 &mut self.preferences.theme_apply.fonts,
                 crate::i18n::literal(&self.locale, "Fonts"),
-            );
+            )
+            .help_topic("set-apply-scopes");
             ui.spaced_checkbox(
                 &mut self.preferences.theme_apply.gradient,
                 crate::i18n::literal(&self.locale, "Gradients"),
@@ -17793,6 +17827,7 @@ fn tab_action_menu(
             index > 0,
             crate::ui_text::button(ui, crate::i18n::literal(locale, "Move left")),
         )
+        .help_topic("move-tab")
         .clicked()
     {
         *action = Some(TabAction::MoveLeft(index));
@@ -17803,6 +17838,7 @@ fn tab_action_menu(
             index + 1 < tab_count,
             crate::ui_text::button(ui, crate::i18n::literal(locale, "Move right")),
         )
+        .help_topic("move-tab")
         .clicked()
     {
         *action = Some(TabAction::MoveRight(index));
@@ -18201,7 +18237,9 @@ fn preset_button_menu(
     if show_button {
         ui.solo_menu_button(("preset-actions", collection, index), "⋮", |ui| {
             preset_action_menu(ui, locale, collection, index, action)
-        });
+        })
+        .response
+        .help_topic("command-menu");
     }
 }
 
@@ -18816,10 +18854,10 @@ mod dock_nav;
 #[cfg(not(target_arch = "wasm32"))]
 mod dock_style;
 mod docs_capture;
-mod help_mode;
-mod help_topics;
 #[cfg(not(target_arch = "wasm32"))]
 mod editor_session;
+mod help_mode;
+mod help_topics;
 
 /// The web demo has no theme editor, so nothing is previewed.
 #[cfg(target_arch = "wasm32")]

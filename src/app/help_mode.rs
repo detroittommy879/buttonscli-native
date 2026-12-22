@@ -25,6 +25,8 @@ pub(super) struct HelpMode {
     on: bool,
     /// The tour stop on screen: an ID from `help_topics::TOUR`.
     tour: Option<&'static str>,
+    /// The stops that were on screen in the last frame.
+    tour_shown: Vec<&'static str>,
     /// Where clicks still work in help mode: its own buttons.
     clickable: Vec<Rect>,
     /// Dropped a press, so its release goes too.
@@ -32,10 +34,6 @@ pub(super) struct HelpMode {
 }
 
 impl HelpMode {
-    pub(super) fn is_on(&self) -> bool {
-        self.on
-    }
-
     pub(super) fn touring(&self) -> bool {
         self.tour.is_some()
     }
@@ -47,6 +45,8 @@ struct Pointed {
     rect: Rect,
     /// The open menu it is in or opened: the card goes beside it.
     menu: Option<Rect>,
+    /// The card is about the section; the control's tooltip says more.
+    own_tooltip: bool,
 }
 
 enum TourStep {
@@ -187,10 +187,10 @@ impl ButtonsApp {
             .input(|input| input.pointer.hover_pos())
             .and_then(|pointer| self.pointed_at(ctx, place, &marks, pointer));
         // A control's own tooltip would repeat the card. Without a card it is
-        // the help, so show it right away.
+        // (part of) the help, so show it right away.
         set_tooltip_delay(
             ctx,
-            if pointed.is_some() {
+            if pointed.as_ref().is_some_and(|pointed| !pointed.own_tooltip) {
                 TooltipDelay::Never
             } else {
                 TooltipDelay::AtOnce
@@ -238,9 +238,15 @@ impl ButtonsApp {
             .iter()
             .filter(|mark| mark.hovered && mark.widget.is_some())
             .min_by(|a, b| a.rect.area().total_cmp(&b.rect.area()));
-        if let Some(mark) = control {
+        // A tall menu can cover the button that opened it. Until the pointer
+        // moves off the button, that button is still what it points at.
+        let opener = marks
+            .iter()
+            .find(|mark| mark.menu.is_some() && mark.rect.contains(pointer));
+        if let Some(mark) = opener.or(control) {
             if let Some(topic) = self.topic_of(mark, place) {
                 return Some(Pointed {
+                    own_tooltip: false,
                     topic,
                     rect: mark.rect,
                     menu: menu_around(ctx, mark),
@@ -253,6 +259,7 @@ impl ButtonsApp {
             .min_by(|a, b| a.rect.area().total_cmp(&b.rect.area()));
         if let Some(mark) = region {
             return Some(Pointed {
+                own_tooltip: control.is_some(),
                 topic: self.topic_of(mark, place)?,
                 rect: mark.rect,
                 menu: menu_around(ctx, mark),
@@ -280,6 +287,7 @@ impl ButtonsApp {
                     topic: help_topics::topic(id)?,
                     rect,
                     menu: None,
+                    own_tooltip: false,
                 })
             })
     }
@@ -302,21 +310,18 @@ impl ButtonsApp {
             "tabs" => panel("tabs"),
             "top-commands" if self.preferences.show_presets => panel("presets"),
             #[cfg(not(target_arch = "wasm32"))]
-            "left-panel" if self.preferences.show_sidebar => {
-                self.dock_overlay_rect
-                    .or_else(|| panel(if self.preferences.dock_auto_hide {
-                        "command_dock_rail"
-                    } else {
-                        "command_dock"
-                    }))
-            }
+            "left-panel" if self.preferences.show_sidebar => self.dock_overlay_rect.or_else(|| {
+                panel(if self.preferences.dock_auto_hide {
+                    "command_dock_rail"
+                } else {
+                    "command_dock"
+                })
+            }),
             "status-bar" => panel("status"),
             #[cfg(not(target_arch = "wasm32"))]
             "terminal" => {
                 let under_pointer = pointer.and_then(|pointer| {
-                    self.pane_rects
-                        .values()
-                        .find(|rect| rect.contains(pointer))
+                    self.pane_rects.values().find(|rect| rect.contains(pointer))
                 });
                 let focused = self.tabs.get(self.focused).map(|tab| tab.id);
                 under_pointer
@@ -407,19 +412,16 @@ impl ButtonsApp {
             .tour
             .and_then(|id| stops.iter().position(|stop| *stop == id))
             .unwrap_or(0);
-        // Skipping a hidden stop is `tour_card`'s job for Next; Back must not
-        // bounce off one, so it looks here.
+        // `tour_card` moves on from a hidden stop, so Back must not land on
+        // one: it would bounce.
         self.help.tour = match step {
             TourStep::Next => stops.get(now + 1).copied(),
-            TourStep::Back => {
-                let shown = self.tour_stops(ctx);
-                stops[..now]
-                    .iter()
-                    .rev()
-                    .find(|id| shown.is_empty() || shown.iter().any(|(stop, _)| stop == *id))
-                    .copied()
-                    .or(self.help.tour)
-            }
+            TourStep::Back => stops[..now]
+                .iter()
+                .rev()
+                .find(|id| self.help.tour_shown.contains(id))
+                .copied()
+                .or(self.help.tour),
             TourStep::Close | TourStep::HelpMode => None,
         };
         if matches!(step, TourStep::HelpMode) {
@@ -430,6 +432,7 @@ impl ButtonsApp {
 
     fn tour_card(&mut self, ctx: &egui::Context) {
         let stops = self.tour_stops(ctx);
+        self.help.tour_shown = stops.iter().map(|(id, _)| *id).collect();
         let order = |id: &str| help_topics::TOUR.iter().position(|stop| *stop == id);
         // A stop that is hidden (no left panel) gives way to the next one.
         let wanted = self.help.tour.and_then(order);
