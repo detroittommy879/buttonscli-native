@@ -22,4 +22,4 @@ pub use backend::{
 pub use bindings::{Binding, BindingAction, InputKind, KeyboardBinding};
 pub use font::{FontSettings, TerminalFont};
 pub use theme::{ColorPalette, TerminalTheme};
-pub use view::{BackgroundGradient, TerminalView};
+pub use view::{BackgroundGradient, TerminalGlyph, TerminalView};

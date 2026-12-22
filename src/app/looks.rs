@@ -325,6 +325,75 @@ impl ButtonsApp {
         changed
     }
 
+    /// The trails to draw now: none while off, or while Calm or a Motion of
+    /// 0% keeps the screen still.
+    pub(super) fn text_trails_now(&self) -> Option<crate::settings::TextTrails> {
+        let prefs = &self.preferences;
+        (prefs.text_trails.style != crate::settings::TrailStyle::Off
+            && prefs.text_trails.strength > 0
+            && !prefs.calm_mode
+            && prefs.motion_speed > 0.0)
+            .then(|| prefs.text_trails.clone())
+    }
+
+    /// Look → Text trails: a style, and two sliders once one is on. True when
+    /// it should be saved.
+    fn text_trails_rows(&mut self, ui: &mut egui::Ui) -> bool {
+        use crate::settings::{TextTrails, TrailStyle};
+        let still = self.preferences.calm_mode || self.preferences.motion_speed == 0.0;
+        let trails = &mut self.preferences.text_trails;
+        let mut changed = false;
+        wrapping_row(ui, |ui| {
+            ui.spaced_label(crate::i18n::literal(&self.locale, "Text trails"))
+                .on_hover_text(crate::i18n::literal(&self.locale, "Text that scrolls away or is cleared fades out slowly behind the live text, in every pane. Nothing is drawn while the text stands still."));
+            for (style, label) in [
+                (TrailStyle::Off, crate::i18n::key("Off")),
+                (TrailStyle::Fade, crate::i18n::key("Fade")),
+                (TrailStyle::Smoke, crate::i18n::key("Smoke")),
+                (TrailStyle::Trippy, crate::i18n::key("Trippy")),
+                (TrailStyle::Drip, crate::i18n::key("Drip")),
+            ] {
+                changed |= ui
+                    .selectable_value(
+                        &mut trails.style,
+                        style,
+                        crate::i18n::literal(&self.locale, label),
+                    )
+                    .changed();
+            }
+        });
+        if trails.style == TrailStyle::Off {
+            return changed;
+        }
+        let mut seconds = f32::from(trails.length) / 10.0;
+        let range = TextTrails::LENGTH;
+        let length = ui.add(
+            egui::Slider::new(
+                &mut seconds,
+                f32::from(*range.start()) / 10.0..=f32::from(*range.end()) / 10.0,
+            )
+            .step_by(0.1)
+            .suffix(" s")
+            .text(crate::i18n::literal(&self.locale, "Trail length")),
+        );
+        trails.length = (seconds * 10.0).round() as u8;
+        let strength = ui.add(
+            egui::Slider::new(&mut trails.strength, 5..=100)
+                .suffix("%")
+                .text(crate::i18n::literal(&self.locale, "Trail strength")),
+        );
+        for response in [length, strength] {
+            changed |= response.drag_stopped() || (response.changed() && !response.dragged());
+        }
+        if still {
+            ui.spaced_small(crate::i18n::literal(
+                &self.locale,
+                "Trails wait while Calm is on or Motion is 0%.",
+            ));
+        }
+        changed
+    }
+
     /// Status bar: the motion speed drag control and the Look menu (look
     /// presets, Calm effects, GPU shader backgrounds).
     pub(super) fn motion_status_controls(
@@ -398,6 +467,8 @@ impl ButtonsApp {
                 });
                 ui.separator();
                 changed |= self.strength_override_row(ui);
+                ui.separator();
+                changed |= self.text_trails_rows(ui);
                 ui.separator();
                 changed |= self.shuffle_menu(ui);
                 ui.separator();

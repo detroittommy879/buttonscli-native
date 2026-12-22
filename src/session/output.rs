@@ -139,6 +139,15 @@ impl OutputCapture {
             .unwrap_or_default()
     }
 
+    /// When the terminal last got input and last printed, in milliseconds
+    /// since 1970.
+    pub(crate) fn activity(&self) -> (Option<u64>, Option<u64>) {
+        self.state
+            .lock()
+            .map(|state| (state.last_input_at_ms, state.last_output_at_ms))
+            .unwrap_or_default()
+    }
+
     /// Counts output chunks; changes whenever new output arrives.
     pub(crate) fn output_sequence(&self) -> u64 {
         self.state

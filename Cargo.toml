@@ -112,9 +112,12 @@ strip = "symbols"
 [profile.dev]
 debug = 1
 
+# GPU picture tests, on every desktop.
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg"] }
+
 [target.'cfg(target_os = "windows")'.dev-dependencies]
 arboard = { version = "=3.6.1", default-features = false }
-image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg"] }
 winit = { version = "=0.30.13", default-features = false, features = ["rwh_06"] }
 
 # wasm-pack 0.15 currently downloads a Binaryen build whose validator does not

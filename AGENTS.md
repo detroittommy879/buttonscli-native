@@ -563,6 +563,19 @@ cargo build --locked --release --bin buttonscli
   shader time changes (`drawn_at`): repaints are ~2x the animation FPS. Keep
   the feedback guide text in `shader_ai::FEEDBACK`, not the guide file (its
   examples compile without feedback).
+- Shader frames (`FeedbackPane`) live in ctx data (`frames(ctx)`), not in
+  `Resources`, so `release_unused_frames` can free them when no shader draws.
+  Besides `prev()` shaders, every shader uses one (single, no `prev`) when
+  `set_detail` is below 1. The colors' `.w` parts are not spare: `base.w` is
+  the dither switch, c1–c4 carry `mouse()`, `typing()`, `output()` (`EVENTS`).
+- Text trails (`src/plugins/effects/text_trails.rs`, `Preferences::text_trails`):
+  `TerminalView::set_text_layer` hands over the frame's glyphs; only glyphs
+  that left are stamped, using egui's atlas (`egui_wgpu::FontAtlas`, our
+  patch). A still screen must return no callback, or idle panes keep drawing.
+- GPU tests run on Linux with lavapipe (no GPU needed): `XDG_RUNTIME_DIR=/tmp
+  cargo test --locked --lib native_adapter -- --ignored`. Pictures of built-in
+  shaders: `draw_library_shaders` with `BUTTONSCLI_SHADER_GALLERY_DIR` and
+  optional `BUTTONSCLI_SHADER_GALLERY_NAMES="a,b"`.
 - Theme + shader (`shader_ai::ThemeRequest`, `theme_part`): parse only the
   `<theme>` tag (the shader's braces confuse `extract_json_object`), with the
   editor draft as base; `theme_generation::schema_text` is shared with the
