@@ -46,6 +46,25 @@ pub(crate) fn spaced_text(ui: &Ui, text: impl Into<WidgetText>) -> WidgetText {
     }
 }
 
+/// The text help mode looks a control up by; `None` while help is off.
+fn help_label(ui: &Ui, text: &WidgetText) -> Option<String> {
+    crate::ui_help::active(ui.ctx()).then(|| text.text().to_owned())
+}
+
+/// Draws a control and notes it for help mode.
+fn noted(
+    ui: &mut Ui,
+    text: impl Into<WidgetText>,
+    add: impl FnOnce(&mut Ui, WidgetText) -> Response,
+) -> Response {
+    let text = text.into();
+    let label = help_label(ui, &text);
+    let text = spaced_text(ui, text);
+    let response = add(ui, text);
+    crate::ui_help::label(&response, label);
+    response
+}
+
 pub(crate) fn button(ui: &Ui, text: impl Into<WidgetText>) -> egui::Button<'static> {
     egui::Button::new(spaced_text(ui, text))
 }
@@ -128,6 +147,8 @@ pub(crate) fn solo_menu_button<R>(
 ) -> egui::InnerResponse<Option<R>> {
     let bar_id = ui.id().with(("buttonscli-solo-menu", id_salt));
     let mut state = egui::menu::BarState::load(ui.ctx(), bar_id);
+    let text = text.into();
+    let label = help_label(ui, &text);
     let mut button = egui::Button::new(spaced_text(ui, text));
     if state.is_some() {
         button = button
@@ -135,6 +156,8 @@ pub(crate) fn solo_menu_button<R>(
             .stroke(ui.visuals().widgets.open.bg_stroke);
     }
     let response = ui.add(button);
+    crate::ui_help::drive_menu(&response, &mut state);
+    crate::ui_help::label(&response, label);
     // egui flips a menu upward only as far as the bottom row of the screen,
     // so a menu from a wrapped status bar covered its own button and the
     // buttons around it. Open menus in the lower half above their button.
@@ -190,26 +213,30 @@ impl SpacedUi for Ui {
         self.spaced_label(text.into().color(color))
     }
     fn spaced_button(&mut self, text: impl Into<WidgetText>) -> Response {
-        self.button(spaced_text(self, text))
+        noted(self, text, |ui, text| ui.button(text))
     }
     fn spaced_small_button(&mut self, text: impl Into<WidgetText>) -> Response {
         // egui's small buttons have no vertical padding, so scripts whose
         // glyphs reach past the line box (Arabic, Devanagari) hang over the
         // frame. Grow the button by exactly that overhang; Latin is unchanged.
+        let text = text.into();
+        let label = help_label(self, &text);
         let width = self.available_width() - 2.0 * self.spacing().button_padding.x;
         let galley = spaced_text(self, text).into_galley(self, None, width, egui::TextStyle::Body);
         let overhang = (galley.rect.top() - galley.mesh_bounds.top())
             .max(galley.mesh_bounds.bottom() - galley.rect.bottom())
             .max(0.0);
         let min_height = galley.size().y + 2.0 * overhang.ceil();
-        self.add(
+        let response = self.add(
             egui::Button::new(WidgetText::Galley(galley))
                 .small()
                 .min_size(egui::vec2(0.0, min_height)),
-        )
+        );
+        crate::ui_help::label(&response, label);
+        response
     }
     fn spaced_selectable_label(&mut self, selected: bool, text: impl Into<WidgetText>) -> Response {
-        self.selectable_label(selected, spaced_text(self, text))
+        noted(self, text, |ui, text| ui.selectable_label(selected, text))
     }
     fn spaced_selectable_value<T: PartialEq>(
         &mut self,
@@ -217,10 +244,12 @@ impl SpacedUi for Ui {
         value: T,
         text: impl Into<WidgetText>,
     ) -> Response {
-        self.selectable_value(current, value, spaced_text(self, text))
+        noted(self, text, |ui, text| {
+            ui.selectable_value(current, value, text)
+        })
     }
     fn spaced_checkbox(&mut self, checked: &mut bool, text: impl Into<WidgetText>) -> Response {
-        self.checkbox(checked, spaced_text(self, text))
+        noted(self, text, |ui, text| ui.checkbox(checked, text))
     }
     fn spaced_radio_value<T: PartialEq>(
         &mut self,
@@ -228,14 +257,25 @@ impl SpacedUi for Ui {
         value: T,
         text: impl Into<WidgetText>,
     ) -> Response {
-        self.radio_value(current, value, spaced_text(self, text))
+        noted(self, text, |ui, text| ui.radio_value(current, value, text))
     }
     fn spaced_menu_button<R>(
         &mut self,
         text: impl Into<WidgetText>,
         contents: impl FnOnce(&mut Ui) -> R,
     ) -> egui::InnerResponse<Option<R>> {
-        self.menu_button(spaced_text(self, text), contents)
+        let text = text.into();
+        let label = help_label(self, &text);
+        let menu = self.menu_button(spaced_text(self, text), contents);
+        if label.is_some() {
+            // Submenus ignore this state: egui opens those by hover itself.
+            let bar_id = self.id();
+            let mut state = egui::menu::BarState::load(self.ctx(), bar_id);
+            crate::ui_help::drive_menu(&menu.response, &mut state);
+            state.store(self.ctx(), bar_id);
+            crate::ui_help::label(&menu.response, label);
+        }
+        menu
     }
     fn solo_menu_button<R>(
         &mut self,

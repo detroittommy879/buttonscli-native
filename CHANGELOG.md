@@ -43,6 +43,13 @@
 - Shaders that use the previous frame (`prev()`) take at most 33 MB per pane
   (it was 133 MB on a 4K screen), and give it back when they are not shown.
   Feedback is now on in new profiles.
+- **Help mode.** Click **? Help mode** at the top right and point at any
+  button, panel, pane or Settings tab: a card says what it does and how to use
+  it. Menus such as **◐ Look** open by pointing, so you can explore what is
+  inside, and clicks do nothing, so nothing changes by accident (**Settings**
+  still opens). **Esc** leaves.
+- **A short tour on first start.** It lights up the main parts of the window
+  one at a time. Skip it any time; **Help → Take the tour** shows it again.
 - **Much lighter on Linux.** Memory at a prompt drops from about 400 MB to
   under 200 MB: installed fonts are no longer copied into memory (this helps
   Windows and macOS too), and OpenGL is not started when Vulkan is enough.

@@ -78,7 +78,10 @@ table, the editor): `docs/dev/LOOK-STATE.md`.
 11. **Look at it.** For anything visual, run an isolated app (a scratch
     `USERPROFILE`, never the user's profile), check it in a screenshot, and say
     in the final message what you did not check.
-12. **Log it.** User-visible changes go in `CHANGELOG.md` under
+12. **Explain it.** A new or renamed button, menu or Settings tab needs its text
+    in `src/app/help_topics.rs` (help mode and the tour). `help_mode` tests name
+    what is missing or stale.
+13. **Log it.** User-visible changes go in `CHANGELOG.md` under
     `## Unreleased`. Failed approaches and validation go in
     `.private/dev-notes/logs/`.
 
@@ -624,6 +627,16 @@ cargo build --locked --release --bin buttonscli
   use path-only dependencies. See `docs/dev/CARGO-INSTALL.md`. Do not replace forks with upstream
   releases merely to make packaging pass.
 - A Windows pass does not certify Linux/macOS interaction or a multi-hour soak.
+- Help mode and the first-run tour: `src/app/help_mode.rs`, all texts in
+  `src/app/help_topics.rs`, tests in `help_tests.rs`. The `ui_text` helpers
+  (`spaced_button`, `solo_menu_button`…) note every control by its English
+  label (`src/ui_help.rs`), so most only need a topic. Controls drawn with
+  `ui.add(…)` or with a shared label ("+") call `.help_topic("id")`; a block of
+  sliders goes in `ui_help::region`. Clicks are dropped in
+  `filter_help_input` (`raw_input_hook`), main window only.
+- xdotool checks: `windowfocus` the window first (no window manager), and move
+  the mouse in several small steps: after one click, egui shows no tooltips
+  for a pointer that jumps, because it never sees it move.
 - Release check: `src/update_check.rs` (one GitHub `releases/latest` request
   at startup, `check_for_updates`, `BUTTONSCLI_NO_UPDATE_CHECK=1`) and the
   status bar link in `src/app/updates.rs`. Tests never call `spawn` (smoke runs set the env var); feed

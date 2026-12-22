@@ -245,6 +245,7 @@ impl ButtonsApp {
                     let button = crate::ui_text::button(ui, &preset.label);
                     ui.add_sized([width.max(40.0), height], button)
                 })
+                .help_topic("command-button")
                 .on_hover_text(preset_hover_text(&locale, preset));
                 if response.clicked() {
                     *action = Some(PresetAction::Run(PresetCollection::Ssh, index));
