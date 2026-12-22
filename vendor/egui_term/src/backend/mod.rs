@@ -52,7 +52,9 @@ pub fn set_output_repaint_interval(interval: std::time::Duration) {
 
 fn request_output_repaint(context: &egui::Context) {
     match OUTPUT_REPAINT_INTERVAL_MS.load(Ordering::Relaxed) {
-        0 => context.request_repaint(),
+        // Still at once, but one frame: a plain `request_repaint` makes egui
+        // draw two, for widgets that need a second pass to settle.
+        0 => context.request_repaint_after(std::time::Duration::from_nanos(1)),
         // egui keeps the earliest deadline, so a flood of output still
         // draws at most once per interval.
         ms => {

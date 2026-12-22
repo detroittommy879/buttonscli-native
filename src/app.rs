@@ -1423,6 +1423,12 @@ impl ButtonsApp {
             }
         }
         fonts::install(&cc.egui_ctx, &app.font_catalog);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            app.power.software = cc.wgpu_render_state.as_ref().is_some_and(|render_state| {
+                render_state.adapter.get_info().device_type == eframe::wgpu::DeviceType::Cpu
+            });
+        }
         app.apply_style(&cc.egui_ctx);
         #[cfg(not(target_arch = "wasm32"))]
         app.apply_shader_lab();
@@ -2015,7 +2021,7 @@ impl ButtonsApp {
     fn animation_delay(&self, now: f64) -> std::time::Duration {
         let step = 1.0 / f64::from(self.effective_animation_fps().max(1));
         let due = self.motion_clock_at.map_or(now, |last| last + step);
-        std::time::Duration::from_secs_f64((due - now).clamp(0.001, step))
+        exact_repaint_delay((due - now).clamp(0.001, step), self.power.frame_started)
     }
 
     /// The shared look as drawn (panes without a theme of their own). Same
@@ -6382,7 +6388,14 @@ impl ButtonsApp {
         let look_id = egui::Id::new("first-run-look");
         #[cfg(not(target_arch = "wasm32"))]
         let mut first_run_look: looks::LookPreset =
-            ctx.data(|data| data.get_temp(look_id)).unwrap_or_default();
+            ctx.data(|data| data.get_temp(look_id)).unwrap_or({
+                // No GPU: start on the calm look, not on shaders.
+                if self.power.software {
+                    looks::LookPreset::Minimal
+                } else {
+                    looks::LookPreset::default()
+                }
+            });
         egui::Modal::new(egui::Id::new("localization-first-run"))
             .show(ctx, |ui| {
                 ui.set_max_width(440.0);
@@ -16211,6 +16224,20 @@ const SIMPLE_NOISE_HIDDEN: bool = true;
 #[cfg(not(target_arch = "wasm32"))]
 const ANIMATION_TICK_SLACK: f64 = 0.002;
 
+/// The delay to give `request_repaint_after` so the next frame starts
+/// `seconds` after this one did. egui wakes one predicted frame (1/60 s)
+/// early, which drew extra frames before each tick, and counts from the
+/// request and not from the start of the frame.
+#[cfg(not(target_arch = "wasm32"))]
+fn exact_repaint_delay(
+    seconds: f64,
+    frame_started: Option<std::time::Instant>,
+) -> std::time::Duration {
+    const EGUI_WAKES_EARLY: f64 = 1.0 / 60.0;
+    let spent = frame_started.map_or(0.0, |start| start.elapsed().as_secs_f64());
+    std::time::Duration::from_secs_f64((seconds - spent).max(0.0) + EGUI_WAKES_EARLY)
+}
+
 /// One motion-clock step: moves `time` on by one tick of length `step`
 /// (scaled by `speed`) when a tick is due at `now`. False when no tick was
 /// due. The first call only starts the clock. Behind by more than a step
@@ -18854,6 +18881,10 @@ impl eframe::App for ButtonsApp {
         }
         #[cfg(not(target_arch = "wasm32"))]
         self.ensure_appearance_baseline();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.power.frame_started = Some(std::time::Instant::now());
+        }
         #[cfg(not(target_arch = "wasm32"))]
         self.advance_motion_clock(ctx.input(|input| input.time));
         #[cfg(target_arch = "wasm32")]
@@ -25146,6 +25177,23 @@ Start-Sleep -Seconds 300
             "#123456"
         );
         std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn animation_ticks_are_requested_on_time_and_once() {
+        // egui subtracts one predicted frame, so the request carries it.
+        let early = 1.0 / 60.0;
+        let delay = exact_repaint_delay(0.1, None).as_secs_f64();
+        assert!((delay - 0.1 - early).abs() < 1e-6, "{delay}");
+        // Time already spent in this frame counts towards the step.
+        let start = std::time::Instant::now() - Duration::from_millis(40);
+        let delay = exact_repaint_delay(0.1, Some(start)).as_secs_f64();
+        assert!(delay < 0.06 + early && delay > 0.03 + early, "{delay}");
+        // A late frame asks for the next one at once, still as a single one:
+        // egui doubles requests with no delay.
+        let delay = exact_repaint_delay(0.01, Some(start)).as_secs_f64();
+        assert!((delay - early).abs() < 1e-6, "{delay}");
     }
 
     #[test]

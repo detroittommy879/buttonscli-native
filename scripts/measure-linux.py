@@ -98,8 +98,10 @@ def memory(pid):
     }
 
 
-def preferences(panes, extra, command):
+def preferences(panes, extra, command, theme):
     tab = {"startup_command": command} if command else {}
+    if theme:
+        tab["theme_id"] = theme
     prefs = {
         "localization": {
             "mode": "manual",
@@ -149,7 +151,7 @@ def run(args, panes):
             {
                 "schema_version": 1,
                 "revision": 1,
-                "preferences": preferences(panes, args.prefs, args.output),
+                "preferences": preferences(panes, args.prefs, args.output, args.theme),
             }
         )
     )
@@ -258,6 +260,7 @@ def main():
     parser.add_argument("--settle", type=float, default=8)
     parser.add_argument("--prefs", type=json.loads, default={})
     parser.add_argument("--output", default="", help="command typed into every pane")
+    parser.add_argument("--theme", default="", help="theme ID for every pane")
     parser.add_argument("--env", action="append", default=[], metavar="NAME=VALUE")
     parser.add_argument("--focus", action="store_true")
     parser.add_argument("--hold", type=float, default=0, help="extra seconds, printing the PID")
