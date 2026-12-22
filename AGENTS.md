@@ -378,7 +378,7 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   gaps never run and are left out of the control API's preset list.
   `with_tint` swaps the visuals and restores them; a `ui.scope` would make
   a child `Ui` and break the dock's wrapping rows. AI Help adds entries
-  through `AiHelpCommand::AddToDock` (`dock_entries_from_code`).
+  through `AiHelpCommand::AddToDock` (`CodeKind::dock_entries`).
 - Shell integration (OSC 133/633): vte ignores these, so
   `session::marks::MarkScanner` finds them in `OutputCapture`'s raw observer
   and keeps a `CommandLog` (exit codes, absolute output positions). Scripts:
@@ -580,6 +580,11 @@ cargo build --locked --release --bin buttonscli
   --ignored --test-threads=1`.
   Ordinary AI Help uses your own provider; Agent Mode is an explicit execution choice.
   Chat UI/routing: `src/app/ai_help.rs`; tests: `src/app/ai_help_tests.rs`.
+  Paste buttons and left panel entries both come from `code_kind`
+  (`src/app/ai_help_code.rs`) on the answer's code blocks. Never depend on the
+  model's `<commands>` tag for commands: most models skip it. Layout shots on
+  Linux too: `native_ai_help_chat_layout_probe` under `xvfb-run`
+  (`BUTTONSCLI_AI_HELP_CAPTURE_DIR`).
   `selected_target` is for the next question; `target` pins existing suggestions. Never
   fall back to the focused tab for queued requests, previews or delivery. Preview workers
   must match `context_generation` before publishing. Keep keys in OS credentials.

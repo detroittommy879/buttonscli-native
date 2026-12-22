@@ -20,6 +20,11 @@
   text contrast sliders shift one button's colors relative to the current
   theme, with a live preview. No new theme is needed, and the button follows
   theme changes.
+- **AI Help pastes into the terminal again.** Every command in an answer has
+  **Paste** and **Paste + Enter** beside it; before, they appeared only when
+  the AI replied in one exact format. Loops and other multi-line scripts paste
+  as one block, copied `$` prompts are removed, and sample output gets no
+  buttons. The code boxes follow the theme and are easier to read.
 - **AI Help → Add to left panel.** Code blocks in answers get a button that
   adds each command as a left-panel button (a `# comment` above a line names
   it; `Label :: command` and `--- Title` lines work too), and suggested
