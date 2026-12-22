@@ -1091,7 +1091,11 @@ async fn run_command(
     let target_id = target.id;
     // Shell integration: wait for the next command-finished mark instead of
     // guessing from quiet output (a silent build is not a finished one).
-    let marks = !wait_quiet && target.output_capture.commands().active;
+    // Not while a command is already running: the text goes to that program
+    // (a REPL, ssh, a prompt), and the next finish would be that one's.
+    let log = target.output_capture.commands();
+    let marks = !wait_quiet && log.active && log.running().is_none();
+    let output_before = target.output_capture.position();
     let finished_before = target.output_capture.finished_commands();
     execute_delivery(&state, target_id, prepared).await?;
     let started = std::time::Instant::now();
@@ -1124,12 +1128,17 @@ async fn run_command(
             stable_since = now;
         }
         if let Some(needle) = request.wait_for_text.as_ref() {
+            // Only what came after the payload: older output often holds the
+            // same words from the last run.
+            let new_text = session
+                .output_capture
+                .read_since(output_before, MAX_READ_CHARS);
             let matches = if request.ignore_case {
-                current_text
+                new_text
                     .to_ascii_lowercase()
                     .contains(&needle.to_ascii_lowercase())
             } else {
-                current_text.contains(needle)
+                new_text.contains(needle)
             };
             if matches {
                 matched_text = Some(needle.clone());
@@ -1138,7 +1147,10 @@ async fn run_command(
                 break;
             }
         }
-        if !marks && now.duration_since(stable_since) >= Duration::from_millis(quiet_ms) {
+        // An exited shell never reports a finish.
+        if (!marks || session.exited)
+            && now.duration_since(stable_since) >= Duration::from_millis(quiet_ms)
+        {
             completion_reason = "quiet".into();
             text = current_text;
             break;
