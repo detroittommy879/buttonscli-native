@@ -70,6 +70,10 @@ pub(super) enum LookChange {
     /// Apply to point at it. Other panes keep their own themes. This is the
     /// saving step itself, so it does not settle the editor first.
     SaveEdit { theme_id: String, pane: Option<u64> },
+    /// The editor's edits are thrown away: the edited pane, or the shared
+    /// sources ticked in Apply to, go back to the theme the edits were made
+    /// to. Fonts stay (they are not part of an edit).
+    UndoEdit { theme_id: String, pane: Option<u64> },
 }
 
 impl LookChange {
@@ -94,6 +98,7 @@ impl LookChange {
                 pane: Some(_),
             } => format!("saved pane edit {theme_id}"),
             Self::SaveEdit { theme_id, .. } => format!("saved shared edit {theme_id}"),
+            Self::UndoEdit { theme_id, .. } => format!("edits undone, back to {theme_id}"),
         }
     }
 }
@@ -109,11 +114,15 @@ impl ButtonsApp {
             LookChange::Theme { theme_id, .. }
             | LookChange::Shuffle { theme_id, .. }
             | LookChange::SaveEdit { theme_id, .. }
+            | LookChange::UndoEdit { theme_id, .. }
                 if !self.known_theme(theme_id) =>
             {
                 return None;
             }
             LookChange::SaveEdit {
+                pane: Some(pane), ..
+            }
+            | LookChange::UndoEdit {
                 pane: Some(pane), ..
             } if !self.tabs.iter().any(|tab| tab.id == *pane) => return None,
             LookChange::UseShared { index: Some(index) } if *index >= self.tabs.len() => {
@@ -128,7 +137,7 @@ impl ButtonsApp {
         // draft is itself the settling step.
         let settles = match change {
             LookChange::UseShared { .. } => self.theme_editor.pane.is_some(),
-            LookChange::SaveEdit { .. } => false,
+            LookChange::SaveEdit { .. } | LookChange::UndoEdit { .. } => false,
             _ => true,
         };
         if settles {
@@ -177,6 +186,24 @@ impl ButtonsApp {
             }
             LookChange::Preset { look, ctx } => {
                 self.set_preset_look(&ctx, look);
+                Some(String::new())
+            }
+            LookChange::UndoEdit { theme_id, pane } => {
+                match pane {
+                    Some(pane) => {
+                        self.theme_overrides.insert(pane, theme_id);
+                    }
+                    None => {
+                        let theme = self.themes.get(&theme_id).clone();
+                        let scopes = crate::settings::ThemeApplyScopes {
+                            fonts: false,
+                            ..self.preferences.theme_apply.clone()
+                        };
+                        let calm = self.preferences.calm_mode;
+                        self.apply_theme_sources_with(theme, &scopes, calm, true);
+                        self.appearance_baseline = Some(self.appearance_fingerprint());
+                    }
+                }
                 Some(String::new())
             }
             LookChange::SaveEdit { theme_id, pane } => {

@@ -420,6 +420,9 @@ pub struct ButtonsApp {
     appearance_save_status: Option<String>,
     #[cfg(not(target_arch = "wasm32"))]
     theme_rename: String,
+    /// "Save as new theme" field: the theme it was filled in for, the name.
+    #[cfg(not(target_arch = "wasm32"))]
+    new_theme_name: Option<(String, String)>,
     shortcut_capture: Option<ShortcutAction>,
     shortcut_feedback: Option<ShortcutFeedback>,
     show_settings: bool,
@@ -1522,6 +1525,8 @@ impl ButtonsApp {
             appearance_save_status: None,
             #[cfg(not(target_arch = "wasm32"))]
             theme_rename: String::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            new_theme_name: None,
             shortcut_capture: None,
             shortcut_feedback: None,
             show_settings: false,
@@ -2084,7 +2089,7 @@ impl ButtonsApp {
             .themes
             .all()
             .iter()
-            .filter(|theme| theme.id != current)
+            .filter(|theme| theme.id != current && !theme.is_edit())
             .collect();
         (!candidates.is_empty()).then(|| candidates[fastrand::usize(..candidates.len())].id.clone())
     }
@@ -6299,24 +6304,14 @@ impl ButtonsApp {
                 // Forking a theme only makes sense next to the theme and font controls.
                 #[cfg(not(target_arch = "wasm32"))]
                 if matches!(self.settings_tab, SettingsTab::Themes | SettingsTab::Fonts) {
-                    // Editing one pane: a copy is that pane's own new theme, never the shared one.
-                    let pane = self.theme_editor.pane.is_some_and(|tab| self.tabs.iter().any(|t| t.id == tab));
-                    let dirty = if pane { self.theme_draft_edited() } else { self.appearance_is_dirty() };
+                    let dirty = self.theme_has_changes();
                     let color = if dirty { Color32::from_rgb(100, 245, 175) } else { ui.visuals().weak_text_color() };
-                    let response = ui.add_enabled(dirty && self.native_store.is_some(), egui::Button::new(RichText::new(crate::i18n::literal(&self.locale, "● Save copy")).color(color)));
-                    let hover = if pane {
-                        crate::i18n::key("Save this pane's look as the next numbered theme. Other panes keep theirs.")
-                    } else {
-                        crate::i18n::key("Save current shared appearance and pending editor changes as the next numbered version. Individual terminal overrides stay in place.")
-                    };
-                    if response.on_hover_text(crate::i18n::literal(&self.locale, hover)).clicked() {
-                        if pane {
-                            self.save_pane_theme_copy();
-                        } else {
-                            self.save_appearance_copy();
-                        }
-                        ctx.request_repaint();
-                    }
+                    let label = RichText::new(crate::i18n::literal(&self.locale, "● Save theme")).color(color);
+                    ui.add_enabled_ui(dirty && self.native_store.is_some(), |ui| {
+                        ui.solo_menu_button("footer-save-theme", label, |ui| self.save_theme_menu(ui))
+                            .response
+                            .on_hover_text(crate::i18n::literal(&self.locale, "Your changes are already in use. Save them into the theme, or as a new one, to use them elsewhere."));
+                    });
                     if let Some(status) = &self.appearance_save_status {
                         ui.label(if status.contains("failed:") { crate::i18n::literal(&self.locale, "Save failed") } else { crate::i18n::literal(&self.locale, "Saved") }).on_hover_text(status);
                     }
@@ -8748,7 +8743,9 @@ impl ButtonsApp {
         #[cfg(not(target_arch = "wasm32"))]
         if self.themes.personal_document(&target_id).is_some() {
             ui.horizontal(|ui| {
-                let name = self.themes.get(&target_id).name.clone();
+                let theme = self.themes.get(&target_id);
+                let is_edit = theme.is_edit();
+                let name = theme.name.clone();
                 ui.label(match target_pane {
                     Some(number) => crate::i18n::formatted_literal(
                         &self.locale,
@@ -8761,6 +8758,10 @@ impl ButtonsApp {
                         &[("name", &name)],
                     ),
                 });
+                // Unsaved edits get their name when they are saved.
+                if is_edit {
+                    return;
+                }
                 ui.menu_button(crate::i18n::literal(&self.locale, "Rename theme…"), |ui| {
                     if self.theme_rename.is_empty() {
                         self.theme_rename = name.clone();
@@ -8822,10 +8823,11 @@ impl ButtonsApp {
         );
         self.theme_apply_controls(ui);
         #[cfg(not(target_arch = "wasm32"))]
-        if ui.spaced_button(crate::i18n::literal(&self.locale, "New from current appearance")).on_hover_text(crate::i18n::literal(&self.locale, "Capture the current shared UI, terminal default, fonts and effects. Individual tab themes stay separate.")).clicked() {
-            self.start_current_appearance_draft();
-            self.theme_settings_tab = ThemeSettingsTab::Edit;
-        }
+        ui.solo_menu_button(
+            "library-save-theme",
+            crate::i18n::literal(&self.locale, "Save current look as a theme"),
+            |ui| self.save_theme_menu(ui),
+        );
         #[cfg(not(target_arch = "wasm32"))]
         self.theme_bundle_settings(ui);
         #[cfg(not(target_arch = "wasm32"))]
@@ -9378,17 +9380,8 @@ impl ButtonsApp {
                     ui.spaced_label(
                         RichText::new(crate::i18n::formatted_literal(
                             &self.locale,
-                            if self.theme_editor.file_exists() {
-                                "Editing: {draft}"
-                            } else {
-                                "Editing: {draft} (new theme, not saved yet)"
-                            },
-                            &[(
-                                "draft",
-                                document["metadata"]["name"]
-                                    .as_str()
-                                    .unwrap_or("Theme draft"),
-                            )],
+                            "Editing: {draft}",
+                            &[("draft", &self.edited_theme_name())],
                         ))
                         .strong(),
                     );
@@ -10444,13 +10437,7 @@ impl ButtonsApp {
             |ui| {
                 use_everywhere |= self.look_target_hint(ui);
                 self.theme_apply_controls(ui);
-                // The draft's display name: the file name and id stay as they are,
-                // so renaming here never breaks a reference to the theme.
                 if let Some(document) = self.theme_editor.draft_mut() {
-                    let mut name = document["metadata"]["name"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .to_owned();
                     // The shader's name is the same value as the Style section's
                     // Name box; the shader is re-read from the draft each frame.
                     let has_shader = document["effects"]["shaderBackground"]["custom"].is_object();
@@ -10459,17 +10446,6 @@ impl ButtonsApp {
                         .unwrap_or_default()
                         .to_owned();
                     wrapping_row(ui, |ui| {
-                        ui.spaced_label(crate::i18n::literal(&self.locale, "Theme name"));
-                        let response = ui.add(
-                            egui::TextEdit::singleline(&mut name)
-                                .hint_text(crate::i18n::literal(&self.locale, "theme name"))
-                                .desired_width(200.0)
-                                .char_limit(80),
-                        );
-                        // An empty name would save as nothing, so keep the last one.
-                        if response.changed() && !name.trim().is_empty() {
-                            document["metadata"]["name"] = json!(name);
-                        }
                         if has_shader {
                             ui.spaced_label(crate::i18n::literal(&self.locale, "Shader name"));
                             let response = ui.add(
@@ -10494,33 +10470,13 @@ impl ButtonsApp {
                         self.preview_personal_theme_draft();
                     }
                     if ui
-                        .spaced_button(if self.theme_editor.file_exists() {
-                            crate::i18n::literal(&self.locale, "Save theme")
-                        } else {
-                            crate::i18n::literal(&self.locale, "Save as new theme")
-                        })
-                        .clicked()
-                    {
-                        self.save_personal_theme_draft();
-                    }
-                    if crate::ui_text::safe_button(
-                        ui,
-                        crate::i18n::literal(&self.locale, "Discard changes"),
-                    )
-                    .clicked()
-                    {
-                        self.cancel_personal_theme_draft();
-                    }
-                    if ui
                         .spaced_button(crate::i18n::literal(&self.locale, "Edit raw theme file…"))
                         .clicked()
                     {
                         self.open_raw_theme_editor();
                     }
                 });
-                if let Some(status) = &self.theme_editor.status {
-                    ui.spaced_label(status);
-                }
+                self.theme_save_row(ui);
             },
         );
         self.toggle_section("shader-keep", section_toggled);
@@ -10894,7 +10850,7 @@ impl ButtonsApp {
             .themes
             .all()
             .iter()
-            .filter(|theme| theme.source == crate::theme::ThemeSource::Personal)
+            .filter(|theme| theme.source == crate::theme::ThemeSource::Personal && !theme.is_edit())
             .filter(|theme| self.themes.personal_document(&theme.id).is_some())
             .map(|theme| (theme.id.clone(), theme.name.clone()))
             .collect();
@@ -10904,7 +10860,7 @@ impl ButtonsApp {
         ui.spaced_label(
             RichText::new(crate::i18n::literal(
                 &locale,
-                "Save a shared UI and terminal default. Preview and save use the Library Apply sections; individual tab themes are kept. A theme JSON does not store the mixed-tab arrangement.",
+                "Changes show right away and are kept for you. Your themes only change when you save.",
             ))
             .small()
             .color(self.colors().muted),
@@ -10971,23 +10927,6 @@ impl ButtonsApp {
             self.load_personal_theme_draft(&id);
             self.queue_theme_editor_preview(ui.ctx());
         }
-
-        wrapping_row(ui, |ui| {
-            if ui
-                .spaced_button(crate::i18n::literal(&locale, "New variant"))
-                .clicked()
-            {
-                self.start_personal_theme_draft();
-            }
-            ui.spaced_label(
-                RichText::new(crate::i18n::literal(
-                    &locale,
-                    "Copy the current shared appearance (UI, default terminal, fonts and effects)",
-                ))
-                .small()
-                .color(self.colors().muted),
-            );
-        });
 
         if theme_path_action(
             ui,
@@ -11508,6 +11447,7 @@ impl ButtonsApp {
         if changed {
             self.queue_theme_editor_preview(ui.ctx());
         }
+        self.theme_save_row(ui);
         wrapping_row(ui, |ui| {
             if ui
                 .spaced_button(crate::i18n::literal(&locale, "Preview"))
@@ -11515,16 +11455,13 @@ impl ButtonsApp {
             {
                 self.preview_personal_theme_draft();
             }
-            if ui
-                .spaced_button(crate::i18n::literal(&locale, "Save shared theme"))
-                .clicked()
+            // Kept edits go with Undo changes, not Delete.
+            if self.theme_editor.file_exists()
+                && self
+                    .theme_editor
+                    .draft()
+                    .is_some_and(|draft| crate::theme_files::edit_of(draft).is_none())
             {
-                self.save_personal_theme_draft();
-            }
-            if crate::ui_text::safe_button(ui, crate::i18n::literal(&locale, "Cancel")).clicked() {
-                self.cancel_personal_theme_draft();
-            }
-            if self.theme_editor.file_exists() {
                 if self.theme_editor.confirm_delete() {
                     if ui
                         .spaced_button(crate::i18n::literal(&locale, "Confirm delete"))
@@ -11547,9 +11484,6 @@ impl ButtonsApp {
             &crate::i18n::literal(&locale, "Export"),
         ) {
             self.export_personal_theme_draft();
-        }
-        if let Some(status) = &self.theme_editor.status {
-            ui.spaced_label(status);
         }
     }
 
@@ -12098,7 +12032,7 @@ impl ButtonsApp {
             self.theme_settings_tab = ThemeSettingsTab::Edit;
             self.theme_generation_message = Some(crate::i18n::literal(
                 &self.locale,
-                "Candidate opened in the custom theme editor. Use Save shared theme to keep it.",
+                "Candidate opened in the custom theme editor. Use Save as new theme to keep it.",
             ));
         }
         if preview {
@@ -12129,6 +12063,7 @@ impl ButtonsApp {
             .personal_document(&self.preferences.theme_id)
             .cloned()
             .unwrap_or_else(|| appearance.clone());
+        crate::theme_files::clear_edit_mark(&mut document);
         if resolved.effects.shader_background.is_none()
             && crate::theme::ShaderBackground::from_value(&document["effects"]["shaderBackground"])
                 .is_none()
@@ -12193,6 +12128,7 @@ impl ButtonsApp {
             } else {
                 &mut self.preferences.status_background_override
             };
+            let mut picked = false;
             // Inline picker: a color button would open a second popup, and clicking in
             // it counted as a click outside this menu, closing both unchanged.
             if egui::color_picker::color_picker_color32(
@@ -12201,6 +12137,7 @@ impl ButtonsApp {
                 egui::color_picker::Alpha::Opaque,
             ) {
                 *target = Some(crate::theme::to_hex(color));
+                picked = true;
                 ui.ctx().request_repaint();
             }
             if ui
@@ -12211,17 +12148,21 @@ impl ButtonsApp {
                 .clicked()
             {
                 *target = None;
+                picked = true;
                 ui.close_menu();
+            }
+            if picked {
+                self.adopt_bar_colors_into_draft(true);
             }
             ui.small(crate::i18n::literal(
                 &self.locale,
-                "Save a copy later in Settings.",
+                "Save it with your theme in Settings → Themes.",
             ));
         });
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    /// What "Save copy" would change in a theme file. Live toggles (Calm, FPS,
+    /// What saving the shared look would change in a theme file. Live toggles (Calm, FPS,
     /// shader on/off) and per-pane overrides are saved with a copy but do not,
     /// on their own, mean the shared theme was edited.
     fn appearance_fingerprint(&self) -> Value {
@@ -12252,47 +12193,6 @@ impl ButtonsApp {
         self.appearance_baseline
             .as_ref()
             .is_some_and(|baseline| baseline != &self.appearance_fingerprint())
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    fn save_appearance_copy(&mut self) {
-        let Some(store) = &self.native_store else {
-            return;
-        };
-        let mut document = self.appearance_copy_document();
-        let source = &self.preferences.theme_id;
-        let name = next_theme_version(
-            &self.themes.get(source).name,
-            self.themes.all().iter().map(|theme| theme.name.as_str()),
-        );
-        document["metadata"]["name"] = json!(name);
-        let file_name =
-            crate::theme_files::unique_file_name(&store.profile_dir().join("themes"), &name);
-        document["metadata"]["createdAt"] = Value::Null;
-        document["metadata"]["updatedAt"] = Value::Null;
-        let profile = store.profile_name().to_owned();
-        let result =
-            crate::theme_files::save_theme_document(store, &file_name, &name, &mut document);
-        match result {
-            Ok(file) => {
-                self.clear_theme_preview();
-                self.reload_personal_themes();
-                let id = format!("personal:{profile}:{}", file.trim_end_matches(".json"));
-                // This snapshot includes every shared section, independently of the
-                // Library's selective Apply controls. Keep per-PTY overrides intact.
-                let theme = self.themes.get(&id).clone();
-                let calm = self.preferences.calm_mode;
-                self.apply_theme_sources_with(theme, &Default::default(), calm, true);
-                // The draft's edits are in the copy just saved: the editor
-                // must not save them again under another number.
-                self.theme_editor.mark_unedited();
-                self.load_personal_theme_draft(&id);
-                self.appearance_baseline = Some(self.appearance_fingerprint());
-                self.appearance_save_status = Some(format!("Saved {name}"));
-                self.persist_native_preferences();
-            }
-            Err(error) => self.appearance_save_status = Some(format!("Save failed: {error}")),
-        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -12339,11 +12239,6 @@ impl ButtonsApp {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn start_current_appearance_draft(&mut self) {
-        self.start_personal_theme_draft_impl(true);
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
     fn start_personal_theme_draft(&mut self) {
         self.start_personal_theme_draft_impl(false);
     }
@@ -12371,8 +12266,16 @@ impl ButtonsApp {
             ));
             return;
         };
-        let name = format!("{} Copy", self.themes.get(&self.preferences.theme_id).name);
         let mut document = source_document.unwrap_or(current_document);
+        crate::theme_files::clear_edit_mark(&mut document);
+        let source = self
+            .themes
+            .personal_document(&self.preferences.theme_id)
+            .map_or_else(
+                || self.themes.get(&self.preferences.theme_id).name.clone(),
+                crate::theme_files::theme_name_without_edit,
+            );
+        let name = format!("{source} Copy");
         document["metadata"]["name"] = Value::String(name.clone());
         document["metadata"]["id"] = Value::String(
             crate::theme_files::suggested_file_name(&name)
@@ -12606,6 +12509,7 @@ impl ButtonsApp {
                     .as_ref()
                     .and_then(|background| background.custom.as_ref())
                     .is_some_and(|custom| custom.same_as(shader))
+                    && !theme.is_edit()
             })
             .map(|theme| theme.name.clone())
             .collect()
@@ -12636,19 +12540,29 @@ impl ButtonsApp {
         self.theme_editor.set_new_file(file_name);
     }
 
-    /// Saves an edited editor draft without asking, so switching panes, closing
-    /// Settings or quitting keeps what is on screen. A draft with no file yet
-    /// gets the next numbered name. Returns the saved name, `Ok(None)` when
-    /// nothing was edited.
+    /// Keeps an edited editor draft without asking, so switching panes, closing
+    /// Settings or quitting keeps what is on screen. The edits go to a kept
+    /// edits file (`theme_edits`), never into the theme they were made to and
+    /// never into the theme lists; the same pane reuses its file. A draft the
+    /// user gave a new name is saved as that theme. Returns the name of the
+    /// theme edited (or saved), `Ok(None)` when nothing was edited.
     #[cfg(not(target_arch = "wasm32"))]
     fn autosave_theme_draft(&mut self) -> Result<Option<String>, String> {
         if !self.theme_draft_edited() || self.native_store.is_none() {
             return Ok(None);
         }
-        if !self.theme_editor.file_exists() {
-            self.name_draft_as_next_version();
+        let name_of = |document: Option<&Value>| {
+            document.map(|document| document["metadata"]["name"].clone())
+        };
+        let renamed = name_of(self.theme_editor.draft()) != name_of(self.theme_editor.original());
+        if renamed {
+            if !self.theme_editor.file_exists() {
+                self.name_draft_as_next_version();
+            }
+            self.save_personal_theme_draft();
+        } else {
+            self.write_theme_draft(theme_edits::DraftWrite::KeptEdit);
         }
-        self.save_personal_theme_draft();
         if self.theme_draft_edited() {
             return Err(self
                 .theme_editor
@@ -12656,31 +12570,10 @@ impl ButtonsApp {
                 .clone()
                 .unwrap_or_else(|| "Theme save failed.".into()));
         }
-        Ok(self.theme_editor.draft().map(|document| {
-            document["metadata"]["name"]
-                .as_str()
-                .unwrap_or("theme")
-                .to_owned()
-        }))
-    }
-
-    /// "Save copy" while editing one pane: a new numbered theme for that pane only.
-    #[cfg(not(target_arch = "wasm32"))]
-    fn save_pane_theme_copy(&mut self) {
-        self.name_draft_as_next_version();
-        self.save_personal_theme_draft();
-        self.appearance_save_status = Some(if self.theme_draft_edited() {
-            format!(
-                "Save failed: {}",
-                self.theme_editor.status.clone().unwrap_or_default()
-            )
-        } else {
-            let name = self
-                .theme_editor
-                .draft()
-                .and_then(|document| document["metadata"]["name"].as_str().map(str::to_owned));
-            format!("Saved {} for this pane", name.unwrap_or_default())
-        });
+        Ok(self
+            .theme_editor
+            .draft()
+            .map(crate::theme_files::theme_name_without_edit))
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -12848,83 +12741,56 @@ impl ButtonsApp {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn save_personal_theme_draft(&mut self) {
+        self.write_theme_draft(theme_edits::DraftWrite::Theme);
+    }
+
+    /// Writes the open draft and points the edit target at the file: as the
+    /// theme itself (Save), or as kept edits next to it. False when it could
+    /// not be written (the status says why).
+    #[cfg(not(target_arch = "wasm32"))]
+    fn write_theme_draft(&mut self, write: theme_edits::DraftWrite) -> bool {
         self.theme_editor.set_preview_due(None);
         if !personal_theme_editor_available() {
-            return;
+            return false;
         }
         let (Some(store), Some(mut document)) = (
-            self.native_store.as_ref(),
+            self.native_store.clone(),
             self.theme_editor.draft().cloned(),
         ) else {
-            return;
+            return false;
         };
-        let mut name = document["metadata"]["name"]
-            .as_str()
-            .unwrap_or("Custom theme")
-            .to_owned();
-        let mut file_name = self
-            .theme_editor
-            .file_name()
-            .map(str::to_owned)
-            .unwrap_or_else(|| {
-                crate::theme_files::unique_file_name(&store.profile_dir().join("themes"), &name)
-            });
         let profile_name = store.profile_name().to_owned();
-        let existing_id = format!(
-            "personal:{profile_name}:{}",
-            file_name.trim_end_matches(".json")
-        );
-        let scopes = &self.preferences.theme_apply;
-        let pane = self
-            .theme_editor
-            .pane
-            .filter(|tab| self.tabs.iter().any(|t| t.id == *tab));
-        let pane_only = pane.is_some();
-        // Replacing a file in use elsewhere would change those panes too.
-        let keep_existing = self
-            .theme_overrides
-            .iter()
-            .any(|(tab, id)| Some(*tab) != pane && id == &existing_id)
-            || ((pane_only || !scopes.app) && self.preferences.app_theme_id == existing_id)
-            || ((pane_only || !scopes.terminal)
-                && self.preferences.terminal_theme_id == existing_id)
-            || ((pane_only || !scopes.gradient)
-                && self.preferences.gradient_theme_id == existing_id)
-            || ((pane_only || !scopes.effects) && self.preferences.effects_theme_id == existing_id)
-            || (pane_only && self.preferences.theme_id == existing_id)
-            // A saved theme bundle must keep looking the way it was saved.
-            || self.preferences.theme_bundles.iter().any(|bundle| {
-                [&bundle.theme_id, &bundle.app_theme_id, &bundle.terminal_theme_id, &bundle.gradient_theme_id, &bundle.effects_theme_id]
-                    .into_iter()
-                    .any(|id| id == &existing_id)
-                    || bundle.panes.iter().any(|look| look.theme_id.as_ref() == Some(&existing_id))
-            });
-        let replace = self.theme_editor.file_exists() && !keep_existing;
-        if self.theme_editor.file_exists() && keep_existing {
-            // A new file next to the one in use gets its own numbered name.
-            name = next_theme_version(
-                &name,
-                self.themes.all().iter().map(|theme| theme.name.as_str()),
-            );
-            document["metadata"]["name"] = json!(name);
-            file_name =
-                crate::theme_files::unique_file_name(&store.profile_dir().join("themes"), &name);
-        }
+        let pane = self.edited_pane();
         // The saved theme records the shader on/off state the editor shows. Without this,
         // an older copy's stored "off" flag would turn the chosen shader off on apply.
         if document["effects"]["shaderBackground"].is_object() {
             document["nativeAppearance"]["shader_backgrounds_enabled"] =
                 json!(self.preferences.shader_backgrounds_enabled);
         }
-        let expected = replace.then_some(self.theme_editor.file_digest()).flatten();
-        let result = if replace {
-            crate::theme_files::set_file_identity(&mut document, &file_name);
-            crate::theme_files::encoded_theme(&mut document).and_then(|bytes| {
-                crate::theme_files::replace_theme_file(store, &file_name, &bytes, expected)
-            })
-        } else {
-            crate::theme_files::save_theme_document(store, &file_name, &name, &mut document)
-        };
+        let result = self
+            .draft_file(&store, &mut document, write)
+            .and_then(|file| {
+                if !file.replace {
+                    return crate::theme_files::save_theme_document(
+                        &store,
+                        &file.file_name,
+                        &file.name,
+                        &mut document,
+                    );
+                }
+                crate::theme_files::set_file_identity(&mut document, &file.file_name);
+                let bytes = crate::theme_files::encoded_theme(&mut document)?;
+                if write == theme_edits::DraftWrite::Theme {
+                    let stem = file.file_name.trim_end_matches(".json");
+                    self.keep_bundle_looks(&store, &format!("personal:{profile_name}:{stem}"))?;
+                }
+                crate::theme_files::replace_theme_file(
+                    &store,
+                    &file.file_name,
+                    &bytes,
+                    file.expected,
+                )
+            });
         match result {
             Ok(saved_file_name) => {
                 let digest = store.theme_file_digest(&saved_file_name).ok();
@@ -12948,23 +12814,17 @@ impl ButtonsApp {
                     apply_look::LookSource::User("Theme editor save"),
                 );
                 self.appearance_baseline = Some(self.appearance_fingerprint());
-                self.theme_editor.status = Some(if pane.is_some() {
-                    if keep_existing {
-                        "Saved as a new variant and applied to this pane; other panes keep theirs."
-                            .into()
-                    } else {
-                        "Saved and applied to this pane.".into()
-                    }
-                } else {
-                    crate::i18n::literal(
-                        &self.locale,
-                        if keep_existing {
-                            "Shared theme saved as a new variant to preserve individual tabs and unchecked sections."
-                        } else {
-                            "Shared theme saved. Selected Apply sections are active; individual tab themes are kept."
-                        },
-                    )
-                });
+                self.theme_editor.status = Some(crate::i18n::literal(
+                    &self.locale,
+                    match (write, pane.is_some()) {
+                        (theme_edits::DraftWrite::KeptEdit, _) => {
+                            crate::i18n::key("Your changes are kept here. Save them to use them as a theme elsewhere.")
+                        }
+                        (_, true) => crate::i18n::key("Saved and applied to this pane."),
+                        (_, false) => crate::i18n::key("Shared theme saved. Selected Apply sections are active; individual tab themes are kept."),
+                    },
+                ));
+                true
             }
             Err(error) => {
                 self.theme_editor.status = Some(crate::i18n::formatted_literal(
@@ -12972,6 +12832,7 @@ impl ButtonsApp {
                     "Theme save failed: {reason}",
                     &[("reason", &error)],
                 ));
+                false
             }
         }
     }
@@ -13942,6 +13803,7 @@ impl ButtonsApp {
             .unwrap_or_else(|| self.preferences.theme_id.clone());
         // A discarded new draft clears its document but keeps the source; recreate it here.
         if self.theme_editor.source_id() == Some(&id) && self.theme_editor.draft().is_some() {
+            self.adopt_bar_colors_into_draft(false);
             return;
         }
         if self.themes.personal_document(&id).is_some() {
@@ -13952,6 +13814,7 @@ impl ButtonsApp {
             self.start_personal_theme_draft();
         }
         self.adopt_live_fonts_into_draft();
+        self.adopt_bar_colors_into_draft(false);
     }
 
     /// Fonts are owned by Settings → Fonts (shared) and per-pane fonts. A
@@ -18419,19 +18282,6 @@ fn edit_theme_metadata(ui: &mut egui::Ui, locale: &str, document: &mut Value) {
             }
         }
     });
-    let mut name = document["metadata"]["name"]
-        .as_str()
-        .unwrap_or_default()
-        .to_owned();
-    ui.horizontal(|ui| {
-        ui.spaced_label(crate::i18n::literal(locale, "Theme name"));
-        if ui
-            .add(egui::TextEdit::singleline(&mut name).desired_width(f32::INFINITY))
-            .changed()
-        {
-            set_theme_document_value(document, "/metadata/name", Value::String(name.clone()));
-        }
-    });
     let mut description = document["metadata"]["description"]
         .as_str()
         .unwrap_or_default()
@@ -18854,6 +18704,8 @@ mod text_backing;
 #[cfg(not(target_arch = "wasm32"))]
 mod theme_bundles;
 #[cfg(not(target_arch = "wasm32"))]
+mod theme_edits;
+#[cfg(not(target_arch = "wasm32"))]
 mod theme_repair;
 #[cfg(not(target_arch = "wasm32"))]
 mod tmux;
@@ -19171,7 +19023,7 @@ mod tests {
         app.theme_overrides.insert(7, "aurora".into());
         assert!(
             !app.appearance_is_dirty(),
-            "workspace settings, live toggles and per-pane overrides do not light Save copy"
+            "workspace settings, live toggles and per-pane overrides do not light Save theme"
         );
         app.theme_overrides.clear();
         app.start_personal_theme_draft();
@@ -19203,7 +19055,7 @@ mod tests {
             )
         };
         let expected = next(&app);
-        app.save_appearance_copy();
+        app.save_theme(&theme_edits::ThemeSave::New(app.suggested_theme_name()));
         let first = app.preferences.theme_id.clone();
         let saved = app.themes.personal_document(&first).unwrap();
         assert_eq!(saved["metadata"]["name"], expected);
@@ -19228,7 +19080,7 @@ mod tests {
         assert!(!app.appearance_is_dirty());
         app.preferences.typography.shell.size = 22.0;
         let expected = next(&app);
-        app.save_appearance_copy();
+        app.save_theme(&theme_edits::ThemeSave::New(app.suggested_theme_name()));
         assert_eq!(app.themes.get(&app.preferences.theme_id).name, expected);
         assert_eq!(
             app.themes
@@ -19299,7 +19151,7 @@ mod tests {
         app.theme_editor.draft_mut().unwrap()["theme"]["terminal"]["background"] =
             json!("invalid color");
         let before = app.preferences.clone();
-        app.save_appearance_copy();
+        app.save_theme(&theme_edits::ThemeSave::New(app.suggested_theme_name()));
         assert!(app
             .appearance_save_status
             .as_deref()
@@ -19459,7 +19311,7 @@ mod tests {
         };
         render(&mut app, vec![]);
         let output = render(&mut app, vec![]);
-        let pos = text_position(&output, "● Save copy").expect("footer button visible");
+        let pos = text_position(&output, "● Save theme").expect("footer button visible");
         render(
             &mut app,
             pointer_events(pos, egui::PointerButton::Primary, true),
@@ -19478,6 +19330,19 @@ mod tests {
         render(
             &mut app,
             pointer_events(pos, egui::PointerButton::Primary, false),
+        );
+        // The menu it opens offers a new theme (built-in ones can't change).
+        render(&mut app, vec![]);
+        let output = render(&mut app, vec![]);
+        assert!(text_position(&output, "Save changes to basic2").is_none());
+        let save = text_position(&output, "Save as new theme").expect("menu open");
+        render(
+            &mut app,
+            pointer_events(save, egui::PointerButton::Primary, true),
+        );
+        render(
+            &mut app,
+            pointer_events(save, egui::PointerButton::Primary, false),
         );
         assert!(app
             .appearance_save_status
@@ -20610,7 +20475,7 @@ Start-Sleep -Seconds 300
                 app.settings_tab = SettingsTab::Themes;
                 app.theme_settings_tab = ThemeSettingsTab::Shaders;
                 app.ensure_appearance_baseline();
-                app.start_current_appearance_draft();
+                app.start_personal_theme_draft_impl(true);
                 app.theme_editor.draft_mut().unwrap()["effects"]["shaderBackground"] =
                     json!(crate::theme::ShaderBackground {
                         custom: Some(Default::default()),
@@ -20661,7 +20526,7 @@ Start-Sleep -Seconds 300
                 save_probe_screenshots(ctx);
                 let elapsed = self.started.elapsed().as_secs_f32();
                 if self.step == 0 && elapsed > 1.0 {
-                    self.app.start_current_appearance_draft();
+                    self.app.start_personal_theme_draft_impl(true);
                     self.app.theme_editor.draft_mut().unwrap()["theme"]["app"]["shell"]
                         ["background"] = json!("#132332");
                     self.app.preview_personal_theme_draft();
@@ -24062,7 +23927,7 @@ Start-Sleep -Seconds 300
                         !text.contains("use of") || !text.contains(" ID "),
                         "duplicate widget ID: {text}"
                     );
-                    if text == &revert_label || text == "● Save copy" {
+                    if text == &revert_label || text == "● Save theme" {
                         footer_found = true;
                         let bounds = clipped.shape.visual_bounding_rect();
                         assert!(
@@ -24384,16 +24249,14 @@ Start-Sleep -Seconds 300
         app.preferences.theme_apply.app = true;
         app.preview_personal_theme_draft();
         app.save_personal_theme_draft();
-        assert_ne!(
-            app.preferences.app_theme_id, saved,
-            "save forks a theme still used by a tab"
-        );
+        assert_eq!(app.preferences.app_theme_id, saved, "Save makes no copy");
         assert_eq!(app.preferences.terminal_theme_id, saved);
         assert_eq!(
             app.terminal_presentation_for(42).terminal_colors.background,
-            original
+            "#123456",
+            "every user of the theme shows what was saved"
         );
-        assert_eq!(app.themes.get(&saved).terminal_colors.background, original);
+        assert_ne!(original, "#123456");
         drop(app);
         std::fs::remove_dir_all(base).unwrap();
     }
@@ -25064,24 +24927,19 @@ Start-Sleep -Seconds 300
             app.preview_personal_theme_draft();
         };
 
-        // Editing pane 2, then moving on, saves it under the next number.
-        // Built-in themes may already use "<name> vN"; the save takes the next one.
-        let expected = next_theme_version(
-            &shared_name,
-            app.themes.all().iter().map(|theme| theme.name.as_str()),
-        );
+        // Editing pane 2, then moving on, keeps the edits for that pane.
         app.theme_editor.pane = Some(second);
         edit(&mut app, "#123456");
         let saved = app.autosave_theme_draft().unwrap().unwrap();
-        assert_eq!(saved, expected);
+        assert_eq!(saved, shared_name);
         app.discard_theme_editor_session();
         let second_theme = app.theme_overrides[&second].clone();
         assert!(second_theme.starts_with("personal:"), "{second_theme}");
 
-        // Save copy on pane 1 gives it its own theme; pane 2 and the shared theme stay.
+        // Save as new theme on pane 1 gives it its own theme; pane 2 and the shared theme stay.
         app.theme_editor.pane = Some(first);
         edit(&mut app, "#654321");
-        app.save_pane_theme_copy();
+        app.save_theme(&theme_edits::ThemeSave::New(app.suggested_theme_name()));
         assert!(!app.theme_draft_edited());
         let first_theme = app.theme_overrides[&first].clone();
         assert!(first_theme.starts_with("personal:"), "{first_theme}");
