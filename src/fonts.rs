@@ -831,7 +831,9 @@ fn collect_font_paths(
         }
         *remaining_entries -= 1;
         let path = entry.path();
-        let Ok(kind) = entry.file_type() else {
+        // Follows links: NixOS, Homebrew and dotfile managers link fonts.
+        // The depth and entry limits stop link loops.
+        let Ok(kind) = fs::metadata(&path).map(|metadata| metadata.file_type()) else {
             continue;
         };
         if kind.is_dir() {
@@ -1098,6 +1100,24 @@ mod tests {
         ));
         std::fs::create_dir_all(&path).unwrap();
         path
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn linked_font_files_and_folders_are_found() {
+        let root = test_path("links");
+        let (store, fonts) = (root.join("store"), root.join("fonts"));
+        std::fs::create_dir_all(&store).unwrap();
+        std::fs::create_dir_all(&fonts).unwrap();
+        std::fs::write(store.join("a.ttf"), b"x").unwrap();
+        std::os::unix::fs::symlink(store.join("a.ttf"), fonts.join("b.ttf")).unwrap();
+        std::os::unix::fs::symlink(&store, fonts.join("linked")).unwrap();
+        std::os::unix::fs::symlink(root.join("gone.ttf"), fonts.join("gone.ttf")).unwrap();
+        let mut paths = Vec::new();
+        collect_font_paths(&fonts, 0, &mut paths, &mut 100);
+        paths.sort();
+        assert_eq!(paths, [fonts.join("b.ttf"), fonts.join("linked/a.ttf")]);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

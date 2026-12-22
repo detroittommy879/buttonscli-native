@@ -434,6 +434,29 @@
   which remain as a legacy option. The MCP server adds tool annotations and
   reports the app version. **Agent Inst.** says whether Node is installed.
 
+### Bug sweep
+
+- Keys: Ctrl+U clears the line. Alt+letter reaches the shell as Meta (Option as
+  Meta on macOS too). Ctrl, Alt and Shift with Space, Enter, Backspace, Home,
+  End, Insert and F1 to F12 send the usual codes.
+- Selecting past the right edge keeps the last character. Links leave out the
+  punctuation around them. A terminal is never sized down to one column.
+- Enter in the search bar jumps to the next match. Double-click in Command
+  history runs the command. Enter unlocks the Quick Secrets vault.
+- Saved history and copied output keep short lines, and one locked old file no
+  longer stops saving. zsh on macOS keeps its history in the usual file.
+- fish 4 commands no longer look like they run forever.
+- Passwords and keys after a space are masked in text sent to AI. Provider
+  errors show what the server said (Ollama and Google lost theirs).
+- Switching profiles applies that profile's shell integration and shader options.
+- Folder buttons line up after Chinese, Japanese and Korean names. Fonts
+  installed as links (NixOS, Homebrew) are found. Long simulation scenarios are
+  no longer cut on load.
+- Agent control: `run` answers for the command it sent, a damaged helper file no
+  longer stops the control API, and waits end cleanly. `buttonsclictl` sends
+  everything after `--` as it is.
+- Windows: no console flash when looking for WSL distributions.
+
 ## 2026-10-07 — Stable Windows daily-use checkpoint
 
 The recommended source branch is `main`. The core terminal workspace is ready

@@ -517,7 +517,7 @@ async function waitForText(connection, parsed) {
       tab: parsed.tab,
       chars: parsed.chars,
       from: "bottom",
-    }, Math.max(1, Math.min(10_000, deadline - Date.now())));
+    }, Math.max(500, Math.min(10_000, deadline - Date.now())));
 
     if (textMatches(payload.text || "", parsed.text, parsed.ignoreCase)) {
       return {
@@ -552,7 +552,7 @@ async function waitForQuiet(connection, parsed) {
       tab: parsed.tab,
       chars: parsed.chars,
       from: "bottom",
-    }, Math.max(1, Math.min(10_000, deadline - Date.now())));
+    }, Math.max(500, Math.min(10_000, deadline - Date.now())));
     const now = Date.now();
     const signature = `${payload.tab.lastUpdatedAtMs}:${payload.text || ""}`;
 

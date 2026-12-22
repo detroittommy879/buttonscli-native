@@ -55,29 +55,43 @@ fn history_files() -> Vec<(PathBuf, Format)> {
         ));
     }
     if let Some(file) = std::env::var_os("HISTFILE") {
-        files.push((PathBuf::from(file), Format::Lines));
+        let file = PathBuf::from(file);
+        // Only bash and zsh use the variable. The zsh rules also read plain
+        // lines, so they are the safe choice for an unknown name.
+        let bash = file
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().contains("bash"));
+        if !files.iter().any(|(known, _)| *known == file) {
+            files.push((file, if bash { Format::Lines } else { Format::Zsh }));
+        }
     }
     files
 }
 
-/// Commands in one history file, oldest first.
+/// Commands in one history file, oldest first. Commands of several lines are
+/// left out: typing one into the shell would run its first lines.
 fn parse(text: &str, format: Format) -> Vec<String> {
     let mut commands = Vec::new();
-    for line in text.lines() {
+    let mut lines = text.lines();
+    while let Some(line) = lines.next() {
         let command = match format {
             Format::Lines => {
                 if line.starts_with('#') && line[1..].chars().all(|c| c.is_ascii_digit()) {
                     continue;
                 }
-                line
+                line.to_owned()
             }
-            Format::Zsh => match line.strip_prefix(": ") {
-                Some(rest) => rest.split_once(';').map_or(rest, |(_, command)| command),
-                None => line,
-            },
-            Format::Fish => match line.strip_prefix("- cmd: ") {
-                Some(command) => command,
-                None => continue,
+            Format::Zsh => {
+                // A newline inside a command is stored as `\` at the line end.
+                if ends_in_backslash(line) {
+                    while lines.next().is_some_and(ends_in_backslash) {}
+                    continue;
+                }
+                zsh_command(line).to_owned()
+            }
+            Format::Fish => match line.strip_prefix("- cmd: ").map(fish_command) {
+                Some(command) if !command.contains('\n') => command,
+                _ => continue,
             },
         };
         let command = command.trim();
@@ -88,7 +102,56 @@ fn parse(text: &str, format: Format) -> Vec<String> {
     commands
 }
 
-fn read_tail(path: &Path) -> Option<String> {
+fn ends_in_backslash(line: &str) -> bool {
+    line.len() - line.trim_end_matches('\\').len() == 1
+}
+
+/// The command in `: 1700000000:0;command`, or a plain line as it is.
+fn zsh_command(line: &str) -> &str {
+    let numbers = |text: &str| {
+        text.split(':')
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+    };
+    line.strip_prefix(": ")
+        .and_then(|rest| rest.split_once(';'))
+        .filter(|(stamp, _)| numbers(stamp.trim()))
+        .map_or(line, |(_, command)| command)
+}
+
+/// fish writes a backslash as `\\` and a newline as `\n`.
+fn fish_command(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        match (c, chars.as_str().chars().next()) {
+            ('\\', Some('\\')) => {
+                chars.next();
+                out.push('\\');
+            }
+            ('\\', Some('n')) => {
+                chars.next();
+                out.push('\n');
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// zsh stores some bytes of non-English text as 0x83 and the byte ^ 32.
+fn unmetafy(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut bytes = bytes.iter().copied();
+    while let Some(byte) = bytes.next() {
+        match byte {
+            0x83 => out.extend(bytes.next().map(|next| next ^ 32)),
+            _ => out.push(byte),
+        }
+    }
+    out
+}
+
+fn read_tail(path: &Path, format: Format) -> Option<String> {
     use std::io::{Read, Seek, SeekFrom};
     let mut file = std::fs::File::open(path).ok()?;
     let length = file.metadata().ok()?.len();
@@ -97,7 +160,10 @@ fn read_tail(path: &Path) -> Option<String> {
     }
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes).ok()?;
-    // zsh "metafies" some bytes and files can hold stray encodings: be lenient.
+    if format == Format::Zsh {
+        bytes = unmetafy(&bytes);
+    }
+    // Files can hold stray encodings: be lenient.
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
@@ -130,7 +196,7 @@ fn load_entries() -> Vec<String> {
             let modified = std::fs::metadata(&path)
                 .and_then(|meta| meta.modified())
                 .ok()?;
-            Some((modified, parse(&read_tail(&path)?, format)))
+            Some((modified, parse(&read_tail(&path, format)?, format)))
         })
         .collect();
     found.sort_by_key(|(modified, _)| *modified);
@@ -202,6 +268,7 @@ impl ButtonsApp {
             popup.selected += 1;
         }
         let mut chosen = (enter || run).then_some((popup.selected, run));
+        let mut clicked = None;
         let mut close = escape;
         let anchor = self
             .pane_rects
@@ -251,8 +318,10 @@ impl ButtonsApp {
                                     if row == popup.selected && (up || down) {
                                         response.scroll_to_me(None);
                                     }
+                                    // Only choose: typing here would close the
+                                    // list before a double-click can run it.
                                     if response.clicked() {
-                                        chosen = Some((row, false));
+                                        clicked = Some(row);
                                     }
                                     if response.double_clicked() {
                                         chosen = Some((row, true));
@@ -277,6 +346,10 @@ impl ButtonsApp {
             }
             close = true;
         }
+        if let Some(row) = clicked {
+            popup.selected = row;
+            popup.focus_filter = true;
+        }
         if !close {
             self.history_popup = Some(popup);
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
@@ -299,6 +372,13 @@ mod tests {
             Format::Fish,
         );
         assert_eq!(fish, ["htop", "ls -a"]);
+        // Multi-line commands, escapes and commands that only look stamped.
+        let zsh_text = ": 1700000000:0;for x in 1; do\\\necho $x; done\n: 1700000001:5;ls\n: a;b\n";
+        assert_eq!(parse(zsh_text, Format::Zsh), ["ls", ": a;b"]);
+        let fish_text = "- cmd: echo a\\nb\n- cmd: printf 'x\\\\n'\n";
+        assert_eq!(parse(fish_text, Format::Fish), ["printf 'x\\n'"]);
+        // "ß" is C3 9F; zsh stores the 9F as 83 BF.
+        assert_eq!(unmetafy(&[b'a', 0xc3, 0x83, 0xbf]), "aß".as_bytes());
         let merged = merge(vec![bash, zsh]);
         assert_eq!(merged, ["plain", "cargo test", "ls", "git status"]);
         assert!(matches("git status --short", "GIT st"));

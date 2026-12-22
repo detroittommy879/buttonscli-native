@@ -106,7 +106,7 @@ impl SseDecoder {
             return Ok(vec![StreamItem::Done]);
         }
         let value: Value = serde_json::from_str(&payload).map_err(|_| ReplyError::InvalidEvent)?;
-        if value.get("error").is_some() {
+        if value.get("error").is_some_and(|error| !error.is_null()) {
             return Err(if self.anthropic || self.responses {
                 ReplyError::ProviderFailed
             } else {
@@ -199,6 +199,17 @@ impl SseDecoder {
 #[cfg(test)]
 mod responses_tests {
     use super::*;
+
+    #[test]
+    fn a_null_error_field_is_not_an_error() {
+        let wire = b"data: {\"error\":null,\"choices\":[{\"delta\":{\"content\":\"hi\"}}]}\n\n";
+        assert_eq!(
+            SseDecoder::default().push(wire).unwrap(),
+            [StreamItem::Delta("hi".into())]
+        );
+        let failed = b"data: {\"error\":{\"message\":\"no\"}}\n\n";
+        assert!(SseDecoder::default().push(failed).is_err());
+    }
 
     #[test]
     fn anthropic_fragmented_unicode_ignores_thinking_and_requires_message_stop() {

@@ -1590,8 +1590,11 @@ fn process_keyboard_event(
                 ));
             }
             if cfg!(target_os = "macos") && modifiers.alt && option_as_meta {
-                // Key bindings emitted Escape + key; skip their composed Text companion.
+                // The Key event sent Escape + key; skip its composed Text companion.
                 return InputAction::Ignore;
+            }
+            if let Some(bytes) = alt_text(&text, modifiers) {
+                return InputAction::BackendCall(BackendCommand::Write(bytes));
             }
             process_text_event(&text, modifiers, backend, bindings_layout)
         },
@@ -1637,6 +1640,12 @@ fn process_keyboard_event(
             {
                 // Let composed Text (including non-US Option characters) own typing.
                 InputAction::Ignore
+            } else if let Some(bytes) =
+                (cfg!(target_os = "macos") && option_as_meta && pressed)
+                    .then(|| option_key(key, modifiers))
+                    .flatten()
+            {
+                InputAction::BackendCall(BackendCommand::Write(bytes))
             } else {
                 process_keyboard_key(
                     backend,
@@ -1649,6 +1658,35 @@ fn process_keyboard_event(
         },
         _ => InputAction::Ignore,
     }
+}
+
+/// Alt+key types Escape followed by the key, which readline, vim, tmux and
+/// most TUIs read as Meta (Alt+B: back one word).
+fn alt_text(text: &str, modifiers: Modifiers) -> Option<Vec<u8>> {
+    (modifiers.alt && !modifiers.ctrl && text.len() == 1)
+        .then(|| vec![0x1b, text.as_bytes()[0]])
+}
+
+/// The same for macOS "Option as Meta", where the Text event holds the
+/// composed character (Option+B is "∫"), so the key itself is used.
+fn option_key(key: Key, modifiers: Modifiers) -> Option<Vec<u8>> {
+    if !modifiers.alt || modifiers.ctrl || modifiers.command {
+        return None;
+    }
+    let symbol = if key == Key::Space {
+        " "
+    } else {
+        key.symbol_or_name()
+    };
+    let &[byte] = symbol.as_bytes() else {
+        return None;
+    };
+    let byte = if modifiers.shift {
+        byte
+    } else {
+        byte.to_ascii_lowercase()
+    };
+    Some(vec![0x1b, byte])
 }
 
 fn copy_action(
@@ -2260,6 +2298,29 @@ mod render_parity_tests {
     use std::sync::Arc;
 
     const SCREEN: Vec2 = Vec2::new(400.0, 160.0);
+
+    #[test]
+    fn alt_keys_are_sent_as_escape_and_the_key() {
+        let alt = Modifiers::ALT;
+        assert_eq!(alt_text("b", alt), Some(b"\x1bb".to_vec()));
+        assert_eq!(alt_text(".", alt), Some(b"\x1b.".to_vec()));
+        assert_eq!(alt_text("b", Modifiers::NONE), None);
+        // Ctrl+Alt is AltGr on some layouts, and "é" is typed text.
+        assert_eq!(alt_text("@", alt | Modifiers::CTRL), None);
+        assert_eq!(alt_text("é", alt), None);
+
+        let option = |key, modifiers| option_key(key, modifiers);
+        assert_eq!(option(Key::B, alt), Some(b"\x1bb".to_vec()));
+        assert_eq!(
+            option(Key::B, alt | Modifiers::SHIFT),
+            Some(b"\x1bB".to_vec())
+        );
+        assert_eq!(option(Key::Period, alt), Some(b"\x1b.".to_vec()));
+        assert_eq!(option(Key::Space, alt), Some(b"\x1b ".to_vec()));
+        assert_eq!(option(Key::ArrowLeft, alt), None);
+        assert_eq!(option(Key::Enter, alt), None);
+        assert_eq!(option(Key::B, Modifiers::NONE), None);
+    }
 
     fn render(bytes: &[u8], focused: bool) -> (Vec<Shape>, Vec2) {
         render_backing(bytes, focused, None)

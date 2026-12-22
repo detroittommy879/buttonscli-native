@@ -27,6 +27,7 @@ runtime: no Node.js, Python or .NET.
 buttonsclictl --help
 buttonsclictl status
 buttonsclictl run --tab active "git status"
+buttonsclictl run --tab active -- git log --oneline   # after --, everything is text
 buttonsclictl mcp        # stdio MCP server for AI agents
 ```
 
@@ -185,7 +186,9 @@ raw ANSI/control text. `run` reports why it stopped observing in
 `completionReason`: `command-finished` (shell integration, below; the response
 then has `exitCode`, `command` and `commandOutput`), `matched-text`, `quiet`
 (no new output for the requested interval, not proof that a command
-succeeded), or `timeout`. `wait-for-text` and `wait-for-quiet` are CLI-side
+succeeded), or `timeout`. `waitForText` looks only at output that came after
+the input was sent, so words left from an earlier run do not match.
+`wait-for-text` and `wait-for-quiet` are CLI-side
 polling commands built on bounded reads.
 
 ## Shell integration (exit codes and "command finished")
@@ -200,7 +203,9 @@ them, so:
   output (a silent build is not a finished one), and returns `exitCode` and
   the command's own output (`commandOutput`, without the prompt). Pass
   `"waitFor": "quiet"` for the old behavior, for example for a long-running
-  server. `maxWaitMs` still caps the wait (at most 60 s).
+  server. `maxWaitMs` still caps the wait (at most 60 s). If a command is
+  already running in the tab (a REPL, `ssh`), the input goes to that program,
+  so `run` waits for quiet output there.
 - Tab summaries carry `shellIntegration`, `commandRunning`,
   `commandsFinished` and `lastCommand` (`exitCode`, `durationMs`,
   `command`).

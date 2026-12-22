@@ -94,6 +94,8 @@ impl MarkScanner {
                         self.state = ScanState::Osc;
                         self.payload.clear();
                         self.overflow = false;
+                    } else if byte == 0x1b {
+                        self.state = ScanState::Escape;
                     } else {
                         self.state = ScanState::Text;
                     }
@@ -239,6 +241,9 @@ impl CommandLog {
                     self.pending_line = Some(line);
                 }
             }
+            // fish 4 sends its own marks besides ours: the second start of the
+            // same command must not open another one that never ends.
+            Mark::CommandStart if !self.at_prompt && self.running().is_some() => {}
             Mark::CommandStart => {
                 self.at_prompt = false;
                 self.next_id += 1;
@@ -316,6 +321,31 @@ mod tests {
             marks(&mut scanner, b"\x1b]133;D\x07"),
             vec![Mark::CommandFinished(None)]
         );
+    }
+
+    #[test]
+    fn doubled_marks_make_one_command() {
+        let mut log = CommandLog::default();
+        let finished = Mark::CommandFinished(Some(3));
+        for (position, mark) in [
+            Mark::PromptStart,
+            Mark::PromptStart,
+            Mark::CommandStart,
+            Mark::CommandStart,
+            finished.clone(),
+            finished,
+            Mark::PromptStart,
+            Mark::CommandStart,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            log.apply(mark, position as u64, 10);
+        }
+        assert_eq!(log.commands.len(), 2);
+        assert_eq!(log.finished, 1);
+        assert_eq!(log.commands[0].exit_code, Some(3));
+        assert!(log.running().is_some());
     }
 
     #[test]

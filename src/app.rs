@@ -2126,6 +2126,9 @@ impl ButtonsApp {
             log::warn!("personal theme: {warning}");
         }
         self.preferences = preferences;
+        // Read once at startup otherwise: new tabs kept the old profile's choice.
+        crate::shell_integration::set_enabled(self.preferences.shell_integration.enabled);
+        self.apply_shader_lab();
         self.announcements = Default::default();
         self.refresh_locale();
         self.theme_overrides.clear();
@@ -4176,8 +4179,12 @@ impl ButtonsApp {
                     if response.changed() {
                         action = Some(true);
                     }
-                    if response.has_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter))
+                    // Enter ends a one-line editor, so it has already lost focus
+                    // here; keep it for the next Enter.
+                    if response.lost_focus()
+                        && ui.input(|input| input.key_pressed(egui::Key::Enter))
                     {
+                        response.request_focus();
                         action = Some(!ui.input(|input| input.modifiers.shift));
                     }
                     if ui
@@ -8429,21 +8436,23 @@ impl ButtonsApp {
                     ui.spinner();
                     ui.spaced_label(crate::i18n::literal(&self.locale, "Working…"));
                 } else if self.quick_secrets_session.is_none() {
-                    ui.add(
+                    let enter = ui.input(|input| input.key_pressed(egui::Key::Enter));
+                    let mut submitted = ui.add(
                         egui::TextEdit::singleline(&mut *self.quick_secrets_passphrase_draft)
                             .password(true)
                             .hint_text(crate::i18n::literal(&self.locale, "Unlock code")),
-                    );
+                    ).lost_focus() && enter;
                     let create = !self.quick_secrets_vault_exists;
                     if create {
-                        ui.add(
+                        // Enter in the first field still leaves the code to confirm.
+                        submitted = ui.add(
                             egui::TextEdit::singleline(&mut *self.quick_secrets_confirm_draft)
                                 .password(true)
                                 .hint_text(crate::i18n::literal(
                                     &self.locale,
                                     "Confirm unlock code",
                                 )),
-                        );
+                        ).lost_focus() && enter;
                     }
                     if ui
                         .add_enabled(
@@ -8454,6 +8463,7 @@ impl ButtonsApp {
                             )),
                         )
                         .clicked()
+                        || submitted
                     {
                         self.begin_quick_secrets_unlock(create, ctx);
                     }
@@ -24624,6 +24634,51 @@ Start-Sleep -Seconds 300
         );
         assert!(!app.previewing_theme_draft());
         fs::remove_dir_all(base).unwrap();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn enter_in_the_search_bar_moves_between_matches() {
+        let mut app = ButtonsApp::empty(Preferences::default());
+        app.tabs
+            .push(crate::terminal::TerminalTab::test_text(1, "one".into()));
+        app.tabs[0]
+            .backend
+            .feed_virtual_output(b"needle a\r\nneedle b\r\nneedle c\r\n");
+        app.show_terminal_search = true;
+        app.terminal_search_focus = true;
+        let ctx = egui::Context::default();
+        let enter = |shift| egui::Event::Key {
+            key: egui::Key::Enter,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers {
+                shift,
+                ..Default::default()
+            },
+        };
+        let mut current = Vec::new();
+        for event in [
+            None,
+            Some(egui::Event::Text("needle".into())),
+            Some(enter(false)),
+            Some(enter(false)),
+            Some(enter(true)),
+        ] {
+            let modifiers = match &event {
+                Some(egui::Event::Key { modifiers, .. }) => *modifiers,
+                _ => Default::default(),
+            };
+            let input = egui::RawInput {
+                events: event.into_iter().collect(),
+                modifiers,
+                ..Default::default()
+            };
+            let _ = ctx.run(input, |ctx| app.terminal_search_bar(ctx));
+            current.push(app.tabs[0].backend.search_status().1);
+        }
+        assert_eq!(current, [None, Some(1), Some(2), Some(3), Some(2)]);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
