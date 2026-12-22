@@ -27,6 +27,7 @@ runtime: no Node.js, Python or .NET.
 buttonsclictl --help
 buttonsclictl status
 buttonsclictl run --tab active "git status"
+buttonsclictl run --tab active -- git log --oneline   # after --, everything is text
 buttonsclictl mcp        # stdio MCP server for AI agents
 ```
 

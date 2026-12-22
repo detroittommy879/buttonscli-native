@@ -47,6 +47,7 @@ Examples:
   buttonsclictl read --tab active --lines 120
   buttonsclictl wait-for-text --tab active --text \"server ready\"
   buttonsclictl run --tab active \"git status\"
+  buttonsclictl run --tab active -- git log --oneline   (after --, everything is text)
   buttonsclictl run --tab active --wait-for-text \"Build complete\" \"pnpm build\"
   Get-Content ./script.sh -Raw | buttonsclictl send --tab active --stdin
   buttonsclictl send --tab active --delivery bracketed --file ./long-paste.txt
@@ -149,13 +150,17 @@ pub(crate) enum Command {
     },
 }
 
-struct Tokens(Vec<String>);
+struct Tokens {
+    words: Vec<String>,
+    /// Everything after a lone `--`: payload text, never options.
+    literal: Option<Vec<String>>,
+}
 
 impl Tokens {
     fn flag(&mut self, flag: &str) -> bool {
-        match self.0.iter().position(|token| token == flag) {
+        match self.words.iter().position(|token| token == flag) {
             Some(index) => {
-                self.0.remove(index);
+                self.words.remove(index);
                 true
             }
             None => false,
@@ -163,13 +168,13 @@ impl Tokens {
     }
 
     fn option(&mut self, flag: &str) -> Result<Option<String>, String> {
-        let Some(index) = self.0.iter().position(|token| token == flag) else {
+        let Some(index) = self.words.iter().position(|token| token == flag) else {
             return Ok(None);
         };
-        match self.0.get(index + 1) {
+        match self.words.get(index + 1) {
             Some(value) if !value.is_empty() && !value.starts_with("--") => {
                 let value = value.clone();
-                self.0.drain(index..=index + 1);
+                self.words.drain(index..=index + 1);
                 Ok(Some(value))
             }
             _ => Err(format!("{flag} requires a value.")),
@@ -208,9 +213,10 @@ impl Tokens {
     }
 
     fn done(&self) -> Result<(), String> {
-        match self.0.first() {
-            Some(extra) => Err(format!("Unexpected argument '{extra}'.")),
-            None => Ok(()),
+        match (self.words.first(), &self.literal) {
+            (Some(extra), _) => Err(format!("Unexpected argument '{extra}'.")),
+            (None, Some(_)) => Err("Unexpected argument '--'.".into()),
+            (None, None) => Ok(()),
         }
     }
 
@@ -220,11 +226,22 @@ impl Tokens {
         let base64 = self.option("--base64")?;
         let file = self.option("--file")?;
         let stdin = self.flag("--stdin");
-        if let Some(extra) = self.0.iter().find(|token| token.starts_with("--")) {
+        if let Some(extra) = self.words.iter().find(|token| token.starts_with("--")) {
             return Err(format!("Unexpected argument '{extra}'."));
         }
-        let positional = (!self.0.is_empty()).then(|| self.0.join(" "));
-        self.0.clear();
+        let positional = match self.literal.take() {
+            Some(literal) if self.words.is_empty() => Some(literal),
+            // `run echo -- x`: words before the marker are payload too.
+            Some(literal) => {
+                let mut words = std::mem::take(&mut self.words);
+                words.push("--".into());
+                words.extend(literal);
+                Some(words)
+            }
+            None => (!self.words.is_empty()).then(|| std::mem::take(&mut self.words)),
+        }
+        .map(|words| words.join(" "))
+        .filter(|text| !text.is_empty());
         let mut sources = Vec::new();
         sources.extend(text.map(Payload::Text));
         sources.extend(base64.map(Payload::Base64));
@@ -244,12 +261,18 @@ impl Tokens {
 
 /// Parses the arguments after the program name. Returns the command and `--json`.
 pub(crate) fn parse(args: &[String]) -> Result<(Command, bool), String> {
-    let mut t = Tokens(args.to_vec());
+    let mut words = args.to_vec();
+    let literal = words.iter().position(|word| word == "--").map(|index| {
+        let literal = words.split_off(index + 1);
+        words.pop();
+        literal
+    });
+    let mut t = Tokens { words, literal };
     let json = t.flag("--json");
-    if t.0.is_empty() {
+    if t.words.is_empty() {
         return Ok((Command::Help, json));
     }
-    let name = t.0.remove(0);
+    let name = t.words.remove(0);
     let command = match name.as_str() {
         "help" | "--help" | "-h" => Command::Help,
         "status" | "tabs" | "presets" => {
@@ -301,6 +324,9 @@ pub(crate) fn parse(args: &[String]) -> Result<(Command, bool), String> {
             let chars = t.number("--chars")?;
             let lines = t.number("--lines")?;
             let from = t.option("--from")?.unwrap_or_else(|| "bottom".into());
+            if !["top", "bottom"].contains(&from.as_str()) {
+                return Err("--from must be top or bottom.".into());
+            }
             t.done()?;
             Command::Read {
                 tab,
@@ -390,10 +416,10 @@ pub(crate) fn parse(args: &[String]) -> Result<(Command, bool), String> {
         }
         "key" => {
             let tab = t.tab()?;
-            if t.0.is_empty() {
+            if t.words.is_empty() {
                 return Err("key requires a key name like ctrl+c.".into());
             }
-            let key = t.0.remove(0);
+            let key = t.words.remove(0);
             t.done()?;
             Command::Key { tab, key }
         }
@@ -1109,6 +1135,22 @@ mod tests {
     }
 
     #[test]
+    fn words_after_a_double_dash_are_payload() {
+        for (input, expected) in [
+            ("send --tab a -- git log --oneline", "git log --oneline"),
+            ("send -- ls --json --tab b", "ls --json --tab b"),
+            ("send git checkout -- file", "git checkout -- file"),
+        ] {
+            let (command, json) = parse(&args(input)).unwrap();
+            assert!(!json, "{input}");
+            assert!(
+                matches!(&command, Command::Send { payload: Payload::Text(text), .. } if text == expected),
+                "{input}: {command:?}"
+            );
+        }
+    }
+
+    #[test]
     fn rejects_what_the_node_helper_rejects() {
         for (input, message) in [
             ("send", "exactly one payload source"),
@@ -1123,6 +1165,9 @@ mod tests {
             ),
             ("send --delivery fast hi", "--delivery must be one of"),
             ("tabs extra", "Unexpected argument 'extra'"),
+            ("tabs -- extra", "Unexpected argument '--'"),
+            ("send --", "exactly one payload source"),
+            ("read --from middle", "--from must be top or bottom."),
             ("frobnicate", "Unknown command 'frobnicate'"),
         ] {
             let error = parse(&args(input)).unwrap_err();
