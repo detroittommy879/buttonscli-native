@@ -15,6 +15,20 @@
 - Fixed: a bundle, Look preset or theme picked outside Settings left the
   previous theme's button colors on the menu, status bar and top buttons.
 - Fixed: bold terminal text was drawn at 70% strength, and dim text was bold.
+- **Small theme edits no longer fill your Library with copies.** Edits stay on
+  the pane you changed, also after a restart, and the theme itself changes
+  only when you save. There is one set of buttons everywhere: **Save changes**
+  (updates the theme wherever it is used; bundles keep their look), **Save as
+  new theme** and **Undo changes**. Your existing themes are not touched.
+- **Tidier Theme Library.** Your own themes come first, and *Name*, *Name v2*,
+  *Name v3* show as one theme with its versions behind a button. **Tidy up my
+  themes** puts away old versions nothing uses; you can bring them back.
+  Unsaved edits that nothing has used for 30 days are removed.
+- The Edit page shows changes as you make them (new profiles), with the save
+  buttons at the top and rarely used options folded.
+- Editing the shared theme no longer drops right-click colors of the left
+  panel and status bar, and switching profiles shows the new profile's own
+  pane looks.
 - **Much lighter on Linux.** Memory at a prompt drops from about 400 MB to
   under 200 MB: installed fonts are no longer copied into memory (this helps
   Windows and macOS too), and OpenGL is not started when Vulkan is enough.

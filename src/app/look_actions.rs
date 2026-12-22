@@ -74,9 +74,11 @@ look_actions! {
     PresetShowoff => "Look: Showoff", "apply_look_preset(Showoff)";
     /// Look → Undo look change (after an Apply).
     Undo => "Look: Undo look change", "undo_look_change";
-    /// Theme editor → Save (also autosave on switching panes, Keep, quit):
-    /// the edited pane or the shared sources get the saved file.
+    /// Theme editor → Save (also keeping edits on switching panes, Keep,
+    /// quit): the edited pane or the shared sources get the saved file.
     EditorSave => "Editor: Save", "save_personal_theme_draft";
+    /// Theme editor → Undo changes, after the edits were kept.
+    EditorUndo => "Editor: Undo changes", "undo_theme_edits";
 }
 
 #[cfg(test)]
@@ -277,6 +279,16 @@ mod tests {
                 }
                 app.save_personal_theme_draft();
             }
+            LookAction::EditorUndo => {
+                if app.theme_editor.draft().is_none() {
+                    app.retarget_theme_editor(None).unwrap();
+                }
+                if !app.theme_draft_edited() {
+                    edit_draft(app, "#0d0e0f");
+                }
+                app.autosave_theme_draft().unwrap();
+                app.undo_theme_edits();
+            }
         }
     }
 
@@ -450,6 +462,12 @@ mod tests {
                             ),
                         }
                         assert!(personal_count(app) > personal_before, "{case_name}");
+                    }
+                    LookAction::EditorUndo => {
+                        // Back on the theme that was edited, nothing pending.
+                        let (id, _) = app.edit_target_theme();
+                        assert!(!app.themes.get(&id).is_edit(), "{case_name}: {id}");
+                        assert!(!app.theme_has_changes(), "{case_name}");
                     }
                 }
                 let _ = std::fs::remove_dir_all(&case.base);

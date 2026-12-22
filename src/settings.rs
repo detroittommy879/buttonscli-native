@@ -449,7 +449,7 @@ impl Default for Preferences {
             effects_theme_id: String::new(),
             theme_apply: ThemeApplyScopes::default(),
             favorite_theme_ids: Vec::new(),
-            theme_editor_live_preview: false,
+            theme_editor_live_preview: true,
             settings_layout: SettingsLayout::default(),
             keyboard: KeyboardPreferences::default(),
             row_banding_brightness: 0,

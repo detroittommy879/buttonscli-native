@@ -138,7 +138,7 @@ impl ButtonsApp {
             .themes
             .all()
             .iter()
-            .filter(|theme| !theme.id.starts_with("preview:"))
+            .filter(|theme| !theme.id.starts_with("preview:") && !theme.is_edit())
             .map(|theme| json!({ "id": theme.id, "name": theme.name }))
             .collect();
         let mut bundles: Vec<&str> = Vec::new();
