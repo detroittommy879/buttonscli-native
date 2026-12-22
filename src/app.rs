@@ -42,6 +42,7 @@ use crate::theme::PaneDividerTheme;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::theme::TerminalEffects;
 use crate::theme::{AppColors, ThemeCatalog, ThemeDefinition};
+use crate::ui_help::HelpTopic;
 use crate::ui_text::SpacedUi;
 use egui::{Align, Color32, FontId, Layout, RichText, Stroke, TextStyle, Vec2};
 #[cfg(not(target_arch = "wasm32"))]
@@ -367,6 +368,8 @@ pub struct ButtonsApp {
     preferences: Preferences,
     locale: String,
     show_localization_onboarding: bool,
+    /// Help mode and the guided tour (`help_mode.rs`).
+    help: help_mode::HelpMode,
     themes: ThemeCatalog,
     #[cfg(not(target_arch = "wasm32"))]
     theme_load_warnings: Vec<String>,
@@ -1476,6 +1479,7 @@ impl ButtonsApp {
             preferences,
             locale,
             show_localization_onboarding,
+            help: Default::default(),
             themes: ThemeCatalog::load(),
             #[cfg(not(target_arch = "wasm32"))]
             theme_load_warnings: Vec::new(),
@@ -3599,7 +3603,8 @@ impl ButtonsApp {
             || self.show_preset_editor
             || self.show_tab_rename
             || self.show_group_save
-            || self.show_localization_onboarding;
+            || self.show_localization_onboarding
+            || self.help.touring();
         let mut clicked = None;
         let mut pane_action = None;
         let favorites: Vec<_> = self
@@ -4637,6 +4642,7 @@ impl ButtonsApp {
                         }
                     });
                     ui.spaced_menu_button(crate::i18n::literal(&self.locale, "Help"), |ui| {
+                        self.tour_menu_item(ui, ctx);
                         #[cfg(not(target_arch = "wasm32"))]
                         if read_only_guides_available()
                             && ui
@@ -4689,6 +4695,7 @@ impl ButtonsApp {
                             .small()
                             .color(colors.muted),
                         );
+                        self.help_mode_button(ui, ctx);
                     });
                 });
             });
@@ -5982,6 +5989,9 @@ impl ButtonsApp {
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 self.text_editor_window(child_ctx);
+                if class != egui::ViewportClass::Embedded {
+                    self.hover_card(child_ctx, help_topics::Place::Settings);
+                }
                 if close_action.is_some() && class != egui::ViewportClass::Embedded {
                     child_ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
@@ -6450,6 +6460,8 @@ impl ButtonsApp {
             self.show_localization_onboarding = false;
             #[cfg(not(target_arch = "wasm32"))]
             self.apply_look_preset(ctx, first_run_look);
+            #[cfg(not(target_arch = "wasm32"))]
+            self.start_tour(ctx);
         }
         self.refresh_locale();
     }
@@ -15578,6 +15590,9 @@ impl ButtonsApp {
         if self.show_localization_onboarding {
             return;
         }
+        if self.help_keys(ctx) {
+            return;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if !self.settings_owns_input(ctx)
             && self.terminal_reader.is_none()
@@ -18801,6 +18816,8 @@ mod dock_nav;
 #[cfg(not(target_arch = "wasm32"))]
 mod dock_style;
 mod docs_capture;
+mod help_mode;
+mod help_topics;
 #[cfg(not(target_arch = "wasm32"))]
 mod editor_session;
 
@@ -18871,6 +18888,10 @@ impl eframe::App for ButtonsApp {
         }
         #[cfg(not(target_arch = "wasm32"))]
         self.persist_native_preferences();
+    }
+
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        self.filter_help_input(raw_input);
     }
 
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
@@ -18960,6 +18981,7 @@ impl eframe::App for ButtonsApp {
         self.theme_repair_window(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.maintain_terminal_history(ctx);
+        self.begin_help(ctx);
         self.shortcuts(ctx);
         self.top_menu(ctx);
         #[cfg(not(target_arch = "wasm32"))]
@@ -19066,6 +19088,7 @@ impl eframe::App for ButtonsApp {
         self.localization_onboarding(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.announcement_popup(ctx);
+        self.help_overlay(ctx, notice_area);
         self.refresh_locale();
         #[cfg(not(target_arch = "wasm32"))]
         self.process_simulated_terminals(ctx);
