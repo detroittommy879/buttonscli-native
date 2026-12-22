@@ -1049,7 +1049,8 @@ impl TerminalBackend {
 
         let lines = (layout_size.height / font_size.height.floor()) as u16;
         let cols = (layout_size.width / font_size.width.floor()) as u16;
-        if lines > 0 && cols > 0 {
+        // As Alacritty's MIN_COLUMNS: a wide character needs two cells.
+        if lines > 0 && cols > 1 {
             let changed = self.size.num_cols != cols
                 || self.size.num_lines != lines
                 || self.size.cell_height != font_size.height as u16
