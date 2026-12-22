@@ -29,7 +29,8 @@ pub(crate) fn redact_obvious_secrets(input: &str, known_key: Option<&str>) -> St
     let mut result = String::with_capacity(text.len());
     let mut redact_next = false;
     let mut after_api = false;
-    for segment in text.split_inclusive(char::is_whitespace) {
+    let mut segments = text.split_inclusive(char::is_whitespace).peekable();
+    while let Some(segment) = segments.next() {
         let word = segment.trim();
         if word.is_empty() {
             result.push_str(segment);
@@ -39,7 +40,13 @@ pub(crate) fn redact_obvious_secrets(input: &str, known_key: Option<&str>) -> St
         let space = &segment[word.len()..];
         let lower = word.to_ascii_lowercase();
         let api_key = std::mem::replace(&mut after_api, lower.ends_with("api"))
-            && lower.trim_start_matches(['"', '\'']).starts_with("key");
+            && lower.trim_start_matches(['"', '\'']).starts_with("key")
+            // "API key: x" or "API key = x", not "Incorrect API key provided".
+            && (lower.contains(['=', ':'])
+                || segments.peek().is_some_and(|next| {
+                    let next = next.trim();
+                    !next.is_empty() && is_delimiter(next)
+                }));
         if redact_next {
             // `KEY = value` and `Authorization: Basic value`: not there yet.
             if is_delimiter(word) || is_auth_scheme(word) {
@@ -82,9 +89,14 @@ pub(crate) fn redact_obvious_secrets(input: &str, known_key: Option<&str>) -> St
                 result.push_str(space);
             }
             // The value is the next word.
-            _ => {
+            Some(_) => {
                 result.push_str(segment);
                 redact_next = true;
+            }
+            // "at most 8192 tokens per request" counts tokens, it holds none.
+            None => {
+                result.push_str(segment);
+                redact_next = !lower[start..].starts_with("tokens");
             }
         }
     }
@@ -217,6 +229,12 @@ mod tests {
                 "Authorization:Bearer [REDACTED] next",
             ),
             ("your api key: abc next", "your api key: [REDACTED] next"),
+            ("API key = abc next", "API key = [REDACTED] next"),
+            ("Incorrect API key provided", "Incorrect API key provided"),
+            (
+                "at most 8192 tokens. However",
+                "at most 8192 tokens. However",
+            ),
         ] {
             assert_eq!(redact_obvious_secrets(input, None), expected);
         }
