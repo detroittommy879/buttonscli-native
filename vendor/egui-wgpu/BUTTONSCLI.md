@@ -14,4 +14,4 @@ screen. Machines with a GPU use the upstream path unchanged.
 
 `BUTTONSCLI_FULL_REDRAW=1` turns it off, to compare pictures or timing.
 Everything else is the crates.io source. Tests:
-`cargo test --locked -p egui-wgpu --features winit,x11 --lib`.
+`cargo test --locked -p egui-wgpu --lib`.

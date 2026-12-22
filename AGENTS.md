@@ -474,6 +474,18 @@ cargo build --locked --release --bin buttonscli
   and animation scheduling: paint clipping does not skip wgpu callback preparation.
   Research/next steps: `.private/dev-notes/codex-optimize-ideas.md` (2026-11-16;
   source audit, not measured performance). Keep worker polling outside culling guards.
+- Linux CPU/RAM: `python3 scripts/measure-linux.py BINARY --panes 1 4 [--output CMD]
+  [--theme ID] [--focus]` (own Xvfb and profile; CPU, FPS, wakeups, RAM). Build with
+  `CARGO_PROFILE_RELEASE_DEBUG=1 CARGO_PROFILE_RELEASE_STRIP=none`; a settled
+  prompt must show 0 FPS. The first ~10 s include the fading start message.
+- `request_repaint()` makes egui draw **two** frames, and `request_repaint_after(d)`
+  wakes 1/60 s early. Use a non-zero delay for one-shot redraws and
+  `exact_repaint_delay` for animation ticks.
+- Without a GPU, `vendor/egui-wgpu` redraws only changed regions
+  (`BUTTONSCLI.md` there; `BUTTONSCLI_FULL_REDRAW=1` compares). A paint callback
+  must return a `picture_key` covering everything it draws, or `None`.
+- Installed fonts are mapped, never read whole or given to egui as owned data
+  (egui copies those).
 - Use `wrapping_row` for button rows: egui's centered `horizontal_wrapped` can make
   successive controls descend with larger fonts. Rows mixing labels, small and full
   buttons (status bar) use `centered_wrapping_row` (fixed line height, centered). Favorites allocate the name/star

@@ -3685,14 +3685,12 @@ impl ButtonsApp {
             .collect();
         let tree = pane_tree(self.pane_layout, &visible, plan.rows, plan.columns);
         let indicator_colors = self.colors();
-        let (shader_choices, saved_shader_count) = shader_choices(&self.preferences.saved_shaders);
         ui.allocate_rect(rect, egui::Sense::hover());
         let animation_fps = self.effective_animation_fps();
         let animation_delay = self.animation_delay(ui.input(|input| input.time));
         let glowing_panes = self.idle_glow_ids();
         let mut render_state = PaneRenderState {
-            shader_choices: &shader_choices,
-            saved_shader_count,
+            saved_shaders: &self.preferences.saved_shaders,
             strength_override: self.preferences.strength_override.active(),
             ratios: &mut self.preferences.pane_split_ratios,
             tabs: &mut self.tabs,
@@ -5563,7 +5561,6 @@ impl ButtonsApp {
                             .tabs
                             .get(self.focused)
                             .map(|tab| (tab.id, tab.title.clone(), self.terminal_presentation_for(tab.id)));
-                        let (choices, saved_count) = shader_choices(&self.preferences.saved_shaders);
                         let mut shader_action = None;
                         let mut fps = self.preferences.animation_fps;
                         let mut fps_done = false;
@@ -5579,6 +5576,7 @@ impl ButtonsApp {
                                 ui.set_max_width(340.0);
                                 if let Some((id, title, theme)) = &focused_pane {
                                     ui.spaced_strong(format!("{title} · {}", theme.name));
+                                    let (choices, saved_count) = shader_choices(&self.preferences.saved_shaders);
                                     pane_shader_menu(ui, &self.locale, theme, &choices, saved_count, self.preferences.strength_override.active(), self.idle_glow_on(*id), &mut shader_action);
                                 }
                                 ui.separator();
@@ -16925,8 +16923,7 @@ struct PaneRenderState<'a> {
     latest_activity_at_ms: u64,
     locale: &'a str,
     favorites: &'a [(String, String)],
-    shader_choices: &'a [crate::theme::SavedShader],
-    saved_shader_count: usize,
+    saved_shaders: &'a [crate::theme::SavedShader],
     strength_override: Option<f32>,
     auto_tile: &'a crate::autotile::AutoTile,
     action: &'a mut Option<(u64, PaneAction)>,
@@ -17066,12 +17063,14 @@ fn render_pane_tree(
                                 ))
                                 .id_salt(("pane-shader", tab.id))
                                 .show(ui, |ui| {
+                                    let (choices, saved_count) =
+                                        shader_choices(state.saved_shaders);
                                     pane_shader_menu(
                                         ui,
                                         state.locale,
                                         theme,
-                                        state.shader_choices,
-                                        state.saved_shader_count,
+                                        &choices,
+                                        saved_count,
                                         state.strength_override,
                                         state.idle_glow_panes.contains(&tab.id),
                                         &mut action,
@@ -17525,6 +17524,7 @@ fn favorite_theme_menu(
 /// Shaders to switch a pane to: the saved list (★) then built-ins (◆) whose
 /// names are not saved too. The count is how many come from the saved list.
 #[cfg(not(target_arch = "wasm32"))]
+/// Copies every shader's code: only for an open menu, never each frame.
 fn shader_choices(saved: &[crate::theme::SavedShader]) -> (Vec<crate::theme::SavedShader>, usize) {
     let mut choices = saved.to_vec();
     choices.extend(

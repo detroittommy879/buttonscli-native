@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Much lighter on Linux.** Memory at a prompt drops from about 400 MB to
+  under 200 MB: installed fonts are no longer copied into memory (this helps
+  Windows and macOS too), and OpenGL is not started when Vulkan is enough.
+- **Much less CPU without a GPU** (virtual machines, remote desktops). Only
+  the part of the window that changed is redrawn, so a spinner in a pane
+  no longer costs a full-window redraw. Shaders and effects are limited to
+  10 FPS there, whatever the FPS limit says, and a first start suggests the
+  **Minimal** look.
+- Every machine draws less: terminal output caused two redraws instead of
+  one, and animations below 60 FPS drew extra frames between their steps.
 - **Left panel separators, gaps and full-width buttons.** The left command
   editor has a **Type** choice: **Button**, **Separator line** (with an
   optional label on the line) or **Gap**. Buttons can take a row of their own
