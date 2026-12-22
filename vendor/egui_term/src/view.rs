@@ -606,14 +606,13 @@ impl<'a> TerminalView<'a> {
         // turning the plain foreground (which looked like color was lost).
         let cell_fg = |c: &alacritty_terminal::grid::Indexed<cell::Cell>| {
             let mut fg = if self.draw_bold_bright
-                && c.flags
-                    .intersects(cell::Flags::BOLD | cell::Flags::DIM_BOLD)
+                && c.flags.contains(cell::Flags::BOLD)
             {
                 self.theme.get_bold_color(c.fg)
             } else {
                 self.theme.get_color(c.fg)
             };
-            if c.flags.intersects(cell::Flags::DIM | cell::Flags::DIM_BOLD) {
+            if c.flags.contains(cell::Flags::DIM) {
                 fg = fg.linear_multiply(0.7);
             }
             fg
@@ -690,9 +689,7 @@ impl<'a> TerminalView<'a> {
                 for (rect, color, c) in cells {
                     let mut text = String::from(c.c);
                     text.extend(c.zerowidth().into_iter().flatten());
-                    let bold = c
-                        .flags
-                        .intersects(cell::Flags::BOLD | cell::Flags::DIM_BOLD);
+                    let bold = c.flags.contains(cell::Flags::BOLD);
                     crate::letter_rings::stamps_for(
                         &fonts,
                         rect.center_top(),
@@ -759,10 +756,10 @@ impl<'a> TerminalView<'a> {
 
             let is_wide_char = flags.contains(cell::Flags::WIDE_CHAR);
             let is_inverse = flags.contains(cell::Flags::INVERSE);
-            let is_bold =
-                flags.intersects(cell::Flags::BOLD | cell::Flags::DIM_BOLD);
-            let is_dim =
-                flags.intersects(cell::Flags::DIM | cell::Flags::DIM_BOLD);
+            // `DIM_BOLD` is both bits, so testing for any of it made bold text
+            // dim and dim text bold.
+            let is_bold = flags.contains(cell::Flags::BOLD);
+            let is_dim = flags.contains(cell::Flags::DIM);
             let is_hidden = flags.contains(cell::Flags::HIDDEN);
             let is_selected = content
                 .selectable_range
@@ -2481,6 +2478,20 @@ mod render_parity_tests {
             crate::contrast_ratio(lifted[1].2, Color32::from_rgb(0, 0, 200))
                 >= 7.0
         );
+    }
+
+    #[test]
+    fn bold_text_keeps_full_color_and_only_dim_text_fades() {
+        // One run each: plain red, bold red, dim red, bold and dim red.
+        let (shapes, _) = render(
+            b"\x1b[?25l\x1b[31mA\x1b[1mB\x1b[0;2;31mC\x1b[1mD",
+            true,
+        );
+        let texts = texts(&shapes);
+        let red = texts[0].2;
+        assert_eq!(texts[1].2, red, "bold is not dimmed");
+        assert_eq!(texts[2].2, red.linear_multiply(0.7));
+        assert_eq!(texts[3].2, red.linear_multiply(0.7));
     }
 
     fn texts(shapes: &[Shape]) -> Vec<(String, Pos2, Color32)> {
