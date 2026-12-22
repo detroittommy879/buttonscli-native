@@ -1128,9 +1128,22 @@ fn preferred_locale(preferences: &Preferences) -> &'static str {
     }
 }
 
-fn prepare_fresh_install_language(preferences: &mut Preferences) {
+#[derive(Clone, PartialEq)]
+struct StyleKey {
+    colors: AppColors,
+    typography: crate::fonts::Typography,
+    corner_radius: u8,
+}
+
+fn style_key_id() -> egui::Id {
+    egui::Id::new("buttonscli-style-key")
+}
+
+fn prepare_fresh_install(preferences: &mut Preferences) {
     preferences.localization.mode = LocalizationMode::System;
     preferences.localization.first_run_language_confirmed = false;
+    // What shows behind the first-run dialog, until a look is chosen there.
+    preferences.theme_id = "everyday-charcoal".into();
 }
 
 fn locale_selector(ui: &mut egui::Ui, id: &'static str, locale: &mut String) {
@@ -1364,7 +1377,7 @@ impl ButtonsApp {
         #[cfg(target_arch = "wasm32")]
         let first_run_language_setup = cc.storage.is_some() && !has_eframe_preferences;
         if first_run_language_setup {
-            prepare_fresh_install_language(&mut preferences);
+            prepare_fresh_install(&mut preferences);
         }
         preferences.normalize_theme_sources();
         #[allow(unused_mut)]
@@ -1866,7 +1879,34 @@ impl ButtonsApp {
         }
     }
 
+    /// What the egui style is built from.
+    fn style_key(&self) -> StyleKey {
+        StyleKey {
+            #[cfg(not(target_arch = "wasm32"))]
+            colors: self.app_theme_colors(),
+            #[cfg(target_arch = "wasm32")]
+            colors: self.active_app_theme().colors.clone(),
+            typography: self.preferences.typography.clone(),
+            corner_radius: self.shown_setting(
+                "chrome_corner_radius",
+                self.preferences.chrome_corner_radius,
+            ),
+        }
+    }
+
+    /// Rebuilds the style when the look changed since it was last built.
+    /// Bundles, presets and theme picks outside Settings used to leave the
+    /// previous theme's button colors on screen.
+    fn refresh_style(&self, ctx: &egui::Context) {
+        let built = ctx.data(|data| data.get_temp::<StyleKey>(style_key_id()));
+        if built.as_ref() != Some(&self.style_key()) {
+            self.apply_style(ctx);
+            ctx.request_repaint();
+        }
+    }
+
     fn apply_style(&self, ctx: &egui::Context) {
+        ctx.data_mut(|data| data.insert_temp(style_key_id(), self.style_key()));
         // Native palettes define their own colors. Keep that style selected
         // when Windows reports a different system theme after initialization.
         ctx.set_theme(egui::Theme::Dark);
@@ -1882,10 +1922,26 @@ impl ButtonsApp {
         visuals.faint_bg_color = colors.raised;
         visuals.widgets.noninteractive.bg_fill = colors.panel;
         visuals.widgets.noninteractive.fg_stroke.color = colors.text;
+        // Separators and panel edges; egui's stock grey ignored the theme.
+        let hairline = separated(colors.border, colors.panel, 1.25);
+        visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, hairline);
+        visuals.window_stroke = Stroke::new(1.0_f32, hairline);
+        // Disabled controls fade toward this color.
+        visuals.widgets.noninteractive.weak_bg_fill = colors.panel;
+        visuals.text_cursor.stroke.color = colors.accent;
         // Idle buttons must read as boxes on the panel, even when a theme's
         // raised and panel colors are nearly equal; the outline then needs to
         // stand out from the button.
-        let button_fill = separated(colors.raised, colors.panel, 1.3);
+        // On light panels a button lighter than the panel already reads as
+        // one with its outline; darkening it made every button look disabled.
+        let light = relative_luminance(colors.panel) > 0.179;
+        let lifted =
+            light && relative_luminance(colors.raised) > relative_luminance(colors.panel) + 0.02;
+        let button_fill = if lifted {
+            colors.raised
+        } else {
+            separated(colors.raised, colors.panel, 1.3)
+        };
         let button_outline = separated(colors.border, button_fill, 1.6);
         visuals.widgets.inactive.bg_fill = button_fill;
         visuals.widgets.inactive.weak_bg_fill = button_fill;
@@ -1899,6 +1955,15 @@ impl ButtonsApp {
         visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, colors.accent);
         visuals.widgets.active.bg_fill = colors.accent;
         visuals.widgets.active.weak_bg_fill = colors.accent;
+        // egui uses this for strong text: white vanished on light themes.
+        if light {
+            visuals.widgets.active.fg_stroke.color = colors.text;
+        }
+        // The button of an open menu.
+        visuals.widgets.open.bg_fill = button_fill;
+        visuals.widgets.open.weak_bg_fill = button_fill;
+        visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, colors.accent);
+        visuals.widgets.open.fg_stroke.color = colors.text;
         visuals.selection.bg_fill = colors.accent.linear_multiply(0.45);
         visuals.selection.stroke = Stroke::new(1.0_f32, colors.accent);
         visuals.hyperlink_color = colors.accent;
@@ -4413,6 +4478,7 @@ impl ButtonsApp {
                     .inner_margin(egui::Margin::symmetric(8, 3)),
             )
             .show(ctx, |ui| {
+                panel_shade(ui, colors.panel, egui::Margin::symmetric(8, 3));
                 apply_zone_style(ui, &self.font_catalog, &self.preferences.typography.shell);
                 ui.horizontal(|ui| {
                     ui.spaced_label(RichText::new("B").strong().color(colors.accent).size(12.0));
@@ -5281,6 +5347,7 @@ impl ButtonsApp {
                     self.dock_auto_hide_state.reveal();
                 }
             } else {
+                panel_shade(ui, colors.dock_background, egui::Margin::same(10));
                 egui::ScrollArea::vertical()
                     .id_salt("left-command-scroll")
                     .auto_shrink([false, false])
@@ -5367,15 +5434,10 @@ impl ButtonsApp {
             &self.preferences.typography.preset_dock,
         );
         ui.horizontal(|ui| {
-            ui.spaced_label(
-                RichText::new(if self.preferences.dock_title == "Left commands" {
-                    crate::i18n::literal(&self.locale, "Left commands")
-                } else {
-                    self.preferences.dock_title.clone()
-                })
-                .strong()
-                .color(colors.accent_alt),
-            );
+            // Buttons first: the title gets what is left and is cut short
+            // instead of running under them.
+            let padding = ui.spacing().button_padding;
+            ui.spacing_mut().button_padding.x = 5.0;
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui
                     .spaced_small_button(crate::i18n::literal(&self.locale, "‹"))
@@ -5402,6 +5464,16 @@ impl ButtonsApp {
                         dock_arrange::set_arranging(ui.ctx(), !arranging);
                     }
                 }
+                let title = if self.preferences.dock_title == "Left commands" {
+                    crate::i18n::literal(&self.locale, "Left commands")
+                } else {
+                    self.preferences.dock_title.clone()
+                };
+                ui.spacing_mut().button_padding = padding;
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    let title = RichText::new(title).strong().color(colors.accent_alt);
+                    ui.add(egui::Label::new(crate::ui_text::spaced_text(ui, title)).truncate());
+                });
             });
         });
         #[cfg(not(target_arch = "wasm32"))]
@@ -5514,6 +5586,7 @@ impl ButtonsApp {
                     .inner_margin(egui::Margin::symmetric(9, 4)),
             )
             .show(ctx, |ui| {
+                panel_shade(ui, colors.status_background, egui::Margin::symmetric(9, 4));
                 apply_zone_style(ui, &self.font_catalog, &self.preferences.typography.status_bar);
                 #[cfg(not(target_arch = "wasm32"))]
                 self.appearance_background_menu(ui, false);
@@ -5689,7 +5762,7 @@ impl ButtonsApp {
                         #[cfg(not(target_arch = "wasm32"))]
                         if self.control_server.is_some()
                             && ui
-                                .spaced_small_button(crate::i18n::text(&self.locale,
+                                .spaced_button(crate::i18n::text(&self.locale,
                                     crate::i18n::MessageKey::AgentInst,
                                     &[],
                                 ))
@@ -5708,11 +5781,11 @@ impl ButtonsApp {
                             }
                         }
                         #[cfg(not(target_arch = "wasm32"))]
-                        if ui.spaced_small_button(crate::i18n::text(&self.locale, crate::i18n::MessageKey::AiHelp, &[])).clicked() {
+                        if ui.spaced_button(crate::i18n::text(&self.locale, crate::i18n::MessageKey::AiHelp, &[])).clicked() {
                             self.open_ai_help();
                         }
                         if ui.add(crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "Settings"))
-                            .small().selected(self.show_settings))
+                            .selected(self.show_settings))
                             .on_hover_text(if self.show_settings { crate::i18n::literal(&self.locale, "Settings is open. Click to bring it to the front.") } else { crate::i18n::literal(&self.locale, "Open Settings") })
                             .clicked() {
                             self.open_settings(ctx);
@@ -5744,7 +5817,7 @@ impl ButtonsApp {
                                     .unwrap_or(self.preferences.typography.terminal.size),
                             );
                             let zoom_reset = if controls_enabled {
-                                ui.spaced_small_button(format!("{zoom}%"))
+                                ui.spaced_button(format!("{zoom}%"))
                             } else {
                                 ui.spaced_label(format!("{zoom}%"))
                             }
@@ -6408,6 +6481,7 @@ impl ButtonsApp {
                 }
             });
         egui::Modal::new(egui::Id::new("localization-first-run"))
+            .frame(egui::Frame::popup(&ctx.style()).inner_margin(18.0))
             .show(ctx, |ui| {
                 ui.set_max_width(440.0);
                 ui.spaced_heading(crate::i18n::literal(&self.locale, "Choose your app language"));
@@ -15827,7 +15901,7 @@ fn relative_luminance(color: Color32) -> f32 {
 }
 
 /// WCAG contrast ratio between two colors (1.0 = identical).
-fn contrast_ratio(a: Color32, b: Color32) -> f32 {
+pub(crate) fn contrast_ratio(a: Color32, b: Color32) -> f32 {
     let (la, lb) = (relative_luminance(a), relative_luminance(b));
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
 }
@@ -15865,6 +15939,31 @@ fn separated(color: Color32, against: Color32, min_ratio: f32) -> Color32 {
         .map(|step| mix(step as f32 / 50.0))
         .find(|candidate| contrast_ratio(*candidate, against) >= min_ratio)
         .unwrap_or(target)
+}
+
+/// A faint top-to-bottom shade over a panel's flat fill, so the bars and the
+/// left panel read as surfaces. Call it first inside the panel; `margin` is
+/// the panel frame's inner margin.
+fn panel_shade(ui: &egui::Ui, fill: Color32, margin: egui::Margin) {
+    let amount = if relative_luminance(fill) > 0.179 {
+        0.4
+    } else {
+        0.045
+    };
+    let lift = |channel: u8| (channel as f32 + (255.0 - channel as f32) * amount).round() as u8;
+    let top = Color32::from_rgb(lift(fill.r()), lift(fill.g()), lift(fill.b()));
+    let rect = ui.max_rect() + margin;
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(rect.left_top(), top);
+    mesh.colored_vertex(rect.right_top(), top);
+    mesh.colored_vertex(rect.right_bottom(), fill);
+    mesh.colored_vertex(rect.left_bottom(), fill);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    // The content's clip rect leaves out the frame's margin.
+    ui.painter()
+        .with_clip_rect(rect.intersect(ui.ctx().screen_rect()))
+        .add(mesh);
 }
 
 fn settings_scroll_style() -> egui::style::ScrollStyle {
@@ -16376,6 +16475,10 @@ struct TerminalInteraction {
     shader_backgrounds_enabled: bool,
 }
 
+/// Space between a pane's border and its text and scrollbar.
+#[cfg(not(target_arch = "wasm32"))]
+const PANE_INSET: Vec2 = Vec2::new(4.0, 2.0);
+
 #[cfg(not(target_arch = "wasm32"))]
 fn terminal_surface(
     ui: &mut egui::Ui,
@@ -16444,10 +16547,12 @@ fn terminal_surface(
         });
     let available = ui.available_size();
     let scrollbar_width = if available.x >= 80.0 { 14.0 } else { 0.0 };
-    let shader_rect = egui::Rect::from_min_size(
-        ui.available_rect_before_wrap().min,
-        egui::vec2((available.x - scrollbar_width).max(1.0), available.y),
-    );
+    // The background fills the pane to its border: behind the scrollbar and
+    // the text inset too, where flat strips used to show.
+    let shader_rect = ui
+        .available_rect_before_wrap()
+        .expand2(PANE_INSET - Vec2::splat(1.0))
+        .intersect(ui.clip_rect());
     // Row banding is a readability override: while it is on, every pane
     // shows plain bands instead of its shader (which comes back at 0).
     let shader = theme.effects.shader_background.as_ref().filter(|shader| {
@@ -16479,6 +16584,7 @@ fn terminal_surface(
         .set_font(terminal_font)
         .set_theme(theme.terminal())
         .set_background_gradient(gradient)
+        .set_background_rect(shader_rect)
         .set_background_callback(background_callback)
         .set_scroll_lines(interaction.scroll_lines)
         .set_keyboard_options(
@@ -16602,13 +16708,19 @@ fn paint_terminal_scrollbar(
         3.0,
         theme.colors.border,
     );
-    ui.painter()
-        .rect_filled(thumb_rect, 3.0, theme.colors.accent);
     let response = ui.interact(
         track,
         ui.id().with(("terminal-scrollbar", terminal_id)),
         egui::Sense::click_and_drag(),
     );
+    // Quiet until the pointer is on it; a full accent bar beside every pane
+    // was the brightest thing in the window.
+    let thumb_color = if response.hovered() || response.dragged() {
+        theme.colors.accent
+    } else {
+        theme.colors.accent.gamma_multiply(0.45)
+    };
+    ui.painter().rect_filled(thumb_rect, 3.0, thumb_color);
     let grab_id = ui.id().with(("terminal-scrollbar-grab", terminal_id));
     if let Some(pointer) = response.interact_pointer_pos() {
         if response.drag_started() {
@@ -16969,7 +17081,7 @@ fn render_pane_tree(
             let mut pane = ui.new_child(
                 egui::UiBuilder::new()
                     .id_salt(("terminal-pane", tab.id))
-                    .max_rect(rect.shrink2(egui::vec2(4.0, 2.0)))
+                    .max_rect(rect.shrink2(PANE_INSET))
                     .layout(Layout::top_down(Align::Min)),
             );
             pane.set_clip_rect(rect);
@@ -18979,6 +19091,7 @@ impl eframe::App for ButtonsApp {
         #[cfg(not(target_arch = "wasm32"))]
         self.maintain_terminal_history(ctx);
         self.shortcuts(ctx);
+        self.refresh_style(ctx);
         self.top_menu(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.cool_stuff_window(ctx);
@@ -25732,7 +25845,7 @@ Start-Sleep -Seconds 300
         assert!(existing.localization.first_run_language_confirmed);
         assert_eq!(existing.localization.mode, LocalizationMode::Manual);
 
-        prepare_fresh_install_language(&mut existing);
+        prepare_fresh_install(&mut existing);
         assert!(!existing.localization.first_run_language_confirmed);
         assert_eq!(existing.localization.mode, LocalizationMode::System);
     }

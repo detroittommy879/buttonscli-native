@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "everyday-distant-storm",
+    "name": "Everyday / Distant Storm",
+    "nativeThemeVersion": 1,
+    "description": "Slow clouds, light rain and a faint far-off glow now and then."
+  },
+  "theme": {
+    "mode": "dark",
+    "app": {
+      "shell": {
+        "background": "#171a22",
+        "backgroundSecondary": "#1f232d",
+        "buttonBackground": "#2b313e",
+        "border": "#3b4352",
+        "textMain": "#e6e9ef",
+        "textDim": "#a5adbb",
+        "accent": "#e3c48b",
+        "accentHover": "#3b4353",
+        "paneDivider": {
+          "color": "#3b4352",
+          "thickness": 2.0
+        }
+      },
+      "tabs": {
+        "background": "#171a22",
+        "idleBackground": "#1f232d",
+        "activeBackground": "#3b4353",
+        "activeBorder": "#e3c48b"
+      },
+      "presetDock": {
+        "background": "#1f232d",
+        "buttonBackground": "#2b313e",
+        "buttonHover": "#3b4353",
+        "buttonText": "#e6e9ef",
+        "accent": "#e3c48b"
+      },
+      "settings": {
+        "background": "#1f232d"
+      },
+      "statusBar": {
+        "background": "#171a22",
+        "border": "#3b4352",
+        "text": "#a5adbb",
+        "warning": "#e6cb8c"
+      }
+    },
+    "terminal": {
+      "background": "#181c25",
+      "foreground": "#e6e9ef",
+      "ansiColors": {
+        "black": "#5b6472",
+        "red": "#ec9a94",
+        "green": "#a8d19c",
+        "yellow": "#e6cb8c",
+        "blue": "#9cbeee",
+        "magenta": "#cfb2e4",
+        "cyan": "#96d2d0",
+        "white": "#dde2e9",
+        "brightBlack": "#a3acb9",
+        "brightRed": "#ffb8b1",
+        "brightGreen": "#c4e8b9",
+        "brightYellow": "#f6e2ae",
+        "brightBlue": "#bdd6fb",
+        "brightMagenta": "#e2ccf4",
+        "brightCyan": "#b8e8e5",
+        "brightWhite": "#f7f9fc"
+      },
+      "useGradient": true,
+      "gradientType": "linear",
+      "gradientAngle": 180.0,
+      "gradientColors": [
+        "#12151d",
+        "#1f2531",
+        "#2b3340",
+        "#343c49"
+      ],
+      "gradientAnimation": false
+    }
+  },
+  "effects": {
+    "masterDisabled": false,
+    "staticEnabled": false,
+    "scanlinesEnabled": false,
+    "rowBandingEnabled": false,
+    "simpleNoiseEnabled": false,
+    "shaderBackground": {
+      "version": 1,
+      "preset": "aurora",
+      "strength": 1.0,
+      "speed": 1.0,
+      "scale": 1.0,
+      "animated": true,
+      "colors": [
+        "#171c27",
+        "#39445a",
+        "#3f4a58",
+        "#c9b48f",
+        "#cfdbe8"
+      ],
+      "theme_colors": false,
+      "custom": {
+        "name": "Everyday / Distant Storm",
+        "expression": "let y = p.y + 0.5;\nlet far = fbm(p * vec2<f32>(1.3, 2.4) + vec2<f32>(t * 0.018, 3.0));\nlet near = fbm(p * vec2<f32>(2.1, 3.6) + vec2<f32>(t * 0.04, 8.0) + far);\nvar color = mix(c3, c1, smoothstep(0.05, 0.75, y));\ncolor = mix(color, c2, smoothstep(0.35, 0.8, far) * 0.75);\ncolor = mix(color, c1 * 0.55, smoothstep(0.4, 0.8, near) * 0.7 * smoothstep(0.1, 0.55, y));\nlet beat = t * 0.09;\nlet ph = fract(beat);\nlet glow = smoothstep(0.0, 0.10, ph) * smoothstep(0.34, 0.10, ph) * lightning;\nlet spot = vec2<f32>((hash(vec2<f32>(floor(beat), 2.0)) - 0.5) * 1.3, 0.16);\nlet away = (p - spot) * vec2<f32>(1.0, 1.7);\ncolor += c4 * glow * exp(-dot(away, away) * 7.0) * smoothstep(0.25, 0.75, far) * 0.55;\nlet x = (p.x + p.y * 0.16) * 70.0;\nlet seed = hash(vec2<f32>(floor(x), 4.0));\nlet fall = fract(p.y * 1.6 + t * (0.7 + seed * 0.3) + seed * 8.0);\nlet line = 1.0 - smoothstep(0.05, 0.2, abs(fract(x) - 0.5));\ncolor = mix(color, c5, line * smoothstep(0.35, 0.04, fall) * step(0.6, seed) * 0.13);\nreturn mix(bg, color, strength);",
+        "y_up": true,
+        "variables": [
+          {
+            "name": "lightning",
+            "min": 0.0,
+            "max": 1.5,
+            "value": 0.8
+          }
+        ]
+      }
+    }
+  }
+}

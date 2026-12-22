@@ -177,6 +177,36 @@ pub(super) fn compact_groups(presets: &[CommandPreset]) -> Vec<std::ops::Range<u
     groups
 }
 
+/// Packs buttons of these natural widths into rows of `available`, `gap`
+/// apart, and stretches each row's buttons evenly so both panel edges line
+/// up. Returns the final widths, row by row.
+fn justified_rows(widths: &[f32], available: f32, gap: f32) -> Vec<Vec<f32>> {
+    let mut rows: Vec<Vec<f32>> = Vec::new();
+    let mut used = 0.0;
+    for &width in widths {
+        let width = width.min(available);
+        match rows.last_mut() {
+            Some(row) if used + gap + width <= available => {
+                row.push(width);
+                used += gap + width;
+            }
+            _ => {
+                rows.push(vec![width]);
+                used = width;
+            }
+        }
+    }
+    for row in &mut rows {
+        let taken = row.iter().sum::<f32>() + gap * (row.len() - 1) as f32;
+        // Whole points keep outlines crisp.
+        let extra = ((available - taken) / row.len() as f32).floor().max(0.0);
+        for width in row.iter_mut() {
+            *width += extra;
+        }
+    }
+    rows
+}
+
 impl ButtonsApp {
     /// The left commands: buttons, separators and gaps, compact or one per row.
     pub(super) fn dock_preset_list(
@@ -189,67 +219,90 @@ impl ButtonsApp {
         let show_actions = self.preferences.show_action_buttons;
         let locale = self.locale.clone();
         let divider_hint = crate::i18n::literal(&locale, "Right-click to edit or delete");
-        let mut entry = |ui: &mut egui::Ui, index: usize, preset: &CommandPreset, full: bool| {
-            if !preset.is_command() {
-                let response = dock_divider(ui, preset, &colors).on_hover_text(&divider_hint);
+        let mut entry =
+            |ui: &mut egui::Ui, index: usize, preset: &CommandPreset, width: Option<f32>| {
+                if !preset.is_command() {
+                    let response = dock_divider(ui, preset, &colors).on_hover_text(&divider_hint);
+                    preset_button_menu(
+                        ui,
+                        &response,
+                        &locale,
+                        PresetCollection::Ssh,
+                        index,
+                        false,
+                        action,
+                    );
+                    return;
+                }
+                let response = with_tint(ui, preset.tint, |ui| {
+                    let (width, height) = match width {
+                        Some(width) => (width, ui.spacing().interact_size.y),
+                        None => {
+                            let action_width = if show_actions { 24.0 } else { 0.0 };
+                            (ui.available_width() - action_width - 4.0, 30.0)
+                        }
+                    };
+                    let button = crate::ui_text::button(ui, &preset.label);
+                    ui.add_sized([width.max(40.0), height], button)
+                })
+                .on_hover_text(preset_hover_text(&locale, preset));
+                if response.clicked() {
+                    *action = Some(PresetAction::Run(PresetCollection::Ssh, index));
+                }
                 preset_button_menu(
                     ui,
                     &response,
                     &locale,
                     PresetCollection::Ssh,
                     index,
-                    false,
+                    show_actions,
                     action,
                 );
-                return;
-            }
-            let response = with_tint(ui, preset.tint, |ui| {
-                if full {
-                    let action_width = if show_actions { 24.0 } else { 0.0 };
-                    let width = (ui.available_width() - action_width - 4.0).max(40.0);
-                    ui.add_sized([width, 30.0], crate::ui_text::button(ui, &preset.label))
-                } else {
-                    ui.spaced_button(&preset.label)
-                }
-            })
-            .on_hover_text(preset_hover_text(&locale, preset));
-            if response.clicked() {
-                *action = Some(PresetAction::Run(PresetCollection::Ssh, index));
-            }
-            preset_button_menu(
-                ui,
-                &response,
-                &locale,
-                PresetCollection::Ssh,
-                index,
-                show_actions,
-                action,
-            );
-        };
+            };
         if self.preferences.dock_compact {
             for group in compact_groups(presets) {
                 let first = group.start;
                 let preset = &presets[first];
                 if group.len() == 1 && placement(preset) == Placement::OwnRow {
                     if preset.is_command() {
-                        ui.horizontal(|ui| entry(ui, first, preset, true));
+                        ui.horizontal(|ui| entry(ui, first, preset, None));
                     } else {
-                        entry(ui, first, preset, true);
+                        entry(ui, first, preset, None);
                     }
                     continue;
                 }
-                wrapping_row(ui, |ui| {
-                    for index in group {
-                        entry(ui, index, &presets[index], false);
-                    }
-                });
+                let gap = ui.spacing().item_spacing.x;
+                let actions = if show_actions { 24.0 + gap } else { 0.0 };
+                let padding = 2.0 * ui.spacing().button_padding.x + 2.0;
+                let widths: Vec<f32> = group
+                    .clone()
+                    .map(|index| {
+                        let text = crate::ui_text::spaced_text(ui, &presets[index].label);
+                        let galley = text.into_galley(
+                            ui,
+                            Some(egui::TextWrapMode::Extend),
+                            f32::INFINITY,
+                            egui::TextStyle::Button,
+                        );
+                        (galley.size().x + padding + actions).ceil()
+                    })
+                    .collect();
+                let mut index = first;
+                for row in justified_rows(&widths, ui.available_width(), gap) {
+                    ui.horizontal(|ui| {
+                        for width in row {
+                            entry(ui, index, &presets[index], Some(width - actions));
+                            index += 1;
+                        }
+                    });
+                }
             }
         } else {
             for (index, preset) in presets.iter().enumerate() {
                 if preset.is_command() {
-                    ui.horizontal(|ui| entry(ui, index, preset, true));
+                    ui.horizontal(|ui| entry(ui, index, preset, None));
                 } else {
-                    entry(ui, index, preset, true);
+                    entry(ui, index, preset, None);
                 }
             }
         }
@@ -365,6 +418,17 @@ impl ButtonsApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn justified_rows_fill_the_panel_and_keep_order() {
+        let rows = justified_rows(&[60.0, 80.0, 100.0, 300.0, 40.0], 156.0, 6.0);
+        assert_eq!(rows.iter().map(Vec::len).collect::<Vec<_>>(), [2, 1, 1, 1]);
+        for row in &rows {
+            let taken = row.iter().sum::<f32>() + 6.0 * (row.len() - 1) as f32;
+            assert!((154.0..=156.0).contains(&taken), "{row:?}");
+        }
+        assert!(justified_rows(&[], 156.0, 6.0).is_empty());
+    }
 
     #[test]
     fn plain_tint_changes_nothing_and_brightness_moves_both_ways() {

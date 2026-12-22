@@ -152,8 +152,9 @@ don't draw. If your machine struggles, lower the number of animated panes, untic
 **Motion N%** in the status bar speeds up or slows down every pane's shader
 and gradient motion at once: drag it left or right, or double-click to type.
 0% holds the current frame and stops redrawing, 100% is each theme's own
-speed, and 200% is double. **◐ Look** next to it has Minimal, Moderate and
-Showoff presets, Calm effects, the GPU shader switch, **Override panes** (one
+speed, and 200% is double. **◐ Look** next to it has Basic, Minimal, Moderate
+and Showoff presets (Moderate and Showoff use the
+[Everyday looks](theme-bundles.md#everyday-looks)), Calm effects, the GPU shader switch, **Override panes** (one
 Strength for every pane), [Shuffle](themes.md#shuffle), which changes the
 theme every few minutes, window opacity, the display language and
 [Test text](themes.md#text-backing).
