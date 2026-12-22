@@ -731,8 +731,26 @@ impl<'a> TerminalView<'a> {
             content.terminal_mode.contains(TermMode::SHOW_CURSOR)
                 && content.cursor_style.shape != CursorShape::Hidden;
         let fonts = painter.fonts(|fonts| fonts.clone());
+        // The same few characters fill a screen: lay each one out once a frame.
+        let mut glyphs: std::collections::HashMap<
+            (char, bool),
+            std::sync::Arc<egui::Galley>,
+        > = std::collections::HashMap::new();
+        // Most cells are empty and draw nothing.
+        let nothing_highlighted = content.selectable_range.is_none()
+            && content.search_highlights.is_empty()
+            && content.current_search_highlights.is_empty()
+            && content.hovered_hyperlink.is_none();
         for indexed in &content.cells {
             let flags = indexed.cell.flags;
+            if nothing_highlighted
+                && flags.is_empty()
+                && indexed.c == ' '
+                && matches!(indexed.bg, Color::Named(NamedColor::Background))
+                && content.cursor_point != indexed.point
+            {
+                continue;
+            }
             let is_wide_char_spacer =
                 flags.contains(cell::Flags::WIDE_CHAR_SPACER);
             if is_wide_char_spacer {
@@ -913,23 +931,37 @@ impl<'a> TerminalView<'a> {
 
             // Draw text content, including combining marks stored as zero-width.
             if indexed.c != ' ' && indexed.c != '\t' {
-                let mut text = String::from(indexed.c);
-                text.extend(indexed.zerowidth().into_iter().flatten());
-                shapes.push(Shape::text(
-                    &fonts,
+                let font = if is_bold {
+                    self.font.bold_font_type()
+                } else {
+                    self.font.font_type()
+                };
+                // The placeholder color is replaced by `fg` below.
+                let galley = match indexed.zerowidth() {
+                    Some(marks) if !marks.is_empty() => {
+                        let mut text = String::from(indexed.c);
+                        text.extend(marks);
+                        fonts.layout_no_wrap(text, font, Color32::PLACEHOLDER)
+                    },
+                    _ => glyphs
+                        .entry((indexed.c, is_bold))
+                        .or_insert_with(|| {
+                            fonts.layout_no_wrap(
+                                indexed.c.to_string(),
+                                font,
+                                Color32::PLACEHOLDER,
+                            )
+                        })
+                        .clone(),
+                };
+                let place = Align2::CENTER_TOP.anchor_size(
                     Pos2 {
                         x: x + (cell_width / 2.0),
                         y,
                     },
-                    Align2::CENTER_TOP,
-                    text,
-                    if is_bold {
-                        self.font.bold_font_type()
-                    } else {
-                        self.font.font_type()
-                    },
-                    fg,
-                ));
+                    galley.size(),
+                );
+                shapes.push(Shape::galley(place.min, galley, fg));
             }
 
             if flags.intersects(cell::Flags::ALL_UNDERLINES) {

@@ -75,6 +75,7 @@ tokio = { version = "1.53.1", features = ["rt", "net", "time", "sync"] }
 fs2 = "0.4.3"
 sha2 = "0.10"
 home = "0.5.12"
+memmap2 = "0.9"
 eframe = { version = "0.31.1", default-features = false, features = ["wgpu", "wayland", "x11", "accesskit"] }
 egui_term = { path = "vendor/egui_term" }
 tracing = "0.1"
@@ -97,6 +98,11 @@ eframe = { version = "0.31.1", default-features = false, features = ["wgpu"] }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 web-sys = { version = "0.3", features = ["Document", "Element", "HtmlCanvasElement", "Window"] }
+
+# egui-wgpu 0.31.1 plus partial redraws when drawing on the CPU
+# (vendor/egui-wgpu/BUTTONSCLI.md).
+[patch.crates-io]
+egui-wgpu = { path = "vendor/egui-wgpu" }
 
 [profile.release]
 lto = "thin"

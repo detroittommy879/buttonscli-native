@@ -30,36 +30,86 @@ fn main() -> eframe::Result {
     // Log file and crash reports in ~/.buttonscli-native/logs (local only).
     buttonscli::diagnostics::init();
 
-    let options = eframe::NativeOptions {
+    let run = |backends, startup| {
+        let options = native_options(backends);
+        eframe::run_native(
+            "ButtonsCLI",
+            options,
+            Box::new(move |cc| {
+                Ok(Box::new(buttonscli::app::ButtonsApp::new_with_startup(
+                    cc, startup,
+                )))
+            }),
+        )
+    };
+    #[cfg(target_os = "linux")]
+    if let Some(backends) = vulkan_is_enough() {
+        match run(Some(backends), startup.clone()) {
+            // The window could not use Vulkan after all: OpenGL still might.
+            Err(eframe::Error::Wgpu(error)) => {
+                log::warn!("Vulkan could not draw the window ({error}); trying every driver");
+            }
+            result => return result,
+        }
+    }
+    run(None, startup)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn native_options(backends: Option<eframe::wgpu::Backends>) -> eframe::NativeOptions {
+    eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("ButtonsCLI")
             .with_icon(buttonscli::app_icon())
             .with_inner_size([1280.0, 820.0])
             .with_min_inner_size([760.0, 480.0]),
-        wgpu_options: low_memory_wgpu(),
+        wgpu_options: low_memory_wgpu(backends),
         ..Default::default()
-    };
+    }
+}
 
-    eframe::run_native(
-        "ButtonsCLI",
-        options,
-        Box::new(move |cc| {
-            Ok(Box::new(buttonscli::app::ButtonsApp::new_with_startup(
-                cc, startup,
-            )))
-        }),
-    )
+/// egui starts OpenGL beside Vulkan and then uses one of them; the idle
+/// OpenGL driver costs about 25 MB and several threads. Skip it when Vulkan
+/// has a real GPU, or when there is no GPU at all (both would draw on the
+/// CPU). With a GPU that only OpenGL can use, keep both.
+#[cfg(target_os = "linux")]
+fn vulkan_is_enough() -> Option<eframe::wgpu::Backends> {
+    use eframe::wgpu;
+    if wgpu::Backends::from_env().is_some() {
+        return None; // WGPU_BACKEND decides.
+    }
+    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+        backends: wgpu::Backends::VULKAN,
+        ..Default::default()
+    });
+    let adapters = instance.enumerate_adapters(wgpu::Backends::VULKAN);
+    let hardware = adapters
+        .iter()
+        .any(|adapter| adapter.get_info().device_type != wgpu::DeviceType::Cpu);
+    let gpu_present = std::fs::read_dir("/dev/dri").is_ok_and(|entries| {
+        entries
+            .flatten()
+            .any(|entry| entry.file_name().to_string_lossy().starts_with("render"))
+    });
+    (!adapters.is_empty() && (hardware || !gpu_present)).then_some(wgpu::Backends::VULKAN)
 }
 
 /// A terminal draws little: prefer the power-saving GPU and small GPU memory
 /// blocks over egui's high-performance defaults. `WGPU_POWER_PREF` still wins.
 #[cfg(not(target_arch = "wasm32"))]
-fn low_memory_wgpu() -> eframe::egui_wgpu::WgpuConfiguration {
+fn low_memory_wgpu(
+    backends: Option<eframe::wgpu::Backends>,
+) -> eframe::egui_wgpu::WgpuConfiguration {
     use eframe::egui_wgpu::{WgpuSetup, WgpuSetupCreateNew};
     use eframe::wgpu;
     let defaults = WgpuSetupCreateNew::default();
     let base = defaults.device_descriptor.clone();
+    let mut instance_descriptor = defaults.instance_descriptor.clone();
+    if let Some(backends) = backends {
+        instance_descriptor.backends = backends;
+    }
     let setup = WgpuSetupCreateNew {
+        instance_descriptor,
         power_preference: wgpu::PowerPreference::from_env()
             .unwrap_or(wgpu::PowerPreference::LowPower),
         device_descriptor: std::sync::Arc::new(move |adapter| wgpu::DeviceDescriptor {

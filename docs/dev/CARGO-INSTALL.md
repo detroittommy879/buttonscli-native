@@ -10,7 +10,7 @@ cargo install --git https://github.com/detroittommy879/buttonscli-native.git --b
 buttonscli
 ```
 
-This builds the recommended stable `main` branch, including both patched vendor crates.
+This builds the recommended stable `main` branch, including the patched vendor crates.
 For a local checkout: `cargo install --path . --locked --bin buttonscli`.
 Cargo installs the executable into `~/.cargo/bin`; themes/fonts are embedded.
 It does not create desktop shortcuts. Repeat the Git command to update.
@@ -18,7 +18,7 @@ Local and branch Git installations were verified on Windows with Rust 1.96.
 
 ## Enable plain `cargo install buttonscli`
 
-1. Publish both patched vendor crates under owned names (or internalize them).
+1. Publish the patched vendor crates under owned names (or internalize them).
    Add registry versions to their dependencies; keep every local patch.
 2. Set repository/readme/package contents and an honest Rust minimum. The manifest
    says 1.85, but locked dependencies require at least 1.89; minimum is untested.

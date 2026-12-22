@@ -142,6 +142,13 @@ impl Resources {
 }
 
 impl egui_wgpu::CallbackTrait for AnalogStatic {
+    fn picture_key(&self) -> Option<u64> {
+        use std::hash::{Hash, Hasher};
+        let mut key = std::hash::DefaultHasher::new();
+        (self.terminal, self.values.map(f32::to_bits)).hash(&mut key);
+        Some(key.finish())
+    }
+
     fn prepare(
         &self,
         device: &wgpu::Device,

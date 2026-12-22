@@ -22,6 +22,7 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo test
       - run: cargo test -p egui_term
+      - run: cargo test -p egui-wgpu --lib
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo clippy -p egui_term --all-targets -- -D warnings
 

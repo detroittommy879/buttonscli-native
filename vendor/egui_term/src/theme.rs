@@ -1,6 +1,5 @@
 use alacritty_terminal::vte::ansi::{self, NamedColor};
 use egui::Color32;
-use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
 pub struct ColorPalette {
@@ -72,14 +71,12 @@ impl Default for ColorPalette {
 #[derive(Debug, Clone)]
 pub struct TerminalTheme {
     palette: Box<ColorPalette>,
-    ansi256_colors: HashMap<u8, Color32>,
 }
 
 impl Default for TerminalTheme {
     fn default() -> Self {
         Self {
             palette: Box::<ColorPalette>::default(),
-            ansi256_colors: TerminalTheme::get_ansi256_colors(),
         }
     }
 }
@@ -115,38 +112,26 @@ impl TerminalTheme {
     }
 
     pub fn new(palette: Box<ColorPalette>) -> Self {
-        Self {
-            palette,
-            ansi256_colors: TerminalTheme::get_ansi256_colors(),
-        }
+        Self { palette }
     }
 
-    fn get_ansi256_colors() -> HashMap<u8, Color32> {
-        let mut ansi256_colors = HashMap::new();
-
-        for r in 0..6 {
-            for g in 0..6 {
-                for b in 0..6 {
-                    // Reserve the first 16 colors for config.
-                    let index = 16 + r * 36 + g * 6 + b;
-                    let color = Color32::from_rgb(
-                        if r == 0 { 0 } else { r * 40 + 55 },
-                        if g == 0 { 0 } else { g * 40 + 55 },
-                        if b == 0 { 0 } else { b * 40 + 55 },
-                    );
-                    ansi256_colors.insert(index, color);
-                }
-            }
+    /// The fixed part of the 256-color palette: a 6x6x6 cube, then grays.
+    /// The first 16 colors come from the theme.
+    fn ansi256_color(index: u8) -> Color32 {
+        match index {
+            0..=15 => Color32::from_rgb(0, 0, 0),
+            16..=231 => {
+                let index = index - 16;
+                let level =
+                    |step: u8| if step == 0 { 0 } else { step * 40 + 55 };
+                Color32::from_rgb(
+                    level(index / 36),
+                    level(index / 6 % 6),
+                    level(index % 6),
+                )
+            },
+            232..=255 => Color32::from_gray((index - 232) * 10 + 8),
         }
-
-        let index: u8 = 232;
-        for i in 0..24 {
-            let value = i * 10 + 8;
-            ansi256_colors
-                .insert(index + i, Color32::from_rgb(value, value, value));
-        }
-
-        ansi256_colors
     }
 
     pub fn get_color(&self, c: ansi::Color) -> Color32 {
@@ -181,10 +166,7 @@ impl TerminalTheme {
                 }
 
                 // Other colors
-                match self.ansi256_colors.get(&index) {
-                    Some(color) => *color,
-                    None => Color32::from_rgb(0, 0, 0),
-                }
+                Self::ansi256_color(index)
             },
             ansi::Color::Named(c) => {
                 let color = match c {
@@ -276,9 +258,18 @@ fn hex_to_color(hex: &str) -> anyhow::Result<Color32> {
         return Err(anyhow::format_err!("input string is in non valid format"));
     }
 
-    let r = u8::from_str_radix(&hex[1..3], 16)?;
-    let g = u8::from_str_radix(&hex[3..5], 16)?;
-    let b = u8::from_str_radix(&hex[5..7], 16)?;
+    // Resolved for every cell of every frame, so no general number parsing.
+    let digits = hex.as_bytes();
+    let channel = |at: usize| {
+        let digit = |byte: u8| (byte as char).to_digit(16);
+        match (digit(digits[at]), digit(digits[at + 1])) {
+            (Some(high), Some(low)) => Ok((high * 16 + low) as u8),
+            _ => {
+                Err(anyhow::format_err!("input string is in non valid format"))
+            },
+        }
+    };
+    let (r, g, b) = (channel(1)?, channel(3)?, channel(5)?);
 
     Ok(Color32::from_rgb(r, g, b))
 }

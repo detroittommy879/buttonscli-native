@@ -588,11 +588,11 @@ enum FontSource {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn load_external_face(path: &Path, source: FontSource) -> Result<LoadedFace, String> {
-    let bytes = read_font_bytes(path)?;
-    let (family, weight, kind) = inspect_font_bytes(&bytes)?;
+    let bytes = shared_font_bytes(path, source)?;
+    let (family, weight, kind) = inspect_font_bytes(bytes)?;
 
     let mut hasher = DefaultHasher::new();
-    bytes.hash(&mut hasher);
+    font_fingerprint(bytes).hash(&mut hasher);
     path.file_name().hash(&mut hasher);
     let source_key = match source {
         FontSource::Custom => "custom",
@@ -614,12 +614,58 @@ fn load_external_face(path: &Path, source: FontSource) -> Result<LoadedFace, Str
             .to_owned(),
         weight,
         kind,
-        data: Arc::new(centered(FontData::from_owned(bytes))),
+        data: Arc::new(centered(FontData::from_static(bytes))),
     })
 }
 
+/// Identifies a font without reading all of it: its size and its `head`
+/// table, which holds a checksum of the whole file. Reading every byte would
+/// pull every installed font into RAM.
 #[cfg(not(target_arch = "wasm32"))]
-fn read_font_bytes(path: &Path) -> Result<Vec<u8>, String> {
+fn font_fingerprint(bytes: &[u8]) -> (usize, &[u8]) {
+    let head = ttf_parser::RawFace::parse(bytes, 0)
+        .ok()
+        .and_then(|face| face.table(ttf_parser::Tag::from_bytes(b"head")))
+        .unwrap_or(bytes);
+    (bytes.len(), head)
+}
+
+/// The font's bytes for the rest of the run. egui copies fonts it is given as
+/// owned data, and with hundreds of installed fonts that cost up to 512 MB.
+/// Installed fonts are mapped, so only the parts in use take RAM (as the
+/// desktop's own font libraries do). Fonts in the profile are the user's to
+/// edit in place, which would pull a mapping from under us: those are read.
+/// Reloading the catalog reuses unchanged files instead of leaking again.
+#[cfg(not(target_arch = "wasm32"))]
+fn shared_font_bytes(path: &Path, source: FontSource) -> Result<&'static [u8], String> {
+    type Key = (PathBuf, u64, Option<std::time::SystemTime>);
+    static LOADED: std::sync::Mutex<BTreeMap<Key, &'static [u8]>> =
+        std::sync::Mutex::new(BTreeMap::new());
+
+    let metadata = check_font_file(path)?;
+    let key = (path.to_path_buf(), metadata.len(), metadata.modified().ok());
+    let mut loaded = LOADED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(bytes) = loaded.get(&key) {
+        return Ok(bytes);
+    }
+    let bytes: &'static [u8] = match source {
+        FontSource::System => {
+            let file = fs::File::open(path).map_err(|error| error.to_string())?;
+            // SAFETY: the mapping is read-only and never unmapped. Installed
+            // font files are replaced by renaming, not rewritten in place.
+            let map = unsafe { memmap2::Mmap::map(&file) }.map_err(|error| error.to_string())?;
+            Box::leak(Box::new(map))
+        }
+        FontSource::Custom => Box::leak(read_font_bytes(path)?.into_boxed_slice()),
+    };
+    loaded.insert(key, bytes);
+    Ok(bytes)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn check_font_file(path: &Path) -> Result<fs::Metadata, String> {
     let metadata = fs::metadata(path).map_err(|error| error.to_string())?;
     if !metadata.is_file() || metadata.len() > MAX_FONT_FILE_BYTES {
         return Err("font file is larger than 32 MiB or is not a regular file".into());
@@ -632,6 +678,12 @@ fn read_font_bytes(path: &Path) -> Result<Vec<u8>, String> {
     if !matches!(extension.as_str(), "ttf" | "otf") {
         return Err("only TrueType .ttf and OpenType .otf files are supported".into());
     }
+    Ok(metadata)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn read_font_bytes(path: &Path) -> Result<Vec<u8>, String> {
+    check_font_file(path)?;
     let bytes = fs::read(path).map_err(|error| error.to_string())?;
     if bytes.len() as u64 > MAX_FONT_FILE_BYTES {
         return Err("font file is larger than 32 MiB".into());
@@ -644,7 +696,7 @@ fn inspect_font_bytes(bytes: &[u8]) -> Result<(String, u16, FontKind), String> {
     let face = ttf_parser::Face::parse(bytes, 0)
         .map_err(|error| format!("font tables could not be read: {error:?}"))?;
     let family = preferred_name(&face).ok_or_else(|| "font family name is missing".to_owned())?;
-    ab_glyph::FontArc::try_from_vec(bytes.to_vec())
+    ab_glyph::FontRef::try_from_slice(bytes)
         .map_err(|error| format!("font outlines are unsupported: {error}"))?;
     let kind = if face.is_monospaced() {
         FontKind::Mono

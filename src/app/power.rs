@@ -1,6 +1,7 @@
 //! Power saving and Settings → Debug.
 //!
-//! Only a minimized window saves power: shaders and animated effects drop to
+//! Drawing without a GPU caps shaders and effects at `SOFTWARE_FPS`.
+//! Otherwise only a minimized window saves power: shaders and animated effects drop to
 //! about one frame a second and terminal output repaints at most every
 //! `MINIMIZED_OUTPUT_MS` (eframe still runs `update` then, it just skips
 //! painting). A window that is visible but unfocused, such as a second
@@ -15,10 +16,17 @@ use super::*;
 
 pub(super) const MINIMIZED_FPS: u32 = 1;
 pub(super) const MINIMIZED_OUTPUT_MS: u64 = 250;
+/// Without a GPU every shader pixel is computed on the CPU: 60 FPS kept all
+/// cores busy.
+pub(super) const SOFTWARE_FPS: u32 = 10;
 
 pub(super) struct PowerStatus {
     pub(super) focused: bool,
     pub(super) minimized: bool,
+    /// The window is drawn on the CPU (llvmpipe, WARP): no usable GPU.
+    pub(super) software: bool,
+    /// When this frame's `update` began.
+    pub(super) frame_started: Option<std::time::Instant>,
     /// Frame start times in the last second, for the Debug readout.
     frames: VecDeque<f64>,
     /// Animation ticks (frames where shaders moved) in the last second.
@@ -30,6 +38,8 @@ impl Default for PowerStatus {
         Self {
             focused: true,
             minimized: false,
+            software: false,
+            frame_started: None,
             frames: VecDeque::new(),
             ticks: VecDeque::new(),
         }
@@ -38,10 +48,17 @@ impl Default for PowerStatus {
 
 /// The animation FPS and the output repaint interval (ms, 0 = at once) for
 /// a window state. Power saving only ever lowers the user's FPS limit, and
-/// only while minimized.
-pub(super) fn power_budget(power_saving: bool, fps: u32, minimized: bool) -> (u32, u64) {
+/// only while minimized or without a GPU.
+pub(super) fn power_budget(
+    power_saving: bool,
+    fps: u32,
+    minimized: bool,
+    software: bool,
+) -> (u32, u64) {
     if power_saving && minimized {
         (fps.min(MINIMIZED_FPS), MINIMIZED_OUTPUT_MS)
+    } else if power_saving && software {
+        (fps.min(SOFTWARE_FPS), 0)
     } else {
         (fps, 0)
     }
@@ -90,6 +107,7 @@ impl ButtonsApp {
             self.preferences.power_saving,
             self.preferences.animation_fps,
             self.power.minimized,
+            self.power.software,
         )
     }
 
@@ -269,15 +287,19 @@ mod tests {
     #[test]
     fn power_saving_only_lowers_fps_in_the_background() {
         // Visible, focused or not: full rate.
-        assert_eq!(power_budget(true, 60, false), (60, 0));
-        assert_eq!(power_budget(true, 144, false), (144, 0));
+        assert_eq!(power_budget(true, 60, false, false), (60, 0));
+        assert_eq!(power_budget(true, 144, false, false), (144, 0));
         // Minimized: about one frame a second, and never above the user's limit.
         assert_eq!(
-            power_budget(true, 144, true),
+            power_budget(true, 144, true, false),
             (MINIMIZED_FPS, MINIMIZED_OUTPUT_MS)
         );
-        assert_eq!(power_budget(true, 1, true), (1, MINIMIZED_OUTPUT_MS));
+        assert_eq!(power_budget(true, 1, true, false), (1, MINIMIZED_OUTPUT_MS));
+        // No GPU: slower animation, but output still shows at once.
+        assert_eq!(power_budget(true, 60, false, true), (SOFTWARE_FPS, 0));
+        assert_eq!(power_budget(true, 5, false, true), (5, 0));
+        assert_eq!(power_budget(false, 60, false, true), (60, 0));
         // Power saving off: always the user's rate.
-        assert_eq!(power_budget(false, 144, true), (144, 0));
+        assert_eq!(power_budget(false, 144, true, false), (144, 0));
     }
 }

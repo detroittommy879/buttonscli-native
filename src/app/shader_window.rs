@@ -219,8 +219,9 @@ fn draw(child: &egui::Context, state: &mut ShaderWindowState) {
             if shader.animated && shader.speed > 0.0 && feed.motion_speed > 0.0 {
                 // Time to the next tick, like the panes' `animation_delay`.
                 let due = state.clock_at.map_or(now, |last| last + step);
-                child.request_repaint_after(std::time::Duration::from_secs_f64(
+                child.request_repaint_after(exact_repaint_delay(
                     (due - now).clamp(0.001, step),
+                    None,
                 ));
             }
             // Controls only while the mouse moves, so the window
