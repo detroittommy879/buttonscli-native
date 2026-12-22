@@ -714,6 +714,7 @@ dependencies = [
  "image",
  "keyring",
  "log",
+ "memmap2",
  "naga",
  "raw-window-handle",
  "reqwest",
