@@ -1693,10 +1693,8 @@ mod tests {
 
     #[test]
     fn a_damaged_helper_file_is_replaced() {
-        let root = std::env::temp_dir().join(format!(
-            "buttonscli-helper-test-{}",
-            std::process::id()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("buttonscli-helper-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let path = install_embedded_helper(&root, "helper", b"code").unwrap();
         fs::write(&path, b"damaged").unwrap();

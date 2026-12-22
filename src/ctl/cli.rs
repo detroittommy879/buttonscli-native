@@ -545,7 +545,11 @@ fn matches(text: &str, needle: &str, ignore_case: bool) -> bool {
     }
 }
 
-/// Polls a tab's tail until `needle` appears; each read stays within the deadline.
+/// The last read before a deadline still gets this long: with the 1 ms left it
+/// always failed, and "request timed out" hid the real answer.
+const SHORTEST_READ: Duration = Duration::from_millis(500);
+
+/// Polls a tab's tail until `needle` appears.
 pub(crate) fn wait_for_text(
     connection: &Connection,
     tab: &str,
@@ -560,7 +564,7 @@ pub(crate) fn wait_for_text(
     let path = read_path(tab, chars, None, Some("bottom"));
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
-        let read_timeout = left.clamp(Duration::from_millis(1), Duration::from_secs(10));
+        let read_timeout = left.clamp(SHORTEST_READ, Duration::from_secs(10));
         let payload = connection.request("GET", &path, None, read_timeout)?;
         let text = payload["text"].as_str().unwrap_or_default();
         if matches(text, needle, ignore_case) {
@@ -605,7 +609,7 @@ pub(crate) fn wait_for_quiet(
     let mut stable_since = Instant::now();
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
-        let read_timeout = left.clamp(Duration::from_millis(1), Duration::from_secs(10));
+        let read_timeout = left.clamp(SHORTEST_READ, Duration::from_secs(10));
         let payload = connection.request("GET", &path, None, read_timeout)?;
         let now = Instant::now();
         let text = payload["text"].as_str().unwrap_or_default();
