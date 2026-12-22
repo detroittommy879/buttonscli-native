@@ -1067,6 +1067,12 @@ enum AiHelpCommand {
         action: crate::assistant::reply::SuggestedAction,
         press_enter: bool,
     },
+    /// Paste a whole multi-line block from an answer.
+    PasteScript {
+        target_id: u64,
+        text: String,
+        press_enter: bool,
+    },
     OpenSettings,
     /// Add these entries (buttons, separators) to the end of the left panel.
     AddToDock(Vec<CommandPreset>),
@@ -18782,6 +18788,8 @@ fn set_theme_document_value(document: &mut Value, pointer: &str, value: Value) {
 
 #[cfg(not(target_arch = "wasm32"))]
 mod ai_help;
+#[cfg(not(target_arch = "wasm32"))]
+mod ai_help_code;
 #[cfg(not(target_arch = "wasm32"))]
 mod announcements;
 #[cfg(not(target_arch = "wasm32"))]

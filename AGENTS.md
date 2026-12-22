@@ -580,6 +580,11 @@ cargo build --locked --release --bin buttonscli
   --ignored --test-threads=1`.
   Ordinary AI Help uses your own provider; Agent Mode is an explicit execution choice.
   Chat UI/routing: `src/app/ai_help.rs`; tests: `src/app/ai_help_tests.rs`.
+  Paste buttons and left panel entries both come from `code_kind`
+  (`src/app/ai_help_code.rs`) on the answer's code blocks. Never depend on the
+  model's `<commands>` tag for commands: most models skip it. Layout shots on
+  Linux too: `native_ai_help_chat_layout_probe` under `xvfb-run`
+  (`BUTTONSCLI_AI_HELP_CAPTURE_DIR`).
   `selected_target` is for the next question; `target` pins existing suggestions. Never
   fall back to the focused tab for queued requests, previews or delivery. Preview workers
   must match `context_generation` before publishing. Keep keys in OS credentials.

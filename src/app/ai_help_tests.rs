@@ -11,6 +11,7 @@ fn view() -> ChatView {
                 shell: "AI simulation · Linux / Bash".into(),
                 simulated: true,
                 exited: false,
+                bracketed_paste: true,
             },
             ChatTerminal {
                 id: 42,
@@ -18,6 +19,7 @@ fn view() -> ChatView {
                 shell: "AI simulation · Linux / Bash".into(),
                 simulated: true,
                 exited: false,
+                bracketed_paste: true,
             },
         ],
         provider: Some(ProviderProfile::default()),
@@ -290,13 +292,16 @@ fn ai_help_code_is_literal_during_streaming_and_copy_preserves_original_bytes() 
     let blocks = chat_blocks(&message);
     assert_eq!(
         blocks[1],
-        ChatBlock::Code(&message[message.find(code).unwrap()..message.rfind("````").unwrap()])
+        ChatBlock::Code(
+            "sh",
+            &message[message.find(code).unwrap()..message.rfind("````").unwrap()]
+        )
     );
     assert_eq!(
         chat_blocks("before\n```sh\necho **literal**"),
         vec![
             ChatBlock::Text("before\n"),
-            ChatBlock::Code("echo **literal**")
+            ChatBlock::Code("sh", "echo **literal**")
         ]
     );
     let ctx = egui::Context::default();
@@ -307,7 +312,11 @@ fn ai_help_code_is_literal_during_streaming_and_copy_preserves_original_bytes() 
                 ..Default::default()
             },
             |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| code_block(ui, code));
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    view()
+                        .answer_actions(None, true, &|_| {})
+                        .code_block(ui, "sh", code)
+                });
             },
         )
     };
@@ -678,33 +687,132 @@ fn new_chat_starts_blank_and_keeps_the_terminal_choice() {
     assert!(state.include_context && state.agent_mode);
 }
 
+/// Click the first widget showing `label` in a settled frame.
+fn press(
+    ctx: &egui::Context,
+    state: &mut AiHelpWindowState,
+    view: &ChatView,
+    label: &str,
+    commands: &RefCell<Vec<AiHelpCommand>>,
+) {
+    let size = Vec2::new(780.0, 760.0);
+    for _ in 0..3 {
+        let _ = frame(ctx, state, view, vec![], size, commands);
+    }
+    let output = frame(ctx, state, view, vec![], size, commands);
+    let pos = text_rect(&output, label)
+        .unwrap_or_else(|| panic!("{label} is not shown"))
+        .center();
+    let _ = frame(ctx, state, view, click(pos, true), size, commands);
+    let _ = frame(ctx, state, view, click(pos, false), size, commands);
+}
+
+fn answered(message: &str, target: Option<u64>) -> AiHelpWindowState {
+    let mut state = AiHelpWindowState {
+        messages: vec![(false, "How?".into()), (true, message.into())],
+        ..Default::default()
+    };
+    if let Some(id) = target {
+        state.message_targets.insert(1, (id, "term1".into()));
+    }
+    state
+}
+
 #[test]
-fn code_blocks_become_left_panel_entries() {
-    use crate::settings::PresetKind;
-    let entries = dock_entries_from_code(
-        "--- Disk\n# Check disk space\ndf -h\nFree memory :: free -m\n\njournalctl -u nginx \\\n  --since today\n#!/bin/bash\n",
-    );
-    let shape: Vec<_> = entries
-        .iter()
-        .map(|entry| (entry.kind, entry.label.as_str(), entry.command.as_str()))
-        .collect();
-    assert_eq!(
-        shape,
-        [
-            (PresetKind::Separator, "Disk", ""),
-            (PresetKind::Command, "Check disk space", "df -h"),
-            (PresetKind::Command, "Free memory", "free -m"),
-            (
-                PresetKind::Command,
-                "journalctl -u nginx --since…",
-                "journalctl -u nginx --since today"
-            ),
-        ]
-    );
-    assert!(
-        entries.iter().all(|entry| !entry.send_enter),
-        "AI buttons only type"
-    );
-    assert!(dock_entries_from_code("\n\n").is_empty());
-    assert_eq!(dock_entries_from_code(&"ls\n".repeat(100)).len(), 40);
+fn commands_in_an_answer_paste_into_the_terminal_that_was_asked_about() {
+    let ctx = egui::Context::default();
+    let commands = RefCell::new(Vec::new());
+    // No <commands> tag: a plain code block is all most models send.
+    let mut state = answered("Try:\n```bash\n$ df -h\n```", Some(41));
+    for (label, sent) in [("Paste", "df -h"), ("Paste + Enter", "df -h\r")] {
+        press(&ctx, &mut state, &view(), label, &commands);
+        let command = commands.borrow_mut().pop().expect("the button works");
+        let mut app = workspace();
+        assert_eq!(app.focused, 1, "another terminal has the focus");
+        app.ai_help_tx.send(command).unwrap();
+        app.process_ai_help_commands(&ctx);
+        let sequences: Vec<_> = app
+            .tabs
+            .iter()
+            .map(|tab| tab.output.snapshot().input_sequence > 0)
+            .collect();
+        assert_eq!(sequences, [true, false], "{sent:?}");
+        assert!(app.ai_help_state.lock().unwrap().error.is_none());
+    }
+}
+
+#[test]
+fn chat_only_answers_ask_which_terminal_to_paste_into() {
+    let ctx = egui::Context::default();
+    let commands = RefCell::new(Vec::new());
+    let mut state = answered("```sh\ndf -h\n```", None);
+    let view = view();
+    press(&ctx, &mut state, &view, "Paste", &commands);
+    assert!(commands.borrow().is_empty(), "nothing is sent by default");
+    let label = ChatView::terminal_label(&view.terminals[1]);
+    press(&ctx, &mut state, &view, &label, &commands);
+    assert!(matches!(
+        commands.borrow().last(),
+        Some(AiHelpCommand::Deliver {
+            target_id: Some(42),
+            press_enter: false,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn paste_waits_for_the_whole_answer() {
+    let ctx = egui::Context::default();
+    let commands = RefCell::new(Vec::new());
+    let mut state = answered("```sh\nrm -r ./build", Some(41));
+    state.busy = true;
+    press(&ctx, &mut state, &view(), "Paste + Enter", &commands);
+    assert!(commands.borrow().is_empty(), "a cut-off command never runs");
+}
+
+#[test]
+fn a_script_is_pasted_whole_only_where_it_will_not_run_by_itself() {
+    let ctx = egui::Context::default();
+    let commands = RefCell::new(Vec::new());
+    let script = "for f in *; do\n  echo $f\ndone\n";
+    let mut state = answered(&format!("```sh\n{script}```"), Some(41));
+    let mut view = view();
+    press(&ctx, &mut state, &view, "Paste", &commands);
+    assert!(matches!(
+        commands.borrow_mut().pop(),
+        Some(AiHelpCommand::PasteScript { target_id: 41, text, press_enter: false }) if text == script
+    ));
+    view.terminals[0].bracketed_paste = false;
+    press(&ctx, &mut state, &view, "Paste", &commands);
+    assert!(commands.borrow().is_empty());
+    press(&ctx, &mut state, &view, "Paste + Enter", &commands);
+    assert!(matches!(
+        commands.borrow_mut().pop(),
+        Some(AiHelpCommand::PasteScript {
+            press_enter: true,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn a_suggested_command_already_in_the_answer_is_not_shown_twice() {
+    let ctx = egui::Context::default();
+    let commands = RefCell::new(Vec::new());
+    let size = Vec2::new(780.0, 760.0);
+    let mut state = answered("```sh\ndf -h\n```", Some(41));
+    let action = |command: &str| crate::assistant::reply::SuggestedAction::Command {
+        label: format!("Run {command}"),
+        description: String::new(),
+        command: command.into(),
+        send_enter: false,
+    };
+    state.reviewed_actions = vec![action("df -h"), action("free -m")];
+    let output = (0..4)
+        .map(|_| frame(&ctx, &mut state, &view(), vec![], size, &commands))
+        .last()
+        .unwrap();
+    assert!(text_rect(&output, "Run free -m").is_some());
+    assert!(text_rect(&output, "Run df -h").is_none());
 }
