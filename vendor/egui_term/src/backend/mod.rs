@@ -1031,14 +1031,7 @@ impl TerminalBackend {
     }
 
     fn selection_side(&self, x: f32) -> Side {
-        let cell_x = x as usize % self.size.cell_width as usize;
-        let half_cell_width = (self.size.cell_width as f32 / 2.0) as usize;
-
-        if cell_x > half_cell_width {
-            Side::Right
-        } else {
-            Side::Left
-        }
+        selection_side(x, &self.size)
     }
 
     fn resize(
@@ -1121,6 +1114,21 @@ impl TerminalBackend {
         let x = visible_regex_match_iter(terminal, regex)
             .find(|rm| rm.contains(&point));
         x
+    }
+}
+
+fn selection_side(x: f32, size: &TerminalSize) -> Side {
+    let cell_width = size.cell_width as usize;
+    // Past the last column (the leftover strip, the scrollbar or outside the
+    // pane) the whole last cell is meant, wherever the pointer is.
+    if x as usize >= cell_width * size.num_cols as usize {
+        return Side::Right;
+    }
+    let half_cell_width = (size.cell_width as f32 / 2.0) as usize;
+    if x as usize % cell_width > half_cell_width {
+        Side::Right
+    } else {
+        Side::Left
     }
 }
 
@@ -1588,6 +1596,23 @@ mod scrollback_tests {
         let matches = collect_search_matches(&history, "older").unwrap();
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].start().line, Line(-1));
+    }
+
+    #[test]
+    fn dragging_past_the_right_edge_keeps_the_last_character() {
+        let size = TerminalSize {
+            cell_width: 10,
+            cell_height: 20,
+            num_cols: 8,
+            num_lines: 2,
+            layout_size: Size::new(88.0, 40.0),
+        };
+        assert_eq!(selection_side(71.0, &size), Side::Left);
+        assert_eq!(selection_side(78.0, &size), Side::Right);
+        for x in [80.0, 81.0, 87.0, 92.0, 500.0] {
+            assert_eq!(selection_side(x, &size), Side::Right, "{x}");
+        }
+        assert_eq!(selection_side(-5.0, &size), Side::Left);
     }
 
     #[test]
