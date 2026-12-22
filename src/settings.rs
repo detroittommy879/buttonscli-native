@@ -390,6 +390,8 @@ pub(crate) struct Preferences {
     /// theme, so applying one cannot turn these back on.
     pub(crate) classic_effects: bool,
     pub(crate) text_backing: TextBacking,
+    /// Text that leaves the screen fades away behind the live text.
+    pub(crate) text_trails: TextTrails,
     /// Mouse wheel speed in Settings and other app lists (1 = egui's own).
     pub(crate) ui_scroll_speed: f32,
     /// Terminal lines moved by one wheel step.
@@ -479,6 +481,7 @@ impl Default for Preferences {
             calm_mode: false,
             classic_effects: true,
             text_backing: TextBacking::default(),
+            text_trails: TextTrails::default(),
             ui_scroll_speed: DEFAULT_UI_SCROLL_SPEED,
             terminal_scroll_lines: 3,
             dock_navigation: DockNavigation::default(),
@@ -695,6 +698,63 @@ impl ShufflePool {
             Self::Shaders => crate::i18n::key("Themes with a shader"),
             Self::All => crate::i18n::key("All themes"),
         }
+    }
+}
+
+/// How text that leaves the screen fades (Look → Text trails).
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum TrailStyle {
+    #[default]
+    Off,
+    /// Stays in place.
+    Fade,
+    /// Rises and curls.
+    Smoke,
+    /// Swirls outward and changes color.
+    Trippy,
+    /// Runs down the pane.
+    Drip,
+}
+
+/// Text trails for every pane; never imported from themes, and Calm hides
+/// them.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub(crate) struct TextTrails {
+    pub(crate) style: TrailStyle,
+    /// Fade length in tenths of a second.
+    pub(crate) length: u8,
+    /// Percent.
+    pub(crate) strength: u8,
+}
+
+impl Default for TextTrails {
+    fn default() -> Self {
+        Self {
+            style: TrailStyle::Off,
+            length: 20,
+            strength: 60,
+        }
+    }
+}
+
+impl TextTrails {
+    pub(crate) const LENGTH: std::ops::RangeInclusive<u8> = 2..=100;
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn seconds(&self) -> f32 {
+        f32::from(
+            self.length
+                .clamp(*Self::LENGTH.start(), *Self::LENGTH.end()),
+        ) / 10.0
+    }
+
+    fn normalize(&mut self) {
+        self.length = self
+            .length
+            .clamp(*Self::LENGTH.start(), *Self::LENGTH.end());
+        self.strength = self.strength.min(100);
     }
 }
 
@@ -1172,6 +1232,7 @@ impl Preferences {
             .clamp(1, MAX_TERMINAL_SCROLL_LINES);
         self.shuffle.normalize();
         self.strength_override.normalize();
+        self.text_trails.normalize();
         self.idle_glow.normalize();
         self.shell_integration.notify_seconds = self
             .shell_integration

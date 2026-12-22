@@ -190,6 +190,10 @@ pub struct Texture {
     pub options: Option<epaint::textures::TextureOptions>,
 }
 
+/// ButtonsCLI patch: egui's font atlas, kept up to date in
+/// [`Renderer::callback_resources`]. Glyph coverage is in the alpha channel.
+pub struct FontAtlas(pub wgpu::TextureView);
+
 /// Renderer for a egui based GUI.
 pub struct Renderer {
     pipeline: wgpu::RenderPipeline,
@@ -679,6 +683,11 @@ impl Renderer {
                     view_formats: &[wgpu::TextureFormat::Rgba8UnormSrgb],
                 })
             };
+            // ButtonsCLI patch: callbacks can draw egui's own glyphs.
+            if id == epaint::TextureId::default() {
+                self.callback_resources
+                    .insert(FontAtlas(texture.create_view(&Default::default())));
+            }
             let origin = wgpu::Origin3d::ZERO;
             (texture, origin, None)
         };

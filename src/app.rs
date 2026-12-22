@@ -1331,6 +1331,10 @@ impl ButtonsApp {
                 &cc.egui_ctx,
                 render_state.target_format,
             );
+            crate::plugins::effects::text_trails::register(
+                &cc.egui_ctx,
+                render_state.target_format,
+            );
         }
         #[cfg(not(target_arch = "wasm32"))]
         crate::account::refresh_runtime_config(cc.egui_ctx.clone());
@@ -3689,6 +3693,7 @@ impl ButtonsApp {
         let animation_fps = self.effective_animation_fps();
         let animation_delay = self.animation_delay(ui.input(|input| input.time));
         let glowing_panes = self.idle_glow_ids();
+        let text_trails = self.text_trails_now();
         let mut render_state = PaneRenderState {
             saved_shaders: &self.preferences.saved_shaders,
             strength_override: self.preferences.strength_override.active(),
@@ -3723,6 +3728,7 @@ impl ButtonsApp {
             scroll_lines: self.preferences.terminal_scroll_lines,
             row_brightness,
             text_backing: self.preferences.text_backing.clone(),
+            text_trails,
             animation_fps,
             animation_delay,
             motion: (self.motion_time, self.preferences.motion_speed),
@@ -16350,6 +16356,8 @@ struct TerminalInteraction {
     scroll_lines: u8,
     row_brightness: u8,
     text_backing: crate::settings::TextBacking,
+    /// `None` while trails are off.
+    text_trails: Option<crate::settings::TextTrails>,
     animation_fps: u32,
     animation_delay: std::time::Duration,
     /// The motion clock and the global speed; speed 0 holds every frame.
@@ -16457,7 +16465,25 @@ fn terminal_surface(
     {
         ui.ctx().request_repaint_after(interaction.animation_delay);
     }
+    let trail_ctx = ui.ctx().clone();
+    let tab_id = tab.id;
+    let text_layer = interaction.text_trails.map(|trails| {
+        move |pane, row, glyphs| {
+            let callback = crate::plugins::effects::text_trails::callback(
+                &trail_ctx, pane, glyphs, row, tab_id, time, &trails,
+            );
+            // Redraw only while something is still fading.
+            if callback.is_some() {
+                trail_ctx.request_repaint_after(interaction.animation_delay);
+            }
+            callback
+        }
+    });
+    if text_layer.is_none() {
+        crate::plugins::effects::text_trails::forget(ui.ctx(), tab.id);
+    }
     let terminal = TerminalView::new(ui, &mut tab.backend)
+        .set_text_layer(text_layer)
         .set_focus(interaction.focused)
         .set_interactive(interaction.enabled)
         .set_font(terminal_font)
@@ -16900,6 +16926,7 @@ struct PaneRenderState<'a> {
     scroll_lines: u8,
     row_brightness: u8,
     text_backing: crate::settings::TextBacking,
+    text_trails: Option<crate::settings::TextTrails>,
     animation_fps: u32,
     /// Time until the next animation tick.
     animation_delay: std::time::Duration,
@@ -16968,6 +16995,7 @@ fn render_pane_tree(
                     scroll_lines: state.scroll_lines,
                     row_brightness: state.row_brightness,
                     text_backing: state.text_backing.clone(),
+                    text_trails: state.text_trails.clone(),
                     animation_fps: state.animation_fps,
                     animation_delay: state.animation_delay,
                     motion: state.motion,

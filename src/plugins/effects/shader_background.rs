@@ -307,7 +307,7 @@ fn frame_sampler(device: &wgpu::Device) -> wgpu::Sampler {
     })
 }
 
-fn frame_bindings(
+pub(super) fn frame_bindings(
     device: &wgpu::Device,
     layout: &wgpu::BindGroupLayout,
     uniform: &wgpu::Buffer,
@@ -539,12 +539,20 @@ fn picture_problem_on(
 }
 
 fn feedback_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
+    feedback_layout_for(device, wgpu::ShaderStages::FRAGMENT)
+}
+
+/// Uniforms (for `uniform_stages`), a picture and its sampler.
+pub(super) fn feedback_layout_for(
+    device: &wgpu::Device,
+    uniform_stages: wgpu::ShaderStages,
+) -> wgpu::BindGroupLayout {
     device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("shader feedback uniforms and frame"),
         entries: &[
             wgpu::BindGroupLayoutEntry {
                 binding: 0,
-                visibility: wgpu::ShaderStages::FRAGMENT,
+                visibility: uniform_stages,
                 ty: wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform,
                     has_dynamic_offset: false,
