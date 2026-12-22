@@ -158,6 +158,7 @@ impl HelpTopic for Response {
 
 /// One help text for everything `contents` draws in a vertical layout.
 /// Controls inside with their own text keep it.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) fn region<R>(
     ui: &mut Ui,
     topic: &'static str,

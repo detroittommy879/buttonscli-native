@@ -546,7 +546,7 @@ pub(super) const TOPICS: &[Topic] = &[
         ""),
     settings("set-edit", &["Edit"],
         key("Edit"),
-        key("Change a theme's colors. Your changes are saved as your own theme."),
+        key("Change a theme's colors and see the result right away. Save it to use it in other places too."),
         ""),
     settings("set-generate", &["Generate"],
         key("Generate"),

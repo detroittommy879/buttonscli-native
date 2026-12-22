@@ -331,6 +331,8 @@ impl ButtonsApp {
 
     /// A panel or pane of the main window, if it is on screen.
     fn area_rect(&self, ctx: &egui::Context, id: &str, pointer: Option<Pos2>) -> Option<Rect> {
+        #[cfg(target_arch = "wasm32")]
+        let _ = pointer;
         let panel = |id: &'static str| {
             egui::containers::panel::PanelState::load(ctx, Id::new(id)).map(|state| state.rect)
         };
@@ -578,7 +580,7 @@ impl ButtonsApp {
     }
 
     /// Title, what it is and how to use it, wrapped to the card.
-    fn card_lines(&self, ctx: &egui::Context, topic: &Topic) -> Vec<Arc<egui::Galley>> {
+    fn card_lines(&self, ctx: &egui::Context, topic: &Topic) -> Vec<std::sync::Arc<egui::Galley>> {
         let ink = readable_on(self.colors().panel);
         let family = self
             .font_catalog
