@@ -8430,21 +8430,23 @@ impl ButtonsApp {
                     ui.spinner();
                     ui.spaced_label(crate::i18n::literal(&self.locale, "Working…"));
                 } else if self.quick_secrets_session.is_none() {
-                    ui.add(
+                    let enter = ui.input(|input| input.key_pressed(egui::Key::Enter));
+                    let mut submitted = ui.add(
                         egui::TextEdit::singleline(&mut *self.quick_secrets_passphrase_draft)
                             .password(true)
                             .hint_text(crate::i18n::literal(&self.locale, "Unlock code")),
-                    );
+                    ).lost_focus() && enter;
                     let create = !self.quick_secrets_vault_exists;
                     if create {
-                        ui.add(
+                        // Enter in the first field still leaves the code to confirm.
+                        submitted = ui.add(
                             egui::TextEdit::singleline(&mut *self.quick_secrets_confirm_draft)
                                 .password(true)
                                 .hint_text(crate::i18n::literal(
                                     &self.locale,
                                     "Confirm unlock code",
                                 )),
-                        );
+                        ).lost_focus() && enter;
                     }
                     if ui
                         .add_enabled(
@@ -8455,6 +8457,7 @@ impl ButtonsApp {
                             )),
                         )
                         .clicked()
+                        || submitted
                     {
                         self.begin_quick_secrets_unlock(create, ctx);
                     }
