@@ -4414,7 +4414,7 @@
   },
   {
     "name": "Everyday / Evening Sky",
-    "expression": "let y = p.y + 0.5;\nvar color = mix(c3, c2, smoothstep(0.0, 0.42, y));\ncolor = mix(color, c1, smoothstep(0.3, 0.95, y));\nlet sun = p - vec2<f32>(0.3, -0.52);\ncolor += c4 * 0.30 * exp(-dot(sun * vec2<f32>(0.8, 2.0), sun * vec2<f32>(0.8, 2.0)) * 5.0);\nlet drift = vec2<f32>(t * 0.012, 0.0);\nlet bank = fbm(p * vec2<f32>(1.1, 5.5) + drift);\nlet wisps = smoothstep(0.48, 0.78, bank) * smoothstep(0.95, 0.25, y) * clouds;\nlet lit = smoothstep(0.62, 0.08, y);\ncolor = mix(color, mix(c1 * 1.25, mix(c3, c4, 0.35), lit), wisps * 0.55);\ncolor += c5 * stars(p * 13.0, t * 0.6) * smoothstep(0.55, 1.0, y) * 0.35;\nreturn mix(bg, color, strength);",
+    "expression": "let y = p.y + 0.5;\nvar color = mix(c3, c2, smoothstep(0.0, 0.42, y));\ncolor = mix(color, c1, smoothstep(0.3, 0.95, y));\nlet sun = p - vec2<f32>(0.3, -0.52);\ncolor += c4 * 0.24 * exp(-dot(sun * vec2<f32>(0.8, 2.0), sun * vec2<f32>(0.8, 2.0)) * 5.0);\nlet drift = vec2<f32>(t * 0.012, 0.0);\nlet bank = fbm(p * vec2<f32>(1.1, 5.5) + drift);\nlet wisps = smoothstep(0.48, 0.78, bank) * smoothstep(0.95, 0.25, y) * clouds;\nlet lit = smoothstep(0.62, 0.08, y);\ncolor = mix(color, mix(c1 * 1.25, mix(c3, c4, 0.35), lit), wisps * 0.55);\ncolor += c5 * stars(p * 13.0, t * 0.6) * smoothstep(0.55, 1.0, y) * 0.35;\nreturn mix(bg, color, strength);",
     "y_up": true,
     "variables": [
       {
@@ -4426,9 +4426,9 @@
     ],
     "colors": [
       "#121528",
-      "#2a2442",
-      "#54354a",
-      "#d98a63",
+      "#282240",
+      "#452d42",
+      "#c97f5e",
       "#f4e6d2"
     ]
   },

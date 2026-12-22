@@ -34,7 +34,7 @@ DUSK = """let y = p.y + 0.5;
 var color = mix(c3, c2, smoothstep(0.0, 0.42, y));
 color = mix(color, c1, smoothstep(0.3, 0.95, y));
 let sun = p - vec2<f32>(0.3, -0.52);
-color += c4 * 0.30 * exp(-dot(sun * vec2<f32>(0.8, 2.0), sun * vec2<f32>(0.8, 2.0)) * 5.0);
+color += c4 * 0.24 * exp(-dot(sun * vec2<f32>(0.8, 2.0), sun * vec2<f32>(0.8, 2.0)) * 5.0);
 let drift = vec2<f32>(t * 0.012, 0.0);
 let bank = fbm(p * vec2<f32>(1.1, 5.5) + drift);
 let wisps = smoothstep(0.48, 0.78, bank) * smoothstep(0.95, 0.25, y) * clouds;
@@ -200,7 +200,7 @@ LOOKS = [
     ("evening-sky", "Evening Sky", "The last light after sunset, with the first stars.", False,
      "#171728 #1f1e33 #2c2a45 #3c395b #3d3a5a #ece8f0 #aca6bd #e8b08e", "#181829",
      "#141629 #231f3a #3a2a43 #4a3340",
-     (DUSK, "#121528 #2a2442 #54354a #d98a63 #f4e6d2", 1.0, [knob("clouds", 0.0, 1.5, 0.9)])),
+     (DUSK, "#121528 #282240 #452d42 #c97f5e #f4e6d2", 1.0, [knob("clouds", 0.0, 1.5, 0.9)])),
     ("first-snow", "First Snow", "Large soft flakes over a deep blue evening.", False,
      "#131c2c #1a2538 #26344b #344663 #35465f #e8eef6 #a3b1c6 #9cc3ea", "#142033",
      "#101a2b #182840 #21344f #2a405d",
