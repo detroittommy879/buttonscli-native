@@ -77,7 +77,7 @@ pub struct TerminalGlyph {
 }
 
 /// Gets the pane's rectangle, its row height and every glyph in it; may return something to
-/// paint above the background and below the text and its backing.
+/// paint above the background and text backing, below cells and text.
 type TextLayer<'a> = Box<
     dyn FnOnce(Rect, f32, Vec<TerminalGlyph>) -> Option<egui::PaintCallback>
         + 'a,
@@ -629,13 +629,6 @@ impl<'a> TerminalView<'a> {
         if let Some(callback) = self.background_callback {
             shapes.push(Shape::Callback(callback));
         }
-        // Filled in once every glyph below is known.
-        let text_layer_slot = shapes.len();
-        let mut layer_glyphs =
-            self.text_layer.is_some().then(Vec::<TerminalGlyph>::new);
-        if self.text_layer.is_some() {
-            shapes.push(Shape::Noop);
-        }
         if self.row_brightness > 0 {
             shapes.extend(brightness_banding_shapes(
                 layout.rect,
@@ -769,6 +762,14 @@ impl<'a> TerminalView<'a> {
                     backing,
                 ));
             }
+        }
+
+        // Filled in once every glyph below is known.
+        let text_layer_slot = shapes.len();
+        let mut layer_glyphs =
+            self.text_layer.is_some().then(Vec::<TerminalGlyph>::new);
+        if self.text_layer.is_some() {
+            shapes.push(Shape::Noop);
         }
 
         // TUIs hide the cursor (DECTCEM) while they draw their own.

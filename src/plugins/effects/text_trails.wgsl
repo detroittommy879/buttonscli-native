@@ -64,8 +64,7 @@ fn advance(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
         from_point = at - ((at - middle) * 0.16 + curl * 34.0) * dt;
         spread = 0.35;
     } else if kind > 2.5 { // Drip
-        let column = floor(at.x / 5.0);
-        let pace = hash(vec2<f32>(column, 3.0));
+        let pace = noise(vec2<f32>(at.x / 7.0, 3.0));
         from_point = at - vec2<f32>(0.0, 14.0 + 150.0 * pace * pace) * dt;
     }
     var color = read(from_point);
@@ -78,7 +77,7 @@ fn advance(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
         color = mix(color, around * 0.25, mix_in);
     }
     if kind > 1.5 && kind < 2.5 {
-        color = vec4<f32>(max(turn_hue(color.rgb, dt * 1.7), vec3<f32>(0.0)), color.a);
+        color = vec4<f32>(max(turn_hue(color.rgb, dt * 2.2), vec3<f32>(0.0)), color.a);
         color = vec4<f32>(min(color.rgb, vec3<f32>(color.a)), color.a);
     }
     // 1/20 left after the fade length; the small constant ends the tail.
