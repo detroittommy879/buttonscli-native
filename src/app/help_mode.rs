@@ -246,10 +246,11 @@ impl ButtonsApp {
         if let Some(mark) = opener.or(control) {
             if let Some(topic) = self.topic_of(mark, place) {
                 return Some(Pointed {
-                    own_tooltip: false,
+                    // It shows the command behind the button.
+                    own_tooltip: topic.id == "command-button",
                     topic,
                     rect: mark.rect,
-                    menu: menu_around(ctx, mark),
+                    menu: self.menu_around(ctx, mark),
                 });
             }
         }
@@ -262,7 +263,7 @@ impl ButtonsApp {
                 own_tooltip: control.is_some(),
                 topic: self.topic_of(mark, place)?,
                 rect: mark.rect,
-                menu: menu_around(ctx, mark),
+                menu: self.menu_around(ctx, mark),
             });
         }
         // A control without a text here still has its own tooltip.
@@ -297,6 +298,27 @@ impl ButtonsApp {
             MarkKey::Topic(id) => help_topics::topic(id),
             MarkKey::Label(label) => help_topics::topic_for_label(&self.locale, label, place),
         }
+    }
+
+    /// What the card goes beside instead of over: the open menus with their
+    /// submenus, or the left panel's column of buttons.
+    fn menu_around(&self, ctx: &egui::Context, mark: &Mark) -> Option<Rect> {
+        if mark.layer.order == Order::Background {
+            return mark.menu.or_else(|| {
+                self.area_rect(ctx, "left-panel", None)
+                    .filter(|panel| panel.contains_rect(mark.rect))
+            });
+        }
+        let own = [Id::new("help-banner"), Id::new("help-card")];
+        ctx.memory(|memory| {
+            memory
+                .areas()
+                .visible_layer_ids()
+                .into_iter()
+                .filter(|layer| layer.order == mark.layer.order && !own.contains(&layer.id))
+                .filter_map(|layer| memory.area_rect(layer.id))
+                .reduce(Rect::union)
+        })
     }
 
     /// A panel or pane of the main window, if it is on screen.
@@ -347,6 +369,11 @@ impl ButtonsApp {
             .show(ctx, |ui| {
                 self.card_frame().inner_margin(8.0).show(ui, |ui| {
                     ui.horizontal(|ui| {
+                        // As tall as the buttons, so the text lines up.
+                        ui.set_height(
+                            ui.text_style_height(&TextStyle::Button)
+                                + 2.0 * ui.spacing().button_padding.y,
+                        );
                         ui.spaced_label(crate::i18n::literal(
                             &self.locale,
                             "Point at anything to see what it does. Clicks are off.",
@@ -620,15 +647,9 @@ fn set_tooltip_delay(ctx: &egui::Context, delay: TooltipDelay) {
             style.interaction.tooltip_delay = delay;
             style.interaction.tooltip_grace_time = grace;
         });
+        // A resting pointer draws nothing more by itself.
+        ctx.request_repaint();
     }
-}
-
-/// The menu a control sits in, else the one it opened.
-fn menu_around(ctx: &egui::Context, mark: &Mark) -> Option<Rect> {
-    (mark.layer.order != Order::Background)
-        .then(|| ctx.memory(|memory| memory.area_rect(mark.layer.id)))
-        .flatten()
-        .or(mark.menu)
 }
 
 /// The window without `hole`, as four rectangles.
@@ -697,11 +718,10 @@ fn place_card(
         clamp(egui::pos2(left, avoid.top()))
     } else {
         let inside = avoid.intersect(bounds);
-        let low = pointer.is_none_or(|pointer| pointer.y < inside.center().y);
-        let y = if low {
-            inside.bottom() - size.y - CARD_GAP
-        } else {
-            inside.top() + CARD_GAP
+        let y = match pointer {
+            None => inside.center().y - size.y * 0.5,
+            Some(pointer) if pointer.y < inside.center().y => inside.bottom() - size.y - CARD_GAP,
+            Some(_) => inside.top() + CARD_GAP,
         };
         clamp(egui::pos2(inside.center().x - size.x * 0.5, y))
     }
