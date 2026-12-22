@@ -2140,8 +2140,15 @@ impl ButtonsApp {
         self.preferences = preferences;
         self.announcements = Default::default();
         self.refresh_locale();
+        // The look of each pane belongs to the profile too: the old one's
+        // pane fonts and undo history must not be saved into this one.
         self.theme_overrides.clear();
+        self.pane_fonts.clear();
         self.pending_pane_looks = None;
+        self.look_history = Default::default();
+        self.theme_shelf = Default::default();
+        self.new_theme_name = None;
+        self.restore_pane_looks();
         self.history_writer.take();
         self.history_last_tick = None;
         self.native_store = Some(store);

@@ -916,4 +916,32 @@ mod tests {
         assert_eq!(listed(&app), ["Neon Rain", "Snow"]);
         let _ = std::fs::remove_dir_all(base);
     }
+
+    #[test]
+    fn switching_profiles_shows_and_keeps_the_new_profiles_pane_looks() {
+        let (ctx, mut app, base) = test_app(2, "profile-looks");
+        let store = app.native_store.clone().unwrap();
+        std::fs::create_dir_all(base.join("native/profiles/other")).unwrap();
+        let other = store.switch_profile("other").unwrap();
+        let font = fonts::PaneFont::from(&app.preferences.typography);
+        app.pane_fonts.insert(app.tabs[0].id, font);
+        app.set_theme_for_tab(1, "aurora");
+        let look = crate::settings::PaneLook {
+            theme_id: Some("aurora".into()),
+            font: None,
+        };
+        let preferences = Preferences {
+            pane_looks: vec![look.clone()],
+            ..Default::default()
+        };
+        app.adopt_native_profile(other, preferences, None, &ctx);
+        assert!(
+            app.pane_fonts.is_empty(),
+            "the old profile's fonts are gone"
+        );
+        assert_eq!(app.theme_overrides.len(), 1);
+        assert_eq!(app.preferences_to_save().pane_looks, [look]);
+        assert!(app.undo_look_change().is_none(), "nothing to undo here yet");
+        let _ = std::fs::remove_dir_all(base);
+    }
 }
