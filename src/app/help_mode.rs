@@ -27,7 +27,7 @@ pub(super) struct HelpMode {
     tour: Option<&'static str>,
     /// The stops that were on screen in the last frame.
     tour_shown: Vec<&'static str>,
-    /// Where clicks still work in help mode: its own buttons.
+    /// Where clicks still work in help mode: `CLICKABLE` and its banner.
     clickable: Vec<Rect>,
     /// Dropped a press, so its release goes too.
     dropped_press: bool,
@@ -81,8 +81,8 @@ impl ButtonsApp {
         }
     }
 
-    /// Drops clicks in the main window while help mode is on, except on its
-    /// own buttons. Right-clicks stay: they open menus worth reading.
+    /// Drops clicks in the main window while help mode is on, except where
+    /// `clickable` says. Right-clicks stay: they open menus worth reading.
     pub(super) fn filter_help_input(&mut self, input: &mut egui::RawInput) {
         if input.viewport_id != egui::ViewportId::ROOT {
             return;
@@ -139,9 +139,6 @@ impl ButtonsApp {
             self.help.on,
             crate::i18n::literal(&self.locale, "? Help mode"),
         );
-        if self.help.on {
-            self.help.clickable.push(response.rect);
-        }
         if response
             .on_hover_text(crate::i18n::literal(
                 &self.locale,
@@ -170,6 +167,14 @@ impl ButtonsApp {
             return;
         }
         if self.help.on {
+            self.help.clickable = ui_help::marks(ctx)
+                .iter()
+                .filter(|mark| {
+                    self.topic_of(mark, Place::Main)
+                        .is_some_and(|topic| CLICKABLE.contains(&topic.id))
+                })
+                .map(|mark| mark.rect)
+                .collect();
             self.hover_card(ctx, Place::Main);
             self.help_banner(ctx, workspace.unwrap_or_else(|| ctx.screen_rect()));
         } else if self.help.touring() {
@@ -182,10 +187,13 @@ impl ButtonsApp {
         if !self.help.on {
             return;
         }
+        // The windows share one tooltip setting: only the one with the
+        // pointer sets it, or they would undo each other every frame.
+        let Some(pointer) = ctx.input(|input| input.pointer.hover_pos()) else {
+            return;
+        };
         let marks = ui_help::marks(ctx);
-        let pointed = ctx
-            .input(|input| input.pointer.hover_pos())
-            .and_then(|pointer| self.pointed_at(ctx, place, &marks, pointer));
+        let pointed = self.pointed_at(ctx, place, &marks, pointer);
         // A control's own tooltip would repeat the card. Without a card it is
         // (part of) the help, so show it right away.
         set_tooltip_delay(
@@ -213,7 +221,7 @@ impl ButtonsApp {
             pointed.rect,
             pointed.menu,
             size,
-            ctx.input(|input| input.pointer.hover_pos()),
+            Some(pointer),
         );
         egui::Area::new(Id::new("help-card"))
             .order(Order::Tooltip)
@@ -376,7 +384,7 @@ impl ButtonsApp {
                         );
                         ui.spaced_label(crate::i18n::literal(
                             &self.locale,
-                            "Point at anything to see what it does. Clicks are off.",
+                            "Point at anything to see what it does. Clicks are off, except Settings.",
                         ));
                         leave = ui
                             .button(crate::i18n::literal(&self.locale, "Leave (Esc)"))
@@ -387,10 +395,7 @@ impl ButtonsApp {
                     });
                 });
             });
-        // The menu bar added its switch earlier in this frame.
         self.help.clickable.push(banner.response.rect);
-        let extra = self.help.clickable.len().saturating_sub(2);
-        self.help.clickable.drain(..extra);
         if tour {
             self.start_tour(ctx);
         } else if leave {
@@ -619,6 +624,10 @@ impl ButtonsApp {
     }
 }
 
+/// Controls that work in help mode: the way out, and Settings, which opens in
+/// its own window to look around in.
+const CLICKABLE: [&str; 2] = ["help-mode", "settings"];
+
 /// Panels help mode explains when the pointer is on no control.
 const AREAS: [&str; 5] = [
     "menu-bar",
@@ -638,7 +647,9 @@ fn set_tooltip_delay(ctx: &egui::Context, delay: TooltipDelay) {
     let normal = egui::style::Interaction::default();
     let (delay, grace) = match delay {
         TooltipDelay::Normal => (normal.tooltip_delay, normal.tooltip_grace_time),
-        TooltipDelay::AtOnce => (0.0, normal.tooltip_grace_time),
+        // Long enough for a card to turn the tooltip off first: once open,
+        // egui keeps a tooltip open.
+        TooltipDelay::AtOnce => (0.15, 0.0),
         // A day: egui turns this into a timer, which infinity would break.
         TooltipDelay::Never => (86_400.0, 0.0),
     };

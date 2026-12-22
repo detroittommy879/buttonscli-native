@@ -310,7 +310,7 @@ fn pointing_explains_opens_menus_and_never_clicks() {
 }
 
 #[test]
-fn the_help_switch_and_banner_stay_clickable() {
+fn the_help_switch_and_settings_stay_clickable() {
     let mut window = Window::new("switch");
     let ctx = window.ctx.clone();
     window.app.set_help_mode(&ctx, true);
@@ -320,6 +320,9 @@ fn the_help_switch_and_banner_stay_clickable() {
     assert!(!window.app.help.on, "the switch turns help mode off");
     window.click(switch.center());
     assert!(window.app.help.on, "and on");
+    let settings = window.control("settings");
+    window.click(settings.center());
+    assert!(window.app.show_settings, "Settings opens to look around in");
 }
 
 #[test]
@@ -403,4 +406,29 @@ fn cards_stay_on_screen_and_off_what_they_explain() {
     let pointer = egui::pos2(600.0, 650.0);
     let card = Rect::from_min_size(place_card(screen, pane, None, size, Some(pointer)), size);
     assert!(pane.contains_rect(card) && !card.contains(pointer));
+}
+
+/// Help mode left on must cost nothing while the pointer rests.
+#[test]
+fn a_resting_pointer_draws_no_frames() {
+    let mut window = Window::new("idle");
+    let ctx = window.ctx.clone();
+    for pos in [
+        egui::pos2(700.0, 885.0),
+        egui::pos2(700.0, 400.0),
+        egui::pos2(60.0, 200.0),
+    ] {
+        window.app.set_help_mode(&ctx, false);
+        window.point(pos);
+        for _ in 0..60 {
+            window.frame(Vec::new());
+        }
+        let plain = ctx.repaint_causes();
+        window.app.set_help_mode(&ctx, true);
+        for _ in 0..60 {
+            window.frame(Vec::new());
+        }
+        let help = ctx.repaint_causes();
+        assert_eq!(format!("{plain:?}"), format!("{help:?}"), "at {pos:?}");
+    }
 }
