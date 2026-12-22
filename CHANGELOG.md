@@ -11,7 +11,7 @@
   it: **Key Ripples**, **Pointer Lantern** and **Output Embers**.
 - Shaders look smoother: slow dark gradients no longer show bands.
 - **Settings → Workspace → Shader detail** draws shaders at half resolution
-  for about a quarter of the graphics work. Auto does that by itself on
+  for about a quarter of the shader work. Auto does that by itself on
   computers without a graphics chip.
 - Shaders that use the previous frame (`prev()`) take at most 33 MB per pane
   (it was 133 MB on a 4K screen), and give it back when they are not shown.

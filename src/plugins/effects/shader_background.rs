@@ -28,6 +28,7 @@ const MAX_FEEDBACK_PANES: usize = 24;
 /// frames of 16-bit colors are 33 MB, where 4K would take 133 MB.
 const MAX_FRAME_PIXELS: f32 = 1920.0 * 1080.0;
 /// Frames no pane has drawn for this long are freed.
+#[cfg(not(target_arch = "wasm32"))]
 const FRAME_IDLE: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// The frames shaders draw into before they reach the screen, by pane.
@@ -43,6 +44,7 @@ fn frames(ctx: &Context) -> Frames {
 
 /// Frees the frames of panes that stopped using them (another shader, a
 /// closed pane, shaders switched off). Called once per UI frame.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn release_unused_frames(ctx: &Context) {
     if let Ok(mut frames) = frames(ctx).lock() {
         frames.retain(|_, pane| pane.shown.elapsed() < FRAME_IDLE);
@@ -53,6 +55,7 @@ const DETAIL_ID: &str = "buttonscli-shader-detail";
 
 /// Resolution of every shader background from now on: 1 is one shader pixel
 /// per screen pixel, 0.5 a quarter of the work, stretched smoothly.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn set_detail(ctx: &Context, detail: f32) {
     ctx.data_mut(|data| data.insert_temp(Id::new(DETAIL_ID), detail.clamp(0.25, 1.0)));
 }
@@ -337,6 +340,8 @@ struct FeedbackPane {
     /// only when this changes.
     drawn: Option<u64>,
     last_used: u64,
+    /// Browsers have no `Instant`.
+    #[cfg(not(target_arch = "wasm32"))]
     shown: std::time::Instant,
 }
 
@@ -413,6 +418,7 @@ impl FeedbackPane {
             drawn_at: None,
             drawn: None,
             last_used: 0,
+            #[cfg(not(target_arch = "wasm32"))]
             shown: std::time::Instant::now(),
         }
     }
@@ -1116,7 +1122,10 @@ impl egui_wgpu::CallbackTrait for Background {
             }
             let pane = feedback.get_mut(&self.terminal).expect("feedback frames");
             pane.last_used = now;
-            pane.shown = std::time::Instant::now();
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                pane.shown = std::time::Instant::now();
+            }
             queue.write_buffer(&pane.screen, 0, &bytes);
             // The frame has its own geometry: it starts at 0, 0 and is `size`.
             let mut offscreen = bytes.clone();

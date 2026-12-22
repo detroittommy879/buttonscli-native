@@ -179,8 +179,8 @@ your shader list or a [theme bundle](theme-bundles.md).
 ## Performance
 
 **Settings → Workspace → Shader detail** sets how finely shaders are drawn.
-**Half** is about a quarter of the graphics work and a little softer; text
-stays sharp. **Auto** uses half only on computers without a graphics chip.
+**Half** does about a quarter of the shader work and is a little softer; text
+stays sharp. It helps most with heavy shaders. **Auto** uses half only on computers without a graphics chip.
 
 A plain shader needs almost no memory of its own. Integrated graphics (Intel,
 and most AMD laptops) have no memory of their own and borrow from normal RAM,

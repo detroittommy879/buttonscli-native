@@ -132,7 +132,7 @@ impl ButtonsApp {
         let before = self.preferences.shader_detail;
         wrapping_row(ui, |ui| {
             ui.spaced_label(crate::i18n::literal(&self.locale, "Shader detail"))
-                .on_hover_text(crate::i18n::literal(&self.locale, "How finely shader backgrounds are drawn, in every pane. Half is about a quarter of the graphics work and a little softer; text stays sharp. Auto uses half only on computers without a graphics chip."));
+                .on_hover_text(crate::i18n::literal(&self.locale, "How finely shader backgrounds are drawn, in every pane. Half does about a quarter of the shader work and is a little softer; text stays sharp. Auto uses half only on computers without a graphics chip."));
             for (detail, label) in [
                 (ShaderDetail::Auto, crate::i18n::key("Auto")),
                 (ShaderDetail::Full, crate::i18n::key("Full")),
