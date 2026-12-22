@@ -1940,5 +1940,65 @@
     "layout": "grid",
     "visible_panes": 4,
     "row_banding_brightness": 0
+  },
+  {
+    "name": "Everyday / Calm",
+    "theme_id": "everyday-first-snow",
+    "app_theme_id": "everyday-first-snow",
+    "terminal_theme_id": "everyday-first-snow",
+    "gradient_theme_id": "everyday-first-snow",
+    "effects_theme_id": "everyday-first-snow",
+    "panes": [
+      {
+        "theme_id": "everyday-first-snow",
+        "font": null
+      },
+      {
+        "theme_id": "everyday-morning-mist",
+        "font": null
+      },
+      {
+        "theme_id": "everyday-evening-sky",
+        "font": null
+      },
+      {
+        "theme_id": "everyday-spring-rain",
+        "font": null
+      }
+    ],
+    "layout": "",
+    "visible_panes": 0
+  },
+  {
+    "name": "Everyday / Four Seasons",
+    "theme_id": "everyday-winter-village",
+    "app_theme_id": "everyday-winter-village",
+    "terminal_theme_id": "everyday-winter-village",
+    "gradient_theme_id": "everyday-winter-village",
+    "effects_theme_id": "everyday-winter-village",
+    "panes": [
+      {
+        "theme_id": "everyday-winter-village",
+        "font": null
+      },
+      {
+        "theme_id": "everyday-spring-rain",
+        "font": null
+      },
+      {
+        "theme_id": "everyday-distant-storm",
+        "font": null
+      },
+      {
+        "theme_id": "everyday-autumn-leaves",
+        "font": null
+      },
+      {
+        "theme_id": "everyday-northern-lights",
+        "font": null
+      }
+    ],
+    "layout": "",
+    "visible_panes": 0
   }
 ]

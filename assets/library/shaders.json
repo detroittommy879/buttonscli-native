@@ -4391,5 +4391,171 @@
       "#1d0b24",
       "#422044"
     ]
+  },
+  {
+    "name": "Everyday / Morning Mist",
+    "expression": "let sky = mix(c2, c1, smoothstep(-0.35, 0.55, p.y));\nvar color = sky + c4 * 0.10 * exp(-dot(p - vec2<f32>(0.35, 0.28), p - vec2<f32>(0.35, 0.28)) * 7.0);\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    let x = p.x * (0.9 + k * 0.35) + k * 7.3 + t * (0.012 + k * 0.008);\n    let ridge = 0.12 - k * 0.15 + (noise(vec2<f32>(x * 1.6, k)) - 0.5) * 0.26 + (noise(vec2<f32>(x * 5.0, k + 9.0)) - 0.5) * 0.05;\n    let land = smoothstep(ridge + 0.006, ridge - 0.006, p.y);\n    let body = mix(c2, c3, (k + 1.0) * 0.25);\n    let fog = smoothstep(0.0, 0.24, ridge - p.y) * mist;\n    let drift = 0.7 + 0.3 * noise(vec2<f32>(x * 2.0 - t * 0.05, p.y * 5.0 + k));\n    color = mix(color, mix(body, c4 * 0.55, fog * drift * 0.45), land);\n}\nreturn mix(bg, color, strength);",
+    "y_up": true,
+    "variables": [
+      {
+        "name": "mist",
+        "min": 0.0,
+        "max": 1.5,
+        "value": 1.0
+      }
+    ],
+    "colors": [
+      "#17252c",
+      "#22363c",
+      "#13201f",
+      "#8fb0ae",
+      "#dfeae6"
+    ]
+  },
+  {
+    "name": "Everyday / Evening Sky",
+    "expression": "let y = p.y + 0.5;\nvar color = mix(c3, c2, smoothstep(0.0, 0.42, y));\ncolor = mix(color, c1, smoothstep(0.3, 0.95, y));\nlet sun = p - vec2<f32>(0.3, -0.52);\ncolor += c4 * 0.30 * exp(-dot(sun * vec2<f32>(0.8, 2.0), sun * vec2<f32>(0.8, 2.0)) * 5.0);\nlet drift = vec2<f32>(t * 0.012, 0.0);\nlet bank = fbm(p * vec2<f32>(1.1, 5.5) + drift);\nlet wisps = smoothstep(0.48, 0.78, bank) * smoothstep(0.95, 0.25, y) * clouds;\nlet lit = smoothstep(0.62, 0.08, y);\ncolor = mix(color, mix(c1 * 1.25, mix(c3, c4, 0.35), lit), wisps * 0.55);\ncolor += c5 * stars(p * 13.0, t * 0.6) * smoothstep(0.55, 1.0, y) * 0.35;\nreturn mix(bg, color, strength);",
+    "y_up": true,
+    "variables": [
+      {
+        "name": "clouds",
+        "min": 0.0,
+        "max": 1.5,
+        "value": 0.9
+      }
+    ],
+    "colors": [
+      "#121528",
+      "#2a2442",
+      "#54354a",
+      "#d98a63",
+      "#f4e6d2"
+    ]
+  },
+  {
+    "name": "Everyday / First Snow",
+    "expression": "var color = mix(c2, c1, smoothstep(-0.55, 0.45, p.y));\ncolor += c3 * 0.10 * cloud(p * vec2<f32>(1.2, 2.4) + vec2<f32>(t * 0.02, 0.0));\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i);\n    let size = 16.0 - k * 2.7;\n    let wind = 0.05 * sin(t * 0.25 + k * 1.7 + p.y * 2.0) + t * 0.008 * k;\n    let q = vec2<f32>(p.x + wind + k * 3.1, p.y + t * (0.022 + 0.011 * k) * fall) * size;\n    let cell = floor(q);\n    let seed = hash(cell + k * 17.0);\n    let spot = 0.28 + 0.44 * hash2(cell + k * 31.0);\n    let r = (0.035 + 0.05 * seed) * (1.0 + k * 0.12);\n    let d = length(fract(q) - spot);\n    let soft = 1.0 - smoothstep(r * (0.75 - k * 0.12), r * 1.5, d);\n    color = mix(color, c5, soft * step(1.0 - amount, seed) * (0.26 + 0.05 * k));\n}\nreturn mix(bg, color, strength);",
+    "y_up": true,
+    "variables": [
+      {
+        "name": "amount",
+        "min": 0.1,
+        "max": 1.0,
+        "value": 0.5
+      },
+      {
+        "name": "fall",
+        "min": 0.2,
+        "max": 2.5,
+        "value": 1.0
+      }
+    ],
+    "colors": [
+      "#111b2d",
+      "#263b58",
+      "#5d7da3",
+      "#9cc3ea",
+      "#eaf2fa"
+    ]
+  },
+  {
+    "name": "Everyday / Spring Rain",
+    "expression": "var color = mix(c2, c1, smoothstep(-0.5, 0.4, p.y));\ncolor = mix(color, c3, 0.38 * cloud(p * vec2<f32>(1.0, 2.2) + vec2<f32>(t * 0.025, t * 0.01)));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let wide = 64.0 - k * 17.0;\n    let x = (p.x + p.y * 0.10) * wide + k * 13.0;\n    let column = floor(x);\n    let seed = hash(vec2<f32>(column, k + 3.0));\n    let y = p.y * (1.5 - k * 0.25) + t * (0.55 + 0.25 * k + seed * 0.2) + seed * 9.0;\n    let on = step(1.0 - amount, hash(vec2<f32>(column, floor(y) + k * 7.0)));\n    let head = fract(y);\n    let streak = smoothstep(0.0, 0.03, head) * smoothstep(0.30, 0.03, head);\n    let line = 1.0 - smoothstep(0.03, 0.16, abs(fract(x) - 0.5));\n    color = mix(color, c5, line * streak * on * (0.16 + 0.08 * k));\n}\nlet pool = smoothstep(-0.24, -0.5, p.y);\nlet g = vec2<f32>(p.x * 5.0, p.y * 14.0);\nlet cell = floor(g);\nlet age = fract(t * 0.32 + hash(cell) * 5.0);\nlet ring = abs(length((fract(g) - 0.5) * vec2<f32>(1.0, 0.95)) - age * 0.42);\ncolor += c4 * (1.0 - smoothstep(0.01, 0.05, ring)) * (1.0 - age) * pool * 0.30;\nreturn mix(bg, color, strength);",
+    "y_up": true,
+    "variables": [
+      {
+        "name": "amount",
+        "min": 0.1,
+        "max": 1.0,
+        "value": 0.55
+      }
+    ],
+    "colors": [
+      "#162023",
+      "#2a3c3e",
+      "#435a59",
+      "#9dbfb4",
+      "#dbe8e4"
+    ]
+  },
+  {
+    "name": "Everyday / Distant Storm",
+    "expression": "let y = p.y + 0.5;\nlet far = fbm(p * vec2<f32>(1.3, 2.4) + vec2<f32>(t * 0.018, 3.0));\nlet near = fbm(p * vec2<f32>(2.1, 3.6) + vec2<f32>(t * 0.04, 8.0) + far);\nvar color = mix(c3, c1, smoothstep(0.05, 0.75, y));\ncolor = mix(color, c2, smoothstep(0.35, 0.8, far) * 0.75);\ncolor = mix(color, c1 * 0.55, smoothstep(0.4, 0.8, near) * 0.7 * smoothstep(0.1, 0.55, y));\nlet beat = t * 0.09;\nlet ph = fract(beat);\nlet glow = smoothstep(0.0, 0.10, ph) * smoothstep(0.34, 0.10, ph) * lightning;\nlet spot = vec2<f32>((hash(vec2<f32>(floor(beat), 2.0)) - 0.5) * 1.3, 0.16);\nlet away = (p - spot) * vec2<f32>(1.0, 1.7);\ncolor += c4 * glow * exp(-dot(away, away) * 7.0) * smoothstep(0.25, 0.75, far) * 0.55;\nlet x = (p.x + p.y * 0.16) * 70.0;\nlet seed = hash(vec2<f32>(floor(x), 4.0));\nlet fall = fract(p.y * 1.6 + t * (0.7 + seed * 0.3) + seed * 8.0);\nlet line = 1.0 - smoothstep(0.05, 0.2, abs(fract(x) - 0.5));\ncolor = mix(color, c5, line * smoothstep(0.35, 0.04, fall) * step(0.6, seed) * 0.13);\nreturn mix(bg, color, strength);",
+    "y_up": true,
+    "variables": [
+      {
+        "name": "lightning",
+        "min": 0.0,
+        "max": 1.5,
+        "value": 0.8
+      }
+    ],
+    "colors": [
+      "#171c27",
+      "#39445a",
+      "#3f4a58",
+      "#c9b48f",
+      "#cfdbe8"
+    ]
+  },
+  {
+    "name": "Everyday / Autumn Leaves",
+    "expression": "var color = mix(c2, c1, smoothstep(-0.5, 0.5, p.y));\nlet sun = p - vec2<f32>(0.55, 0.5);\ncolor += c3 * 0.26 * exp(-dot(sun, sun) * 2.6);\ncolor += c3 * 0.05 * cloud(p * 2.0 + vec2<f32>(t * 0.02, 0.0));\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    let size = 7.0 - k * 1.3;\n    let q = vec2<f32>(p.x + 0.06 * sin(t * 0.35 + k * 2.0 + p.y * 3.0) - t * 0.012 * (k + 1.0) + k * 2.7, p.y + t * (0.02 + 0.010 * k)) * size;\n    let cell = floor(q);\n    let seed = hash(cell + k * 23.0);\n    let spot = 0.32 + 0.36 * hash2(cell + k * 41.0);\n    let turn = rotate(fract(q) - spot, seed * 6.28 + sin(t * (0.3 + seed * 0.3) + seed * 20.0) * 0.9);\n    let flip = 0.55 + 0.45 * abs(cos(t * 0.35 + seed * 15.0));\n    let leaf = vec2<f32>(abs(turn.x) / flip, turn.y);\n    let half_width = 0.075 * (1.0 - smoothstep(-0.02, 0.17, abs(leaf.y))) * (1.0 + 0.45 * leaf.y / 0.17);\n    let edge = 0.008 + 0.006 * k;\n    let shape = smoothstep(edge, -edge, leaf.x - half_width) * smoothstep(0.17, 0.14, abs(leaf.y));\n    let vein = 1.0 - 0.3 * smoothstep(0.012, 0.0, leaf.x);\n    let tone = mix(c4, c5, hash(cell + 5.0)) * vein;\n    color = mix(color, tone, shape * step(1.0 - amount, seed) * (0.36 + 0.07 * k));\n}\nreturn mix(bg, color, strength);",
+    "y_up": true,
+    "variables": [
+      {
+        "name": "amount",
+        "min": 0.1,
+        "max": 1.0,
+        "value": 0.42
+      }
+    ],
+    "colors": [
+      "#1e150f",
+      "#3a2617",
+      "#b87333",
+      "#c2592b",
+      "#d99a3c"
+    ]
+  },
+  {
+    "name": "Everyday / Winter Village",
+    "expression": "var color = mix(c2, c1, smoothstep(-0.35, 0.45, p.y));\ncolor += c5 * stars(p * 15.0, t * 0.5) * smoothstep(0.0, 0.4, p.y) * 0.4;\nlet far = -0.20 + 0.06 * sin(p.x * 2.3 + 1.0) + 0.02 * sin(p.x * 6.1);\ncolor = mix(color, mix(c1, c3, 0.30), smoothstep(far + 0.004, far - 0.004, p.y));\nlet hill = -0.31 + 0.035 * sin(p.x * 3.1 + 4.0);\nlet tx = p.x * 15.0;\nlet tree = hash(vec2<f32>(floor(tx), 6.0));\nlet up = (p.y - hill) / (0.06 + 0.075 * tree);\nlet tier = 0.44 * (1.0 - up) * (0.72 + 0.28 * (1.0 - fract(up * 3.0)));\nlet pine = step(0.35, tree) * step(up, 1.0) * smoothstep(0.03, -0.03, abs(fract(tx) - 0.5) - tier);\ncolor = mix(color, c1 * 0.55, pine);\nlet snowfield = mix(c3, c2, smoothstep(-0.30, -0.52, p.y));\ncolor = mix(color, snowfield * 0.62, smoothstep(hill + 0.004, hill - 0.004, p.y));\nlet hx = p.x * 1.9 + 0.35;\nlet id = floor(hx);\nlet house = vec2<f32>((fract(hx) - 0.35 - 0.3 * hash(vec2<f32>(id, 1.0))) / 1.9, p.y + 0.355);\nlet wall = fill(sd_box(house, vec2<f32>(0.050, 0.030)));\nlet roof = fill(max(abs(house.x) * 0.62 + (house.y - 0.074), 0.026 - house.y));\nlet pane = fill(sd_box(vec2<f32>(abs(house.x) - 0.022, house.y), vec2<f32>(0.0095, 0.0115)));\ncolor += c4 * 0.20 * lights * exp(-dot(house, house) * 90.0);\ncolor = mix(color, c1 * 0.7, wall);\ncolor = mix(color, c5 * 0.62, roof);\ncolor = mix(color, c4, pane * lights * (0.88 + 0.12 * sin(t * 0.5 + id * 3.0)));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let q = vec2<f32>(p.x + 0.04 * sin(t * 0.3 + k * 2.0 + p.y * 2.0) + k, p.y + t * (0.022 + 0.012 * k)) * (17.0 - k * 4.0);\n    let cell = floor(q);\n    let seed = hash(cell + k * 19.0);\n    let d = length(fract(q) - 0.3 - 0.4 * hash2(cell));\n    color = mix(color, c5, (1.0 - smoothstep(0.03, 0.09, d)) * step(0.55, seed) * 0.36);\n}\nreturn mix(bg, color, strength);",
+    "y_up": true,
+    "variables": [
+      {
+        "name": "lights",
+        "min": 0.0,
+        "max": 1.0,
+        "value": 0.9
+      }
+    ],
+    "colors": [
+      "#101930",
+      "#26395c",
+      "#7f9bc0",
+      "#f7c46c",
+      "#eef4fb"
+    ]
+  },
+  {
+    "name": "Everyday / Northern Lights",
+    "expression": "let y = p.y + 0.5;\nvar color = mix(c2, c1, smoothstep(0.0, 0.7, y));\ncolor += c5 * stars(p * 14.0, t * 0.6) * smoothstep(0.25, 0.8, y) * 0.5;\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let sway = noise(vec2<f32>(p.x * 1.5 + t * 0.05 + k * 5.0, t * 0.03 + k)) - 0.5;\n    let base = 0.40 + k * 0.13 + sway * 0.42;\n    let above = y - base;\n    let rays = 0.55 + 0.45 * noise(vec2<f32>(p.x * 13.0 + sway * 9.0 + k * 11.0, t * 0.16));\n    let curtain = smoothstep(-0.035, 0.03, above) * exp(-max(above, 0.0) * (4.6 - k)) * rays;\n    color += mix(c3, c4, clamp(above * 2.6 + k * 0.18, 0.0, 1.0)) * curtain * glow * (0.52 - k * 0.10);\n}\nlet ground = 0.055 + 0.025 * sin(p.x * 2.7 + 1.0);\nlet tx = p.x * 19.0;\nlet tree = hash(vec2<f32>(floor(tx), 3.0));\nlet up = (y - ground) / (0.045 + 0.10 * tree);\nlet tier = 0.46 * (1.0 - up) * (0.72 + 0.28 * (1.0 - fract(up * 3.0)));\nlet pine = step(up, 1.0) * smoothstep(0.04, -0.04, abs(fract(tx) - 0.5) - tier);\ncolor = mix(color, c1 * 0.35, max(pine, smoothstep(ground + 0.004, ground - 0.004, y)));\nreturn mix(bg, color, strength);",
+    "y_up": true,
+    "variables": [
+      {
+        "name": "glow",
+        "min": 0.0,
+        "max": 1.5,
+        "value": 0.85
+      }
+    ],
+    "colors": [
+      "#0b1420",
+      "#142a36",
+      "#2f9f78",
+      "#7a5fae",
+      "#e6f2f0"
+    ]
   }
 ]
