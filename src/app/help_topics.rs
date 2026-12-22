@@ -560,12 +560,5 @@ pub(super) const TOPICS: &[Topic] = &[
         key("Apply to shared"),
         key("Which parts of a theme are used when you apply it. Unticked parts stay as they are."),
         ""),
-    settings("set-keep", &["Keep changes and close"],
-        key("Keep changes and close"),
-        key("Closes Settings. Your changes are already saved."),
-        ""),
-    settings("set-revert", &["Revert and close"],
-        key("Revert and close"),
-        key("Undoes everything changed since Settings was opened."),
-        ""),
+    // The buttons at the bottom have tooltips that say it all.
 ];
