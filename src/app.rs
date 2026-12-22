@@ -8837,10 +8837,6 @@ impl ButtonsApp {
     fn theme_library_settings(&mut self, ui: &mut egui::Ui) {
         let colors = self.colors();
         ui.spaced_heading(crate::i18n::literal(&self.locale, "Theme Library"));
-        ui.spaced_label(
-            RichText::new(crate::i18n::formatted_literal(&self.locale, "{all} themes available · {legacy_count} legacy selections · {bundle_count} original theme files loaded", &[("all", &(self.themes.all().len()).to_string()), ("legacy_count", &(self.themes.legacy_count()).to_string()), ("bundle_count", &(self.themes.bundle_count()).to_string())]))
-            .color(colors.muted),
-        );
         self.theme_apply_controls(ui);
         #[cfg(not(target_arch = "wasm32"))]
         ui.solo_menu_button(
@@ -8848,8 +8844,6 @@ impl ButtonsApp {
             crate::i18n::literal(&self.locale, "Save current look as a theme"),
             |ui| self.save_theme_menu(ui),
         );
-        #[cfg(not(target_arch = "wasm32"))]
-        self.theme_bundle_settings(ui);
         #[cfg(not(target_arch = "wasm32"))]
         {
             use crate::i18n::{text, MessageKey};
@@ -8906,8 +8900,6 @@ impl ButtonsApp {
                 }
             }
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        self.divider_settings(ui);
         ui.separator();
         ui.spaced_heading(crate::i18n::literal(&self.locale, "Favorite themes"));
         let favorites: Vec<_> = self
@@ -8990,17 +8982,46 @@ impl ButtonsApp {
             self.set_theme_for_tab(self.focused, &id);
         }
         ui.separator();
-        ui.spaced_label(crate::i18n::text(
-            &self.locale,
-            crate::i18n::MessageKey::ChromeCornerRadius,
-            &[],
-        ));
-        ui.add(egui::Slider::new(&mut self.preferences.chrome_corner_radius, 0..=16).text("pt"))
+        // Side topics stay folded so the themes are close to the top.
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let count = self.preferences.theme_bundles.len();
+            let problems = !self.held_bundles().is_empty();
+            egui::CollapsingHeader::new(crate::ui_text::spaced_text(
+                ui,
+                crate::i18n::formatted_literal(
+                    &self.locale,
+                    "Theme bundles: every pane's look together ({count})",
+                    &[("count", &count.to_string())],
+                ),
+            ))
+            .id_salt("library-bundles")
+            .default_open(problems)
+            .show(ui, |ui| self.theme_bundle_settings(ui));
+        }
+        egui::CollapsingHeader::new(crate::ui_text::spaced_text(
+            ui,
+            crate::i18n::literal(&self.locale, "Pane dividers and corners"),
+        ))
+        .id_salt("library-dividers")
+        .default_open(false)
+        .show(ui, |ui| {
+            #[cfg(not(target_arch = "wasm32"))]
+            self.divider_settings(ui);
+            ui.spaced_label(crate::i18n::text(
+                &self.locale,
+                crate::i18n::MessageKey::ChromeCornerRadius,
+                &[],
+            ));
+            ui.add(
+                egui::Slider::new(&mut self.preferences.chrome_corner_radius, 0..=16).text("pt"),
+            )
             .on_hover_text(crate::i18n::text(
                 &self.locale,
                 crate::i18n::MessageKey::ChromeCornerRadiusHelp,
                 &[],
             ));
+        });
         ui.add_space(6.0);
         ui.add(
             egui::TextEdit::singleline(&mut self.theme_search)
@@ -10901,7 +10922,6 @@ impl ButtonsApp {
             return;
         }
         self.theme_editor_target_row(ui);
-        self.theme_editor_bundle_row(ui);
         self.sync_theme_editor_to_current();
         let locale = self.locale.clone();
         let mut selected_profile = None;
@@ -10915,26 +10935,15 @@ impl ButtonsApp {
             .collect();
 
         ui.separator();
-        ui.spaced_heading(crate::i18n::literal(&locale, "Custom Theme Library"));
+        ui.spaced_heading(crate::i18n::literal(&locale, "Edit theme"));
         ui.spaced_label(
             RichText::new(crate::i18n::literal(
                 &locale,
-                "Changes show right away and are kept for you. Your themes only change when you save.",
+                "Your changes are kept as you work. A theme only changes when you save.",
             ))
             .small()
             .color(self.colors().muted),
         );
-        #[cfg(not(target_arch = "wasm32"))]
-        if ui
-            .spaced_button(crate::i18n::literal(&self.locale, "Edit raw theme file…"))
-            .on_hover_text(crate::i18n::literal(
-                &self.locale,
-                "Open the whole theme as JSON: colors, fonts, effects and shader code.",
-            ))
-            .clicked()
-        {
-            self.open_raw_theme_editor();
-        }
         self.theme_apply_controls(ui);
         if ui
             .spaced_checkbox(
@@ -10987,21 +10996,20 @@ impl ButtonsApp {
             self.queue_theme_editor_preview(ui.ctx());
         }
 
-        if theme_path_action(
-            ui,
-            &mut self.theme_editor.import_path,
-            &crate::i18n::literal(&locale, "Path to a theme JSON file"),
-            &crate::i18n::literal(&locale, "Import theme JSON"),
-        ) {
-            self.import_personal_theme_draft();
-        }
-
         // Say who the edits reach (one pane, or only panes without a theme
         // of their own), as the Shaders and AI tabs do; otherwise sliders
         // look broken after a bundle gives every pane its own theme.
         if self.look_target_hint(ui) {
             self.use_look_everywhere();
             return;
+        }
+        self.theme_save_row(ui);
+        if !self.preferences.theme_editor_live_preview
+            && ui
+                .spaced_button(crate::i18n::literal(&locale, "Preview"))
+                .clicked()
+        {
+            self.preview_personal_theme_draft();
         }
         let pane_mode = self
             .theme_editor
@@ -11015,7 +11023,6 @@ impl ButtonsApp {
         };
 
         let before_edits = document.clone();
-        edit_theme_metadata(ui, &locale, &mut document);
         let resolved_document = color_adjust::editor_resolved_document(&document);
         color_adjust::quick_adjust_section(
             ui,
@@ -11501,49 +11508,78 @@ impl ButtonsApp {
             );
         });
 
+        egui::CollapsingHeader::new(crate::ui_text::spaced_text(
+            ui,
+            crate::i18n::literal(&locale, "Description and collection"),
+        ))
+        .id_salt("theme-details")
+        .default_open(false)
+        .show(ui, |ui| edit_theme_metadata(ui, &locale, &mut document));
+
         let changed = document != before_edits;
         self.theme_editor.set_draft(document);
         if changed {
             self.queue_theme_editor_preview(ui.ctx());
         }
-        self.theme_save_row(ui);
-        wrapping_row(ui, |ui| {
+        egui::CollapsingHeader::new(crate::ui_text::spaced_text(
+            ui,
+            crate::i18n::literal(&locale, "Import, export, delete"),
+        ))
+        .id_salt("theme-files")
+        .default_open(false)
+        .show(ui, |ui| {
+            #[cfg(not(target_arch = "wasm32"))]
             if ui
-                .spaced_button(crate::i18n::literal(&locale, "Preview"))
+                .spaced_button(crate::i18n::literal(&self.locale, "Edit raw theme file…"))
+                .on_hover_text(crate::i18n::literal(
+                    &self.locale,
+                    "Open the whole theme as JSON: colors, fonts, effects and shader code.",
+                ))
                 .clicked()
             {
-                self.preview_personal_theme_draft();
+                self.open_raw_theme_editor();
             }
-            // Kept edits go with Undo changes, not Delete.
-            if self.theme_editor.file_exists()
-                && self
-                    .theme_editor
-                    .draft()
-                    .is_some_and(|draft| crate::theme_files::edit_of(draft).is_none())
-            {
-                if self.theme_editor.confirm_delete() {
-                    if ui
-                        .spaced_button(crate::i18n::literal(&locale, "Confirm delete"))
+            if theme_path_action(
+                ui,
+                &mut self.theme_editor.import_path,
+                &crate::i18n::literal(&locale, "Path to a theme JSON file"),
+                &crate::i18n::literal(&locale, "Import theme JSON"),
+            ) {
+                self.import_personal_theme_draft();
+            }
+
+            wrapping_row(ui, |ui| {
+                // Kept edits go with Undo changes, not Delete.
+                if self.theme_editor.file_exists()
+                    && self
+                        .theme_editor
+                        .draft()
+                        .is_some_and(|draft| crate::theme_files::edit_of(draft).is_none())
+                {
+                    if self.theme_editor.confirm_delete() {
+                        if ui
+                            .spaced_button(crate::i18n::literal(&locale, "Confirm delete"))
+                            .clicked()
+                        {
+                            self.delete_personal_theme_draft();
+                        }
+                    } else if ui
+                        .spaced_button(crate::i18n::literal(&locale, "Delete theme"))
                         .clicked()
                     {
-                        self.delete_personal_theme_draft();
+                        self.theme_editor.set_confirm_delete(true);
                     }
-                } else if ui
-                    .spaced_button(crate::i18n::literal(&locale, "Delete theme"))
-                    .clicked()
-                {
-                    self.theme_editor.set_confirm_delete(true);
                 }
+            });
+            if theme_path_action(
+                ui,
+                &mut self.theme_editor.export_path,
+                &crate::i18n::literal(&locale, "Export path (choose a new .json file)"),
+                &crate::i18n::literal(&locale, "Export"),
+            ) {
+                self.export_personal_theme_draft();
             }
         });
-        if theme_path_action(
-            ui,
-            &mut self.theme_editor.export_path,
-            &crate::i18n::literal(&locale, "Export path (choose a new .json file)"),
-            &crate::i18n::literal(&locale, "Export"),
-        ) {
-            self.export_personal_theme_draft();
-        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -20867,6 +20903,7 @@ Start-Sleep -Seconds 300
                 },
             );
         };
+        app.preferences.theme_editor_live_preview = false;
         frame(&mut app, 0.0, vec![]);
         app.queue_theme_editor_preview(&ctx);
         assert!(app.theme_editor.preview_due().is_none());
@@ -23438,7 +23475,9 @@ Start-Sleep -Seconds 300
             render();
             let output = render();
             let favorite_top = text_position(&output, "Favorite themes").unwrap().y;
-            let favorite_bottom = text_position(&output, "Chrome corner radius").unwrap().y;
+            let favorite_bottom = text_position(&output, "Pane dividers and corners")
+                .unwrap()
+                .y;
             let stars: Vec<_> = output
                 .shapes
                 .iter()
