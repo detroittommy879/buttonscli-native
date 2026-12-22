@@ -367,7 +367,7 @@ fn ai_help_terminal_picker_and_snapshot_checkbox_prepare_the_selected_terminal()
     assert!(view.blocked_reason(&state).unwrap().contains("Preparing"));
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 #[test]
 #[ignore = "opens a test-owned native chat window and saves desktop/narrow screenshots"]
 fn native_ai_help_chat_layout_probe() {
@@ -443,7 +443,10 @@ fn native_ai_help_chat_layout_probe() {
         viewport: egui::ViewportBuilder::default().with_inner_size([780.0, 760.0]),
         persist_window: false,
         event_loop_builder: Some(Box::new(|builder| {
+            #[cfg(windows)]
             winit::platform::windows::EventLoopBuilderExtWindows::with_any_thread(builder, true);
+            #[cfg(target_os = "linux")]
+            winit::platform::x11::EventLoopBuilderExtX11::with_any_thread(builder, true);
         })),
         ..Default::default()
     };
@@ -455,8 +458,16 @@ fn native_ai_help_chat_layout_probe() {
             input: "What should I check next?".into(),
             messages: vec![
                 (false, "How can I see which processes use the most memory?".into()),
-                (true, "## Check memory usage\n\nUse `ps` to list processes, sorted by memory use:\n```sh\nps aux --sort=-%mem | head\n```\n- The first rows use the most memory.\n- This command only displays information.".into()),
+                (true, "Use `ps` to list processes, sorted by memory use:\n```sh\nps aux --sort=-%mem | head\n```\nTo clean up disk space, try these in order:\n```bash\n# See what is using space\ndf -h\ndu -sh ~/.cache/* | sort -h | tail -20\nsudo apt-get clean\n```".into()),
             ],
+            target: Some((41, "term1".into())),
+            message_targets: [(0, (41, "term1".into())), (1, (41, "term1".into()))].into(),
+            reviewed_actions: vec![crate::assistant::reply::SuggestedAction::Command {
+                label: "Show the largest files".into(),
+                description: "Lists the ten largest files in this folder.".into(),
+                command: "du -ah . | sort -rh | head -10".into(),
+                send_enter: false,
+            }],
             ..Default::default()
         };
         state.select_terminal(Some((41, "term1".into())));
