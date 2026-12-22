@@ -212,6 +212,7 @@ impl ButtonsApp {
                     ui.spaced_button(&preset.label)
                 }
             })
+            .help_topic("command-button")
             .on_hover_text(preset_hover_text(&locale, preset));
             if response.clicked() {
                 *action = Some(PresetAction::Run(PresetCollection::Ssh, index));
