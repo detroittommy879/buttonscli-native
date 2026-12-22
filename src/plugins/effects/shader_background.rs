@@ -9,6 +9,8 @@ use crate::theme::ShaderBackground;
 use egui::Color32;
 
 const FORMAT_ID: &str = "buttonscli-shader-background-format";
+/// Byte offset of `base.w`, the dither switch, in the uniforms.
+const DITHER_AT: usize = 11 * 4;
 const MAX_BUFFERS: usize = 32;
 
 /// Previous frames for `prev()` are kept as 16-bit floats: in 8 bits a slow
@@ -20,9 +22,84 @@ const FEEDBACK_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 /// not count, is what costs memory; twelve AI result cards plus the panes
 /// fit easily, and thrashing (frames rebuilt every frame) never starts.
 const FEEDBACK_PIXEL_BUDGET: u64 = 2 * 3840 * 2160;
-/// A backstop on the number of entries, and the largest side of a frame.
+/// A backstop on the number of entries.
 const MAX_FEEDBACK_PANES: usize = 24;
-const MAX_FEEDBACK_SIDE: u32 = 4096;
+/// Largest frame of one pane; bigger panes stretch a coarser one. Two 1080p
+/// frames of 16-bit colors are 33 MB, where 4K would take 133 MB.
+const MAX_FRAME_PIXELS: f32 = 1920.0 * 1080.0;
+/// Frames no pane has drawn for this long are freed.
+const FRAME_IDLE: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The frames shaders draw into before they reach the screen, by pane.
+/// Shared with the UI thread so frames can be freed once no shader draws.
+type Frames = std::sync::Arc<std::sync::Mutex<HashMap<u64, FeedbackPane>>>;
+
+fn frames(ctx: &Context) -> Frames {
+    ctx.data_mut(|data| {
+        data.get_temp_mut_or_default::<Frames>(Id::new("buttonscli-shader-frames"))
+            .clone()
+    })
+}
+
+/// Frees the frames of panes that stopped using them (another shader, a
+/// closed pane, shaders switched off). Called once per UI frame.
+pub(crate) fn release_unused_frames(ctx: &Context) {
+    if let Ok(mut frames) = frames(ctx).lock() {
+        frames.retain(|_, pane| pane.shown.elapsed() < FRAME_IDLE);
+    }
+}
+
+const DETAIL_ID: &str = "buttonscli-shader-detail";
+
+/// Resolution of every shader background from now on: 1 is one shader pixel
+/// per screen pixel, 0.5 a quarter of the work, stretched smoothly.
+pub(crate) fn set_detail(ctx: &Context, detail: f32) {
+    ctx.data_mut(|data| data.insert_temp(Id::new(DETAIL_ID), detail.clamp(0.25, 1.0)));
+}
+
+/// Size of the frame for a pane of `size` screen pixels.
+fn frame_size(size: egui::Vec2, detail: f32) -> (u32, u32) {
+    let shrink = (MAX_FRAME_PIXELS / (size.x * size.y).max(1.0))
+        .sqrt()
+        .min(detail);
+    let side = |pixels: f32| ((pixels * shrink).round() as u32).max(1);
+    (side(size.x), side(size.y))
+}
+
+/// What is happening in a pane, for code that calls `mouse()`, `typing()` or
+/// `output()`.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Events {
+    /// The pointer in screen points, while it is over the pane.
+    pub(crate) mouse: Option<egui::Pos2>,
+    /// 1 right after a key press or new output, falling to 0.
+    pub(crate) typing: f32,
+    pub(crate) output: f32,
+}
+
+impl Events {
+    /// For previews: the real pointer, and what a busy terminal would do.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn preview(ui: &Ui, rect: Rect, time: f32) -> Self {
+        let ms = (time * 1000.0) as u64;
+        Self {
+            mouse: ui
+                .input(|input| input.pointer.hover_pos())
+                .filter(|at| rect.contains(*at)),
+            typing: Self::pulse(Some(ms % 1700)),
+            output: Self::pulse(Some(ms % 4300)),
+        }
+    }
+
+    /// From 1 to 0 within about a second and a half.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn pulse(since_ms: Option<u64>) -> f32 {
+        since_ms.map_or(0.0, |ms| {
+            let left = (1.0 - ms as f32 / 1500.0).max(0.0);
+            left * left
+        })
+    }
+}
 
 /// Drops the least recently used frames until `size` more fits the budget.
 /// A single frame larger than the whole budget still gets its place.
@@ -60,7 +137,10 @@ fn vertex(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
 @fragment
 fn fragment(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let uv = (position.xy - u.geometry.xy) / u.geometry.zw;
-    return vec4<f32>(textureSampleLevel(frame, frame_sampler, uv, 0.0).rgb, 1.0);
+    let color = textureSampleLevel(frame, frame_sampler, uv, 0.0).rgb;
+    // The same dither as shader_background.wgsl: the frame has 16 bits.
+    let n = fract(52.9829189 * fract(dot(position.xy, vec2<f32>(0.06711056, 0.00583715))));
+    return vec4<f32>(color + (n - 0.5) * 0.95 / 255.0, 1.0);
 }
 ";
 
@@ -74,6 +154,7 @@ pub(crate) fn callback(
     shader: &ShaderBackground,
     terminal: u64,
     time: f32,
+    events: Events,
     mut colors: [Color32; 6],
 ) -> Option<egui::PaintCallback> {
     if ui.input(|input| input.viewport().minimized.unwrap_or(false)) {
@@ -88,6 +169,15 @@ pub(crate) fn callback(
             *target = crate::theme::parse_color(color)?;
         }
     }
+    let detail = ui
+        .ctx()
+        .data(|data| data.get_temp::<f32>(Id::new(DETAIL_ID)))
+        .unwrap_or(1.0);
+    // Far outside the pane while the pointer is elsewhere.
+    let mouse = events.mouse.map_or([9.0; 2], |at| {
+        let place = (at - rect.min) / rect.size().max(egui::Vec2::splat(1.0));
+        [place.x, place.y]
+    });
     let mut knobs = [0.0; 4];
     let feedback = shader
         .custom
@@ -124,6 +214,9 @@ pub(crate) fn callback(
             knobs,
             custom_source,
             feedback,
+            events: [mouse[0], mouse[1], events.typing, events.output],
+            detail,
+            frames: frames(ui.ctx()),
         },
     ))
 }
@@ -140,6 +233,38 @@ struct Background {
     /// The code calls `prev()`: it draws into the pane's feedback frames,
     /// which are then copied to the screen.
     feedback: bool,
+    /// Pointer (0..1 over the pane), typing, output: see [`Events`].
+    events: [f32; 4],
+    /// Below 1 the shader draws into a smaller frame; see [`set_detail`].
+    detail: f32,
+    frames: Frames,
+}
+
+impl Background {
+    /// Drawn into a frame first, then copied to the screen.
+    fn uses_frame(&self) -> bool {
+        self.feedback || self.detail < 1.0
+    }
+
+    fn picture(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut key = std::hash::DefaultHasher::new();
+        self.terminal.hash(&mut key);
+        self.values.map(f32::to_bits).hash(&mut key);
+        self.knobs.map(f32::to_bits).hash(&mut key);
+        self.colors.hash(&mut key);
+        self.custom_source.hash(&mut key);
+        self.events.map(f32::to_bits).hash(&mut key);
+        self.detail.to_bits().hash(&mut key);
+        key.finish()
+    }
+
+    /// The complete program; the presets' own without custom code.
+    fn program(&self) -> &str {
+        self.custom_source
+            .as_deref()
+            .unwrap_or(super::shader_expression::SOURCE)
+    }
 }
 
 struct PaneUniform {
@@ -159,9 +284,9 @@ struct Resources {
     feedback_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     copy_pipeline: wgpu::RenderPipeline,
-    /// `prev()` shaders, drawn into [`FEEDBACK_FORMAT`] frames.
+    /// Shaders drawn into [`FEEDBACK_FORMAT`] frames: `prev()` ones, and all
+    /// of them below full detail.
     feedback_pipelines: HashMap<String, (Option<wgpu::RenderPipeline>, u64)>,
-    feedback: HashMap<u64, FeedbackPane>,
     /// One use counter for every window; see [`super::make_room`].
     uses: u64,
 }
@@ -181,14 +306,14 @@ impl Resources {
             feedback_layout,
             copy_pipeline,
             feedback_pipelines: HashMap::new(),
-            feedback: HashMap::new(),
             uses: 0,
         }
     }
 }
 
-/// Two frames of one pane's `prev()` shader: each frame is drawn into one
-/// while reading the other, then shown with the copy pipeline.
+/// The frames of one pane. A `prev()` shader has two: each frame is drawn
+/// into one while reading the other. Other shaders (below full detail) have
+/// one. The newest is shown with the copy pipeline.
 struct FeedbackPane {
     size: (u32, u32),
     /// The program these frames belong to; other code starts from black.
@@ -208,7 +333,11 @@ struct FeedbackPane {
     /// the animation clock moves, so fading follows the FPS limit rather than
     /// how often the window repaints, and a paused shader holds its picture.
     drawn_at: Option<f32>,
+    /// What the frame of a shader without `prev()` shows; it is drawn again
+    /// only when this changes.
+    drawn: Option<u64>,
     last_used: u64,
+    shown: std::time::Instant,
 }
 
 impl FeedbackPane {
@@ -217,6 +346,8 @@ impl FeedbackPane {
         device: &wgpu::Device,
         layout: &wgpu::BindGroupLayout,
         sampler: &wgpu::Sampler,
+        // Uniforms only, for shaders without `prev()`.
+        plain: Option<&wgpu::BindGroupLayout>,
         size: (u32, u32),
         source: String,
     ) -> Self {
@@ -230,7 +361,7 @@ impl FeedbackPane {
         };
         let screen = buffer("shader feedback screen");
         let offscreen = buffer("shader feedback frame");
-        let views = [0, 1].map(|_| {
+        let view = || {
             device
                 .create_texture(&wgpu::TextureDescriptor {
                     label: Some("shader feedback frame"),
@@ -248,12 +379,30 @@ impl FeedbackPane {
                     view_formats: &[],
                 })
                 .create_view(&Default::default())
-        });
+        };
+        let first = view();
+        let second = if plain.is_some() {
+            first.clone()
+        } else {
+            view()
+        };
+        let views = [first, second];
         let bind = |uniform: &wgpu::Buffer, view: &wgpu::TextureView| {
             frame_bindings(device, layout, uniform, view, sampler)
         };
+        let draw = [1, 0].map(|index| match plain {
+            Some(plain) => device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("shader frame uniforms"),
+                layout: plain,
+                entries: &[wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: offscreen.as_entire_binding(),
+                }],
+            }),
+            None => bind(&offscreen, &views[index]),
+        });
         Self {
-            draw: [bind(&offscreen, &views[1]), bind(&offscreen, &views[0])],
+            draw,
             copy: [bind(&screen, &views[0]), bind(&screen, &views[1])],
             size,
             source,
@@ -262,7 +411,9 @@ impl FeedbackPane {
             views,
             latest: 0,
             drawn_at: None,
+            drawn: None,
             last_used: 0,
+            shown: std::time::Instant::now(),
         }
     }
 
@@ -824,14 +975,7 @@ fn pipeline(
 
 impl egui_wgpu::CallbackTrait for Background {
     fn picture_key(&self) -> Option<u64> {
-        use std::hash::{Hash, Hasher};
-        let mut key = std::hash::DefaultHasher::new();
-        self.terminal.hash(&mut key);
-        self.values.map(f32::to_bits).hash(&mut key);
-        self.knobs.map(f32::to_bits).hash(&mut key);
-        self.colors.hash(&mut key);
-        self.custom_source.hash(&mut key);
-        Some(key.finish())
+        Some(self.picture())
     }
 
     fn prepare(
@@ -851,12 +995,16 @@ impl egui_wgpu::CallbackTrait for Background {
         resources.uses += 1;
         let now = resources.uses;
         match &self.custom_source {
-            Some(source) if self.feedback => cached_pipeline(
+            _ if self.uses_frame() => cached_pipeline(
                 &mut resources.feedback_pipelines,
                 device,
                 FEEDBACK_FORMAT,
-                &resources.feedback_layout,
-                source,
+                if self.feedback {
+                    &resources.feedback_layout
+                } else {
+                    &resources.layout
+                },
+                self.program(),
                 now,
             ),
             Some(source) => cached_pipeline(
@@ -912,47 +1060,63 @@ impl egui_wgpu::CallbackTrait for Background {
             self.values[2],
             self.values[3],
         ];
-        // Uniform order: geometry, settings, base, c1–c3, knobs, c4, c5.
-        let rgba = |color: &Color32| {
+        // Uniform order: geometry, settings, base, c1–c3, knobs, c4, c5. The
+        // colors' fourth parts carry the dither switch and the events.
+        let [mouse_x, mouse_y, typing, output] = self.events;
+        let extra = [1.0, mouse_x, mouse_y, typing, output, 1.0];
+        let rgba = |(color, extra): (&Color32, &f32)| {
             [
                 color.r() as f32 / 255.0,
                 color.g() as f32 / 255.0,
                 color.b() as f32 / 255.0,
-                1.0,
+                *extra,
             ]
         };
         let bytes: Vec<u8> = values
             .into_iter()
-            .chain(self.colors[..4].iter().flat_map(rgba))
+            .chain(self.colors[..4].iter().zip(&extra[..4]).flat_map(rgba))
             .chain(self.knobs)
-            .chain(self.colors[4..].iter().flat_map(rgba))
+            .chain(self.colors[4..].iter().zip(&extra[4..]).flat_map(rgba))
             .flat_map(f32::to_le_bytes)
             .collect();
         queue.write_buffer(&pane.buffer, 0, &bytes);
-        if let (true, Some(source)) = (self.feedback, &self.custom_source) {
-            let side = |points: f32| ((points * scale).round() as u32).clamp(1, MAX_FEEDBACK_SIDE);
-            let size = (side(self.rect.width()), side(self.rect.height()));
+        let mut frames = match self.frames.lock() {
+            Ok(frames) if self.uses_frame() => frames,
+            _ => return Vec::new(),
+        };
+        {
+            let feedback = &mut *frames;
+            let source = self.program();
+            let size = frame_size(self.rect.size() * scale, self.detail);
             let Resources {
-                feedback,
                 feedback_pipelines,
                 feedback_layout,
+                layout,
                 sampler,
                 ..
             } = resources;
             // A new size or new code starts again from black.
             if feedback
                 .get(&self.terminal)
-                .is_none_or(|pane| pane.size != size || pane.source != *source)
+                .is_none_or(|pane| pane.size != size || pane.source != source)
             {
                 feedback.remove(&self.terminal);
                 make_feedback_room(feedback, size);
                 feedback.insert(
                     self.terminal,
-                    FeedbackPane::new(device, feedback_layout, sampler, size, source.clone()),
+                    FeedbackPane::new(
+                        device,
+                        feedback_layout,
+                        sampler,
+                        (!self.feedback).then_some(&*layout),
+                        size,
+                        source.to_owned(),
+                    ),
                 );
             }
             let pane = feedback.get_mut(&self.terminal).expect("feedback frames");
             pane.last_used = now;
+            pane.shown = std::time::Instant::now();
             queue.write_buffer(&pane.screen, 0, &bytes);
             // The frame has its own geometry: it starts at 0, 0 and is `size`.
             let mut offscreen = bytes.clone();
@@ -962,13 +1126,20 @@ impl egui_wgpu::CallbackTrait for Background {
             {
                 offscreen[index * 4..index * 4 + 4].copy_from_slice(&value.to_le_bytes());
             }
+            // Colors are rounded to 8 bits on the way to the screen, not here.
+            offscreen[DITHER_AT..DITHER_AT + 4].copy_from_slice(&0.0_f32.to_le_bytes());
             queue.write_buffer(&pane.offscreen, 0, &offscreen);
             let time = self.values[0];
-            if let (Some((Some(pipeline), _)), true) =
-                (feedback_pipelines.get(source), pane.drawn_at != Some(time))
-            {
+            let picture = self.picture();
+            let stale = if self.feedback {
+                pane.drawn_at != Some(time)
+            } else {
+                pane.drawn != Some(picture)
+            };
+            if let (Some((Some(pipeline), _)), true) = (feedback_pipelines.get(source), stale) {
                 pane.advance(encoder, pipeline);
                 pane.drawn_at = Some(time);
+                pane.drawn = Some(picture);
             }
         }
         Vec::new()
@@ -983,12 +1154,15 @@ impl egui_wgpu::CallbackTrait for Background {
         let Some(resources) = resources.get::<Resources>() else {
             return;
         };
-        if self.feedback {
-            let drawn = self.custom_source.as_ref().is_some_and(|source| {
-                matches!(resources.feedback_pipelines.get(source), Some((Some(_), _)))
-            });
-            if let (true, Some(pane)) = (drawn, resources.feedback.get(&self.terminal)) {
-                pane.show(pass, &resources.copy_pipeline);
+        if self.uses_frame() {
+            let drawn = matches!(
+                resources.feedback_pipelines.get(self.program()),
+                Some((Some(_), _))
+            );
+            if let (true, Ok(frames)) = (drawn, self.frames.lock()) {
+                if let Some(pane) = frames.get(&self.terminal) {
+                    pane.show(pass, &resources.copy_pipeline);
+                }
             }
             return;
         }
@@ -1016,6 +1190,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn frames_follow_detail_and_have_a_largest_size() {
+        let pane = egui::vec2(1000.0, 600.0);
+        assert_eq!(frame_size(pane, 1.0), (1000, 600));
+        assert_eq!(frame_size(pane, 0.5), (500, 300));
+        let (width, height) = frame_size(egui::vec2(3840.0, 2160.0), 1.0);
+        assert_eq!((width, height), (1920, 1080), "4K is stretched from 1080p");
+        assert_eq!(frame_size(egui::Vec2::ZERO, 1.0), (1, 1));
+    }
+
+    #[test]
+    fn pulses_fall_from_one_to_nothing() {
+        assert_eq!(Events::pulse(None), 0.0);
+        assert_eq!(Events::pulse(Some(0)), 1.0);
+        assert!(Events::pulse(Some(500)) > Events::pulse(Some(900)));
+        assert_eq!(Events::pulse(Some(60_000)), 0.0);
+    }
+
+    #[test]
     fn invalid_editor_ranges_use_fallback_without_panicking() {
         let ctx = Context::default();
         register(&ctx, wgpu::TextureFormat::Rgba8Unorm);
@@ -1029,9 +1221,16 @@ mod tests {
             variable.max = max;
             let _ = ctx.run(Default::default(), |ctx| {
                 egui::CentralPanel::default().show(ctx, |ui| {
-                    assert!(
-                        callback(ui, ui.max_rect(), &shader, 1, 0.0, [Color32::BLACK; 6]).is_none()
-                    );
+                    assert!(callback(
+                        ui,
+                        ui.max_rect(),
+                        &shader,
+                        1,
+                        0.0,
+                        Events::default(),
+                        [Color32::BLACK; 6]
+                    )
+                    .is_none());
                 });
             });
         }
@@ -1040,7 +1239,7 @@ mod tests {
     /// Draws every example in the AI shader guide and checks the picture
     /// check itself: good pictures pass, bad ones are named, and code the
     /// driver refuses is an error rather than a crash.
-    #[cfg(target_os = "windows")]
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     #[ignore = "requires a graphics adapter; optional BUTTONSCLI_SHADER_GUIDE_DIR"]
     fn guide_examples_draw_and_bad_pictures_are_named() {
@@ -1155,7 +1354,7 @@ mod tests {
 
     /// The real feedback path: frames drawn by `FeedbackPane::advance` and
     /// shown by the copy pipeline leave a trail behind a moving dot.
-    #[cfg(target_os = "windows")]
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     #[ignore = "requires a graphics adapter"]
     fn feedback_frames_leave_trails_on_the_native_adapter() {
@@ -1204,6 +1403,7 @@ mod tests {
                     &device,
                     &resources.feedback_layout,
                     &resources.sampler,
+                    None,
                     (64, 32),
                     source.clone(),
                 );
@@ -1314,7 +1514,7 @@ mod tests {
         .expect("rendered sample")
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     #[ignore = "requires a graphics adapter; optional BUTTONSCLI_PANE_FOCUS_PREVIEW_DIR"]
     fn pane_focus_shaders_render_on_native_adapter() {
@@ -1458,7 +1658,7 @@ mod tests {
     }
 
     /// Writes `<preset>.png` (480x270, strength 0.65) for docs and the website.
-    #[cfg(target_os = "windows")]
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     #[ignore = "requires a graphics adapter; set BUTTONSCLI_SHADER_GALLERY_DIR"]
     fn render_shader_gallery() {
@@ -1613,6 +1813,82 @@ mod tests {
                     image::ColorType::Rgba8,
                 )
                 .unwrap();
+            }
+        });
+    }
+
+    /// Pictures of built-in shaders, quiet and busy (just typed, printing,
+    /// pointer near the middle). `BUTTONSCLI_SHADER_GALLERY_NAMES="a,b"`
+    /// picks them by name.
+    #[test]
+    #[ignore = "requires a graphics adapter and BUTTONSCLI_SHADER_GALLERY_DIR"]
+    fn draw_library_shaders() {
+        let directory = std::path::PathBuf::from(
+            std::env::var_os("BUTTONSCLI_SHADER_GALLERY_DIR").expect("output directory"),
+        );
+        std::fs::create_dir_all(&directory).unwrap();
+        let names = std::env::var("BUTTONSCLI_SHADER_GALLERY_NAMES").unwrap_or_default();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
+            let adapter = instance
+                .request_adapter(&wgpu::RequestAdapterOptions::default())
+                .await
+                .expect("native graphics adapter");
+            let (device, queue) = adapter
+                .request_device(&wgpu::DeviceDescriptor::default(), None)
+                .await
+                .unwrap();
+            let layout = uniform_layout(&device);
+            for item in crate::library::shaders() {
+                let shader = &item.shader;
+                if !names.is_empty() && !names.split(',').any(|name| name == shader.name) {
+                    continue;
+                }
+                let source = custom_source(shader).unwrap();
+                let pipeline =
+                    checked_pipeline(&device, wgpu::TextureFormat::Rgba8Unorm, &layout, &source)
+                        .unwrap();
+                for (suffix, time, events) in [
+                    ("quiet", 7.0, [9.0, 9.0, 0.0, 0.0]),
+                    ("busy", 7.5, [0.6, 0.4, 0.45, 1.0]),
+                ] {
+                    let mut values = [0.0_f32; 36];
+                    (values[2], values[3], values[4]) = (640.0, 360.0, time);
+                    (values[5], values[6]) = (1.0, 1.0);
+                    values[8..12].copy_from_slice(&[0.02, 0.02, 0.04, 1.0]);
+                    let fallback = crate::shader_ai::Look::default().colors.to_vec();
+                    let colors = item.colors.as_ref().unwrap_or(&fallback);
+                    for (offset, color) in [12, 16, 20, 28, 32].into_iter().zip(colors) {
+                        let rgba = crate::theme::parse_color(color).unwrap().to_array();
+                        for channel in 0..3 {
+                            values[offset + channel] = f32::from(rgba[channel]) / 255.0;
+                        }
+                    }
+                    (values[15], values[19], values[23], values[31]) =
+                        (events[0], events[1], events[2], events[3]);
+                    for (knob, variable) in shader.variables.iter().enumerate() {
+                        values[24 + knob] = variable.value;
+                    }
+                    let pixels =
+                        render_pixels(&device, &queue, &layout, &pipeline, values, None).unwrap();
+                    let file: String = shader
+                        .name
+                        .chars()
+                        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+                        .collect();
+                    image::save_buffer(
+                        directory.join(format!("{file}-{suffix}.png")),
+                        &pixels,
+                        640,
+                        360,
+                        image::ColorType::Rgba8,
+                    )
+                    .unwrap();
+                }
             }
         });
     }

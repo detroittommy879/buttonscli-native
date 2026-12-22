@@ -346,6 +346,7 @@ pub(crate) struct Preferences {
     pub(crate) row_banding_brightness: u8,
     /// Frames per second for shaders and other animated effects, all panes.
     pub(crate) animation_fps: u32,
+    pub(crate) shader_detail: ShaderDetail,
     /// Only read: the short-lived "Match display" switch. Profiles that had
     /// it on get 60 FPS; it is never written again.
     #[serde(skip_serializing)]
@@ -456,6 +457,7 @@ impl Default for Preferences {
             keyboard: KeyboardPreferences::default(),
             row_banding_brightness: 0,
             animation_fps: 60,
+            shader_detail: ShaderDetail::default(),
             animation_match_display: None,
             notice_seconds: 5,
             check_for_updates: true,
@@ -699,6 +701,19 @@ impl ShufflePool {
             Self::All => crate::i18n::key("All themes"),
         }
     }
+}
+
+/// How finely shader backgrounds are drawn (Settings → Workspace). Text is
+/// always sharp.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ShaderDetail {
+    /// Full, or half where the processor draws because there is no GPU.
+    #[default]
+    Auto,
+    Full,
+    /// Half as many pixels each way: about a quarter of the work.
+    Half,
 }
 
 /// How text that leaves the screen fades (Look → Text trails).
@@ -970,7 +985,7 @@ impl Default for ShaderLab {
             picture_check: true,
             loops: true,
             cost_limit: Self::DEFAULT_COST_LIMIT,
-            feedback: false,
+            feedback: true,
             design_theme: true,
         }
     }

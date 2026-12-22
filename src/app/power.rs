@@ -116,6 +116,40 @@ impl ButtonsApp {
         self.power_budget().0
     }
 
+    /// The resolution shader backgrounds are drawn at right now.
+    pub(super) fn shader_detail_now(&self) -> f32 {
+        use crate::settings::ShaderDetail;
+        match self.preferences.shader_detail {
+            ShaderDetail::Auto if self.power.software => 0.5,
+            ShaderDetail::Auto | ShaderDetail::Full => 1.0,
+            ShaderDetail::Half => 0.5,
+        }
+    }
+
+    /// Settings → Workspace: shader detail.
+    pub(super) fn shader_detail_row(&mut self, ui: &mut egui::Ui) {
+        use crate::settings::ShaderDetail;
+        let before = self.preferences.shader_detail;
+        wrapping_row(ui, |ui| {
+            ui.spaced_label(crate::i18n::literal(&self.locale, "Shader detail"))
+                .on_hover_text(crate::i18n::literal(&self.locale, "How finely shader backgrounds are drawn, in every pane. Half is about a quarter of the graphics work and a little softer; text stays sharp. Auto uses half only on computers without a graphics chip."));
+            for (detail, label) in [
+                (ShaderDetail::Auto, crate::i18n::key("Auto")),
+                (ShaderDetail::Full, crate::i18n::key("Full")),
+                (ShaderDetail::Half, crate::i18n::key("Half")),
+            ] {
+                ui.selectable_value(
+                    &mut self.preferences.shader_detail,
+                    detail,
+                    crate::i18n::literal(&self.locale, label),
+                );
+            }
+        });
+        if self.preferences.shader_detail != before {
+            self.persist_native_preferences();
+        }
+    }
+
     /// The user's shader options, available in every native build.
     pub(super) fn shader_lab(&self) -> crate::settings::ShaderLab {
         self.preferences.shader_lab.clone()

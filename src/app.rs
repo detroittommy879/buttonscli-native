@@ -17,6 +17,8 @@ use crate::fonts::{self, FontZone};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::layout::{self, Bounds, LayoutMode};
 #[cfg(not(target_arch = "wasm32"))]
+use crate::plugins::effects::shader_background::Events as ShaderEvents;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::session::actions::{
     self, Action, ActionError, Dispatcher, Inbox, SessionInfo, Snapshot, Target,
 };
@@ -10566,6 +10568,7 @@ impl ButtonsApp {
             &shader,
             id,
             time,
+            ShaderEvents::preview(ui, rect, time),
             shader_palette(theme),
         ) {
             ui.painter().add(egui::Shape::Callback(callback));
@@ -14389,6 +14392,8 @@ impl ButtonsApp {
                 "Animation FPS (shaders and effects, all panes, any Motion speed)",
             )),
         );
+        #[cfg(not(target_arch = "wasm32"))]
+        self.shader_detail_row(ui);
         ui.add(
             egui::Slider::new(
                 &mut self.preferences.notice_seconds,
@@ -16455,6 +16460,18 @@ fn terminal_surface(
             shader,
             tab.id,
             time,
+            {
+                let now = crate::session::output::now_ms();
+                let (input_at, output_at) = tab.output.activity();
+                let since = |at: Option<u64>| at.map(|at| now.saturating_sub(at));
+                ShaderEvents {
+                    mouse: ui
+                        .input(|input| input.pointer.hover_pos())
+                        .filter(|at| shader_rect.contains(*at)),
+                    typing: ShaderEvents::pulse(since(input_at)),
+                    output: ShaderEvents::pulse(since(output_at)),
+                }
+            },
             shader_palette(theme),
         )
     });
@@ -18914,7 +18931,11 @@ impl eframe::App for ButtonsApp {
             self.power.frame_started = Some(std::time::Instant::now());
         }
         #[cfg(not(target_arch = "wasm32"))]
-        self.advance_motion_clock(ctx.input(|input| input.time));
+        {
+            self.advance_motion_clock(ctx.input(|input| input.time));
+            crate::plugins::effects::shader_background::release_unused_frames(ctx);
+            crate::plugins::effects::shader_background::set_detail(ctx, self.shader_detail_now());
+        }
         #[cfg(target_arch = "wasm32")]
         let _ = frame;
         self.refresh_locale();

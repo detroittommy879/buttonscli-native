@@ -582,6 +582,23 @@ mod tests {
     }
 
     #[test]
+    fn the_trail_program_is_valid() {
+        let source = concat!(
+            include_str!("shader_helpers.wgsl"),
+            include_str!("text_trails.wgsl")
+        );
+        let module = wgpu::naga::front::wgsl::parse_str(source).unwrap();
+        wgpu::naga::valid::Validator::new(
+            wgpu::naga::valid::ValidationFlags::all(),
+            wgpu::naga::valid::Capabilities::empty(),
+        )
+        .validate(&module)
+        .unwrap();
+        // `glyph_bytes` writes the fields in the order the pipeline reads them.
+        assert_eq!(GLYPH_BYTES, 28);
+    }
+
+    #[test]
     fn typing_leaves_nothing_and_clearing_leaves_everything() {
         let before = screen(&["$ ls"]);
         assert!(left_behind(&before, &screen(&["$ ls -la"]), ROW).is_empty());
