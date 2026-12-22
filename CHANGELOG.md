@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Text trails.** Text that scrolls away or is cleared can fade out slowly
+  behind the live text: **◐ Look → Text trails** has Fade, Smoke, Trippy and
+  Drip, with a length and a strength. Off by default; nothing is drawn while
+  the text stands still.
+- **Shaders that react.** Shader code can use `typing()`, `output()` and
+  `mouse()`, and Create with AI knows about them. New built-in shaders show
+  it: **Key Ripples**, **Pointer Lantern** and **Output Embers**.
+- Shaders look smoother: slow dark gradients no longer show bands.
+- **Settings → Workspace → Shader detail** draws shaders at half resolution
+  for about a quarter of the graphics work. Auto does that by itself on
+  computers without a graphics chip.
+- Shaders that use the previous frame (`prev()`) take at most 33 MB per pane
+  (it was 133 MB on a 4K screen), and give it back when they are not shown.
+  Feedback is now on in new profiles.
 - **Much lighter on Linux.** Memory at a prompt drops from about 400 MB to
   under 200 MB: installed fonts are no longer copied into memory (this helps
   Windows and macOS too), and OpenGL is not started when Vulkan is enough.

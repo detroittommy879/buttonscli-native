@@ -124,6 +124,39 @@ restart the app.
      Background color, Use a shader list and the FPS limit. | alt: The status bar's Shader menu: Strength, Background color, Use a shader, Shader settings and the FPS limit -->
 ![The status bar's Shader menu: Strength, Background color, Use a shader, Shader settings and the FPS limit](images/status-shader-menu.png)
 
+## Text trails
+
+**◐ Look → Text trails** lets text that scrolls away, or that you clear, fade
+out slowly behind the live text, in every pane:
+
+- **Fade** — old text stays in place and dims.
+- **Smoke** — it rises and curls.
+- **Trippy** — it swirls outward and changes color.
+- **Drip** — it runs down the pane.
+
+**Trail length** and **Trail strength** appear once a style is picked. Lower
+the strength if live text gets hard to read. Trails are off by default, need
+no shader background, and draw nothing while the text stands still. Calm and a
+Motion of 0% hide them.
+
+## What shaders can do
+
+A shader decides the color of every pixel, many times a second. Mixing a few
+kinds gives most of the effects you see online:
+
+| Kind | What it gives | Here |
+| --- | --- | --- |
+| Patterns and noise | Clouds, water, fire, marble, aurora | `flow`, `fbm`, `ridged`, `voronoi` |
+| Shapes | Crisp or glowing circles, boxes, lines that melt together | `sd_circle`, `smin`, `halo` |
+| Many small things | Snow, rain, sparks, fireflies | `hash` with tiles, or a `for` loop |
+| Feedback | Each frame builds on the last: trails, ripples, ink that spreads. Much of the "it keeps evolving" look | `prev(p)` |
+| Reactive | Answers to typing, output and the pointer | `typing()`, `output()`, `mouse()` |
+| Text effects | Uses the text itself | Text trails |
+| 3D by ray marching | Tunnels, landscapes, solid shapes | Small scenes, with a `for` loop |
+
+Not possible yet: bending or blurring the live text (old curved CRT screens),
+pictures and video as input, sound, and simulations with several stages.
+
 ## Your shader list
 
 Save shaders you like so they show up in **Pattern → ★ Saved shaders** for
@@ -144,6 +177,16 @@ switch panes or close Settings. To use a shader in many places, save it to
 your shader list or a [theme bundle](theme-bundles.md).
 
 ## Performance
+
+**Settings → Workspace → Shader detail** sets how finely shaders are drawn.
+**Half** is about a quarter of the graphics work and a little softer; text
+stays sharp. **Auto** uses half only on computers without a graphics chip.
+
+A plain shader needs almost no memory of its own. Integrated graphics (Intel,
+and most AMD laptops) have no memory of their own and borrow from normal RAM,
+so the window's own images count there: roughly 25 MB at 1080p and 100 MB at
+4K. Shaders that use the previous frame add up to 33 MB per pane, and text
+trails up to 16 MB while they fade.
 
 Shaders run on the GPU at the FPS setting (60 by default), and hidden panes
 don't draw. If your machine struggles, lower the number of animated panes, untick
