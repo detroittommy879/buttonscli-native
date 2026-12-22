@@ -556,6 +556,23 @@ mod tests {
     }
 
     #[test]
+    fn button_colors_follow_a_look_applied_outside_settings() {
+        let ctx = egui::Context::default();
+        let mut app = ButtonsApp::empty(Preferences::default());
+        fonts::install(&ctx, &app.font_catalog);
+        app.apply_style(&ctx);
+        app.open_tab_with_profile(ctx.clone(), crate::assistant::virtual_terminal::PROFILE_ID);
+        app.apply_look_preset(&ctx, LookPreset::Moderate);
+        app.refresh_style(&ctx);
+        let colors = app.app_theme_colors();
+        assert_eq!(ctx.style().visuals.panel_fill, colors.panel);
+        assert_eq!(
+            ctx.style().visuals.widgets.hovered.weak_bg_fill,
+            colors.accent_hover
+        );
+    }
+
+    #[test]
     fn look_presets_use_shipped_bundles_and_set_their_switches() {
         for name in [SHOWOFF_BUNDLE, MODERATE_BUNDLE] {
             assert!(

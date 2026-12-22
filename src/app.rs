@@ -1122,9 +1122,22 @@ fn preferred_locale(preferences: &Preferences) -> &'static str {
     }
 }
 
-fn prepare_fresh_install_language(preferences: &mut Preferences) {
+#[derive(Clone, PartialEq)]
+struct StyleKey {
+    colors: AppColors,
+    typography: crate::fonts::Typography,
+    corner_radius: u8,
+}
+
+fn style_key_id() -> egui::Id {
+    egui::Id::new("buttonscli-style-key")
+}
+
+fn prepare_fresh_install(preferences: &mut Preferences) {
     preferences.localization.mode = LocalizationMode::System;
     preferences.localization.first_run_language_confirmed = false;
+    // What shows behind the first-run dialog, until a look is chosen there.
+    preferences.theme_id = "everyday-charcoal".into();
 }
 
 fn locale_selector(ui: &mut egui::Ui, id: &'static str, locale: &mut String) {
@@ -1358,7 +1371,7 @@ impl ButtonsApp {
         #[cfg(target_arch = "wasm32")]
         let first_run_language_setup = cc.storage.is_some() && !has_eframe_preferences;
         if first_run_language_setup {
-            prepare_fresh_install_language(&mut preferences);
+            prepare_fresh_install(&mut preferences);
         }
         preferences.normalize_theme_sources();
         #[allow(unused_mut)]
@@ -1860,7 +1873,34 @@ impl ButtonsApp {
         }
     }
 
+    /// What the egui style is built from.
+    fn style_key(&self) -> StyleKey {
+        StyleKey {
+            #[cfg(not(target_arch = "wasm32"))]
+            colors: self.app_theme_colors(),
+            #[cfg(target_arch = "wasm32")]
+            colors: self.active_app_theme().colors.clone(),
+            typography: self.preferences.typography.clone(),
+            corner_radius: self.shown_setting(
+                "chrome_corner_radius",
+                self.preferences.chrome_corner_radius,
+            ),
+        }
+    }
+
+    /// Rebuilds the style when the look changed since it was last built.
+    /// Bundles, presets and theme picks outside Settings used to leave the
+    /// previous theme's button colors on screen.
+    fn refresh_style(&self, ctx: &egui::Context) {
+        let built = ctx.data(|data| data.get_temp::<StyleKey>(style_key_id()));
+        if built.as_ref() != Some(&self.style_key()) {
+            self.apply_style(ctx);
+            ctx.request_repaint();
+        }
+    }
+
     fn apply_style(&self, ctx: &egui::Context) {
+        ctx.data_mut(|data| data.insert_temp(style_key_id(), self.style_key()));
         // Native palettes define their own colors. Keep that style selected
         // when Windows reports a different system theme after initialization.
         ctx.set_theme(egui::Theme::Dark);
@@ -6428,6 +6468,7 @@ impl ButtonsApp {
                 }
             });
         egui::Modal::new(egui::Id::new("localization-first-run"))
+            .frame(egui::Frame::popup(&ctx.style()).inner_margin(18.0))
             .show(ctx, |ui| {
                 ui.set_max_width(440.0);
                 ui.spaced_heading(crate::i18n::literal(&self.locale, "Choose your app language"));
@@ -19032,6 +19073,7 @@ impl eframe::App for ButtonsApp {
         #[cfg(not(target_arch = "wasm32"))]
         self.maintain_terminal_history(ctx);
         self.shortcuts(ctx);
+        self.refresh_style(ctx);
         self.top_menu(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.cool_stuff_window(ctx);
@@ -25740,7 +25782,7 @@ Start-Sleep -Seconds 300
         assert!(existing.localization.first_run_language_confirmed);
         assert_eq!(existing.localization.mode, LocalizationMode::Manual);
 
-        prepare_fresh_install_language(&mut existing);
+        prepare_fresh_install(&mut existing);
         assert!(!existing.localization.first_run_language_confirmed);
         assert_eq!(existing.localization.mode, LocalizationMode::System);
     }
