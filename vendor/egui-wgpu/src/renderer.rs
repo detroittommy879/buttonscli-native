@@ -118,6 +118,21 @@ pub trait CallbackTrait: Send + Sync {
         render_pass: &mut wgpu::RenderPass<'static>,
         callback_resources: &CallbackResources,
     );
+
+    /// ButtonsCLI patch: names the picture [`Self::paint`] will draw. While
+    /// the key repeats, the pixels are assumed to be the same and may not be
+    /// drawn again. `None` (the default) draws every frame.
+    fn picture_key(&self) -> Option<u64> {
+        None
+    }
+}
+
+#[cfg(feature = "winit")]
+pub(crate) fn callback_key(callback: &epaint::PaintCallback) -> Option<u64> {
+    callback
+        .callback
+        .downcast_ref::<Callback>()
+        .and_then(|callback| callback.0.picture_key())
 }
 
 /// Information about the screen used for rendering.
@@ -420,6 +435,18 @@ impl Renderer {
         paint_jobs: &[epaint::ClippedPrimitive],
         screen_descriptor: &ScreenDescriptor,
     ) {
+        self.render_region(render_pass, paint_jobs, screen_descriptor, None);
+    }
+
+    /// ButtonsCLI patch: like [`Self::render`], limited to `region`, given as
+    /// `[x, y, width, height]` in pixels.
+    pub fn render_region(
+        &self,
+        render_pass: &mut wgpu::RenderPass<'static>,
+        paint_jobs: &[epaint::ClippedPrimitive],
+        screen_descriptor: &ScreenDescriptor,
+        region: Option<[u32; 4]>,
+    ) {
         profiling::function_scope!();
 
         let pixels_per_point = screen_descriptor.pixels_per_point;
@@ -452,7 +479,10 @@ impl Renderer {
             }
 
             {
-                let rect = ScissorRect::new(clip_rect, pixels_per_point, size_in_pixels);
+                let mut rect = ScissorRect::new(clip_rect, pixels_per_point, size_in_pixels);
+                if let Some(region) = region {
+                    rect = rect.within(region);
+                }
 
                 if rect.width == 0 || rect.height == 0 {
                     // Skip rendering zero-sized clip areas.
@@ -486,7 +516,13 @@ impl Renderer {
                                 vertex_buffer_slice.start as u64..vertex_buffer_slice.end as u64,
                             ),
                         );
-                        render_pass.draw_indexed(0..mesh.indices.len() as u32, 0, 0..1);
+                        if let Some(region) = region {
+                            for range in indices_in(mesh, region, pixels_per_point) {
+                                render_pass.draw_indexed(range, 0, 0..1);
+                            }
+                        } else {
+                            render_pass.draw_indexed(0..mesh.indices.len() as u32, 0, 0..1);
+                        }
                     } else {
                         log::warn!("Missing texture: {:?}", mesh.texture_id);
                     }
@@ -1080,6 +1116,51 @@ impl ScissorRect {
             height: clip_max_y - clip_min_y,
         }
     }
+
+    /// The part inside `[x, y, width, height]`; zero-sized when there is none.
+    fn within(self, [x, y, width, height]: [u32; 4]) -> Self {
+        let left = self.x.max(x);
+        let top = self.y.max(y);
+        let right = (self.x + self.width).min(x + width);
+        let bottom = (self.y + self.height).min(y + height);
+        Self {
+            x: left,
+            y: top,
+            width: right.saturating_sub(left),
+            height: bottom.saturating_sub(top),
+        }
+    }
+}
+
+/// Index ranges of the triangles near `region`, in drawing order. Short gaps
+/// are kept: one draw call costs more than a few triangles outside the scissor.
+fn indices_in(
+    mesh: &epaint::Mesh,
+    [x, y, width, height]: [u32; 4],
+    pixels_per_point: f32,
+) -> Vec<Range<u32>> {
+    const GAP: u32 = 3 * 32;
+    let left = (x as f32 - 1.0) / pixels_per_point;
+    let top = (y as f32 - 1.0) / pixels_per_point;
+    let right = ((x + width) as f32 + 1.0) / pixels_per_point;
+    let bottom = ((y + height) as f32 + 1.0) / pixels_per_point;
+    let mut ranges: Vec<Range<u32>> = Vec::new();
+    for (number, corners) in mesh.indices.chunks_exact(3).enumerate() {
+        let [a, b, c] = [0, 1, 2].map(|corner| mesh.vertices[corners[corner] as usize].pos);
+        let outside = a.x.max(b.x).max(c.x) < left
+            || a.x.min(b.x).min(c.x) > right
+            || a.y.max(b.y).max(c.y) < top
+            || a.y.min(b.y).min(c.y) > bottom;
+        if outside {
+            continue;
+        }
+        let start = number as u32 * 3;
+        match ranges.last_mut() {
+            Some(last) if start - last.end <= GAP => last.end = start + 3,
+            _ => ranges.push(start..start + 3),
+        }
+    }
+    ranges
 }
 
 // Look at the feature flag for an explanation.

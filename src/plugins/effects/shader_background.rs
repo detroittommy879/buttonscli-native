@@ -815,6 +815,17 @@ fn pipeline(
 }
 
 impl egui_wgpu::CallbackTrait for Background {
+    fn picture_key(&self) -> Option<u64> {
+        use std::hash::{Hash, Hasher};
+        let mut key = std::hash::DefaultHasher::new();
+        self.terminal.hash(&mut key);
+        self.values.map(f32::to_bits).hash(&mut key);
+        self.knobs.map(f32::to_bits).hash(&mut key);
+        self.colors.hash(&mut key);
+        self.custom_source.hash(&mut key);
+        Some(key.finish())
+    }
+
     fn prepare(
         &self,
         device: &wgpu::Device,

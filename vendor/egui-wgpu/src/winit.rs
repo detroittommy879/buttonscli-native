@@ -11,6 +11,10 @@ struct SurfaceState {
     alpha_mode: wgpu::CompositeAlphaMode,
     width: u32,
     height: u32,
+    /// ButtonsCLI patch: frames can be drawn elsewhere and copied here.
+    accepts_copies: bool,
+    /// ButtonsCLI patch: a Wayland surface keeps its picture by itself.
+    keeps_picture: bool,
 }
 
 /// Everything you need to paint egui with [`wgpu`] on [`winit`].
@@ -34,6 +38,9 @@ pub struct Painter {
     depth_texture_view: ViewportIdMap<wgpu::TextureView>,
     msaa_texture_view: ViewportIdMap<wgpu::TextureView>,
     surfaces: ViewportIdMap<SurfaceState>,
+    /// ButtonsCLI patch: last pictures, only when drawing on the CPU.
+    retained: ViewportIdMap<crate::retained::Retained>,
+    eraser: Option<crate::retained::Eraser>,
     capture_tx: CaptureSender,
     capture_rx: CaptureReceiver,
 }
@@ -76,6 +83,8 @@ impl Painter {
 
             depth_texture_view: Default::default(),
             surfaces: Default::default(),
+            retained: Default::default(),
+            eraser: None,
             msaa_texture_view: Default::default(),
 
             capture_tx,
@@ -101,7 +110,11 @@ impl Painter {
         let height = surface_state.height;
 
         let mut surf_config = wgpu::SurfaceConfiguration {
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            usage: if surface_state.accepts_copies {
+                wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_DST
+            } else {
+                wgpu::TextureUsages::RENDER_ATTACHMENT
+            },
             format: render_state.target_format,
             present_mode: config.present_mode,
             alpha_mode: surface_state.alpha_mode,
@@ -152,8 +165,10 @@ impl Painter {
         if let Some(window) = window {
             let size = window.inner_size();
             if !self.surfaces.contains_key(&viewport_id) {
+                let keeps_picture = is_wayland(&window);
                 let surface = self.instance.create_surface(window)?;
-                self.add_surface(surface, viewport_id, size).await?;
+                self.add_surface(surface, viewport_id, size, keeps_picture)
+                    .await?;
             }
         } else {
             log::warn!("No window - clearing all surfaces");
@@ -182,7 +197,8 @@ impl Painter {
                     self.instance
                         .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::from_window(&window)?)?
                 };
-                self.add_surface(surface, viewport_id, size).await?;
+                self.add_surface(surface, viewport_id, size, is_wayland(window))
+                    .await?;
             }
         } else {
             log::warn!("No window - clearing all surfaces");
@@ -196,6 +212,7 @@ impl Painter {
         surface: wgpu::Surface<'static>,
         viewport_id: ViewportId,
         size: winit::dpi::PhysicalSize<u32>,
+        keeps_picture: bool,
     ) -> Result<(), crate::WgpuError> {
         let render_state = if let Some(render_state) = &self.render_state {
             render_state
@@ -226,6 +243,15 @@ impl Painter {
         } else {
             wgpu::CompositeAlphaMode::Auto
         };
+        // A real GPU redraws a window faster than the comparison pays off.
+        let accepts_copies = self.msaa_samples <= 1
+            && self.depth_format.is_none()
+            && render_state.adapter.get_info().device_type == wgpu::DeviceType::Cpu
+            && surface
+                .get_capabilities(&render_state.adapter)
+                .usages
+                .contains(wgpu::TextureUsages::COPY_DST)
+            && !std::env::var("BUTTONSCLI_FULL_REDRAW").is_ok_and(|value| value == "1");
         self.surfaces.insert(
             viewport_id,
             SurfaceState {
@@ -233,6 +259,8 @@ impl Painter {
                 width: size.width,
                 height: size.height,
                 alpha_mode,
+                accepts_copies,
+                keeps_picture,
             },
         );
         let Some(width) = NonZeroU32::new(size.width) else {
@@ -276,6 +304,22 @@ impl Painter {
         surface_state.height = height;
 
         Self::configure_surface(surface_state, render_state, &self.configuration);
+        self.retained.remove(&viewport_id);
+        if surface_state.accepts_copies {
+            self.retained.insert(
+                viewport_id,
+                crate::retained::Retained::new(
+                    &render_state.device,
+                    render_state.target_format,
+                    width,
+                    height,
+                    surface_state.keeps_picture,
+                ),
+            );
+            self.eraser.get_or_insert_with(|| {
+                crate::retained::Eraser::new(&render_state.device, render_state.target_format)
+            });
+        }
 
         if let Some(depth_format) = self.depth_format {
             self.depth_texture_view.insert(
@@ -408,6 +452,38 @@ impl Painter {
             )
         };
 
+        let mut retained = self.retained.get_mut(&viewport_id);
+        if capture {
+            // Screenshots are drawn whole, straight to their own texture.
+            if let Some(retained) = retained.take() {
+                retained.forget();
+            }
+        }
+        let retained = match retained {
+            None => None,
+            Some(retained) => {
+                match retained.plan(
+                    clipped_primitives,
+                    textures_delta,
+                    &screen_descriptor,
+                    clear_color,
+                ) {
+                    Some(damage) => Some((retained, damage)),
+                    None => {
+                        // Uploads and shader state must still reach the driver.
+                        render_state
+                            .queue
+                            .submit(user_cmd_bufs.into_iter().chain([encoder.finish()]));
+                        let mut renderer = render_state.renderer.write();
+                        for id in &textures_delta.free {
+                            renderer.free_texture(id);
+                        }
+                        return vsync_sec;
+                    }
+                }
+            }
+        };
+
         let output_frame = {
             profiling::scope!("get_current_texture");
             // This is what vsync-waiting happens on my Mac.
@@ -419,7 +495,13 @@ impl Painter {
 
         let output_frame = match output_frame {
             Ok(frame) => frame,
-            Err(err) => match (*self.configuration.on_surface_error)(err) {
+            Err(err) => match {
+                // This frame is lost: the kept picture does not have it.
+                if let Some((retained, _)) = retained {
+                    retained.forget();
+                }
+                (*self.configuration.on_surface_error)(err)
+            } {
                 SurfaceErrorAction::RecreateSurface => {
                     Self::configure_surface(surface_state, render_state, &self.configuration);
                     return vsync_sec;
@@ -431,7 +513,16 @@ impl Painter {
         };
 
         let mut capture_buffer = None;
-        {
+        if let (Some((retained, damage)), Some(eraser)) = (&retained, &self.eraser) {
+            retained.draw(
+                (&render_state.renderer.read(), eraser),
+                (&render_state.queue, &mut encoder),
+                clipped_primitives,
+                &screen_descriptor,
+                (damage, clear_color),
+                &output_frame.texture,
+            );
+        } else {
             let renderer = render_state.renderer.read();
 
             let target_texture = if capture {
@@ -569,6 +660,7 @@ impl Painter {
 
     pub fn gc_viewports(&mut self, active_viewports: &ViewportIdSet) {
         self.surfaces.retain(|id, _| active_viewports.contains(id));
+        self.retained.retain(|id, _| active_viewports.contains(id));
         self.depth_texture_view
             .retain(|id, _| active_viewports.contains(id));
         self.msaa_texture_view
@@ -579,4 +671,11 @@ impl Painter {
     pub fn destroy(&mut self) {
         // TODO(emilk): something here?
     }
+}
+
+fn is_wayland(window: &winit::window::Window) -> bool {
+    use winit::raw_window_handle::{HasWindowHandle as _, RawWindowHandle};
+    window
+        .window_handle()
+        .is_ok_and(|handle| matches!(handle.as_raw(), RawWindowHandle::Wayland(_)))
 }
