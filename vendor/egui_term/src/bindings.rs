@@ -223,7 +223,7 @@ fn default_keyboard_bindings() -> Vec<(Binding<InputKind>, BindingAction)> {
         R,            Modifiers::CTRL; BindingAction::Char('\x12');
         S,            Modifiers::CTRL; BindingAction::Char('\x13');
         T,            Modifiers::CTRL; BindingAction::Char('\x14');
-        U,            Modifiers::CTRL; BindingAction::Char('\x51');
+        U,            Modifiers::CTRL; BindingAction::Char('\x15');
         V,            Modifiers::CTRL; BindingAction::Char('\x16');
         W,            Modifiers::CTRL; BindingAction::Char('\x17');
         X,            Modifiers::CTRL; BindingAction::Char('\x18');
@@ -291,7 +291,7 @@ fn default_keyboard_bindings() -> Vec<(Binding<InputKind>, BindingAction)> {
         R,        Modifiers::SHIFT | Modifiers::CTRL; BindingAction::Char('\x12');
         S,        Modifiers::SHIFT | Modifiers::CTRL; BindingAction::Char('\x13');
         T,        Modifiers::SHIFT | Modifiers::CTRL; BindingAction::Char('\x14');
-        U,        Modifiers::SHIFT | Modifiers::CTRL; BindingAction::Char('\x51');
+        U,        Modifiers::SHIFT | Modifiers::CTRL; BindingAction::Char('\x15');
         V,        Modifiers::SHIFT | Modifiers::CTRL; BindingAction::Char('\x16');
         W,        Modifiers::SHIFT | Modifiers::CTRL; BindingAction::Char('\x17');
         X,        Modifiers::SHIFT | Modifiers::CTRL; BindingAction::Char('\x18');
@@ -370,6 +370,31 @@ mod tests {
                 bind == &custom_bindings[0].0 && action == &custom_bindings[0].1
             });
         assert!(found_binding.is_some());
+    }
+
+    #[test]
+    fn control_letters_send_their_control_codes() {
+        let layout = BindingsLayout::default();
+        for (index, letter) in ('A'..='Z').enumerate() {
+            let key = Key::from_name(&letter.to_string()).unwrap();
+            for modifiers in
+                [Modifiers::CTRL, Modifiers::CTRL | Modifiers::SHIFT]
+            {
+                // Ctrl+Shift+C/V are Copy/Paste outside macOS.
+                if modifiers.shift && matches!(key, Key::C | Key::V) {
+                    continue;
+                }
+                assert_eq!(
+                    layout.get_action(
+                        InputKind::KeyCode(key),
+                        modifiers,
+                        TerminalMode::empty()
+                    ),
+                    BindingAction::Char((index as u8 + 1) as char),
+                    "Ctrl+{letter}"
+                );
+            }
+        }
     }
 
     #[test]
