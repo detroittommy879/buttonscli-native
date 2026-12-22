@@ -3,29 +3,29 @@
 use super::*;
 
 /// Built-in bundle the "Showoff" look applies.
-pub(super) const SHOWOFF_BUNDLE: &str = "summer-storm-winter-autumn";
-/// Built-in bundle the "Moderate" look applies: calm dark pane colors.
-pub(super) const MODERATE_BUNDLE: &str = "Pane Focus / Spectrum Steps";
-/// Plain near-black theme for the "Minimal" look.
-const MINIMAL_THEME: &str = "basic2";
+pub(super) const SHOWOFF_BUNDLE: &str = "Everyday / Four Seasons";
+/// Built-in bundle the "Moderate" look applies: quiet weather and sky scenes.
+pub(super) const MODERATE_BUNDLE: &str = "Everyday / Calm";
+/// Plain dark grey theme for the "Minimal" look.
+const MINIMAL_THEME: &str = "everyday-charcoal";
 /// Plain black, high-contrast theme for the "Basic" look.
 pub(super) const BASIC_THEME: &str = "readable-black";
 /// Auto contrast floor the "Basic" look turns on (7:1, WCAG AAA).
 const BASIC_MIN_CONTRAST: u8 = 70;
-/// Moderate motion: half of each theme's own speed.
-const MODERATE_MOTION: f32 = 0.5;
+/// Moderate motion: a little under each theme's own speed.
+const MODERATE_MOTION: f32 = 0.75;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum LookPreset {
     /// Everything plain and still: black panes, no shaders, Motion 0%,
     /// the bundled Recursive fonts everywhere and auto contrast on.
     Basic,
-    /// Hidden left panel, plain black, no shaders or motion.
+    /// Hidden left panel, plain dark grey, no shaders or motion.
     Minimal,
-    /// Mild shader backgrounds and a different color per pane.
+    /// Calm, slow scenery and theme accents instead of one color per pane.
     #[default]
     Moderate,
-    /// A five-pane seasonal bundle with GPU shaders at full speed.
+    /// Five seasonal scenes at full speed, with a color per pane.
     Showoff,
 }
 
@@ -48,13 +48,13 @@ impl LookPreset {
                 "Every pane plain black and still: no shaders or motion, Recursive fonts across the app, and text kept at 7:1 contrast.",
             ),
             Self::Minimal => {
-                crate::i18n::key("Plain black panes, left panel hidden, no shader backgrounds or motion.")
+                crate::i18n::key("Plain dark grey panes, left panel hidden, no shader backgrounds or motion.")
             }
             Self::Moderate => {
-                crate::i18n::key("Mild GPU shader backgrounds and a different color for each pane, moving slowly.")
+                crate::i18n::key("Calm scenery behind each pane: soft snow, morning mist, an evening sky and light rain, moving slowly.")
             }
             Self::Showoff => {
-                crate::i18n::key("The summer-storm-winter-autumn bundle: five seasonal panes with GPU shaders at full speed.")
+                crate::i18n::key("The Four Seasons bundle: a snowy village, spring rain, a distant storm, autumn leaves and northern lights.")
             }
         }
     }
@@ -204,7 +204,7 @@ impl ButtonsApp {
             LookPreset::Moderate => {
                 prefs.show_sidebar = true;
                 prefs.shader_backgrounds_enabled = true;
-                prefs.pane_colors_distinct = true;
+                prefs.pane_colors_distinct = false;
                 prefs.calm_mode = false;
                 prefs.motion_speed = MODERATE_MOTION;
                 self.set_preset_bundle(ctx, MODERATE_BUNDLE);
