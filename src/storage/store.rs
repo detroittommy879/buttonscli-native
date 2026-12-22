@@ -785,6 +785,100 @@ impl NativeStore {
         atomic_replace(&path, bytes)
     }
 
+    /// Moves a theme file to `themes/archive/`, where the app does not load
+    /// it. Nothing is deleted; `restore_theme_file` brings it back.
+    pub(crate) fn put_away_theme_file(&self, file_name: &str) -> Result<(), StoreError> {
+        self.move_theme_file(file_name, true)
+    }
+    /// Brings a put-away theme file back. It keeps its name unless a newer
+    /// theme took it.
+    pub(crate) fn restore_theme_file(&self, file_name: &str) -> Result<(), StoreError> {
+        self.move_theme_file(file_name, false)
+    }
+    fn move_theme_file(&self, file_name: &str, away: bool) -> Result<(), StoreError> {
+        validate_theme_file_name(file_name)?;
+        let _lock = self.acquire_root_lock()?;
+        let themes = self.ensure_profile_themes_dir()?;
+        let archive = themes.join("archive");
+        ensure_native_path(&self.root.0, &archive)?;
+        fs::create_dir_all(&archive)?;
+        ensure_native_path(&self.root.0, &archive)?;
+        let (from, to) = if away {
+            (&themes, &archive)
+        } else {
+            (&archive, &themes)
+        };
+        let source = from.join(file_name);
+        ensure_native_path(&self.root.0, &source)?;
+        if !source.is_file() {
+            return Err(StoreError::InvalidDocument);
+        }
+        // Never over a file already there. The name stays otherwise: it is
+        // the theme's ID.
+        let stem = file_name.trim_end_matches(".json");
+        let target = std::iter::once(file_name.to_owned())
+            .chain((2..).map(|number| format!("{stem}-{number}.json")))
+            .map(|name| to.join(name))
+            .find(|path| !path.exists())
+            .ok_or(StoreError::ThemeCollision)?;
+        ensure_native_path(&self.root.0, &target)?;
+        fs::rename(source, target)?;
+        Ok(())
+    }
+    /// The put-away theme files as (file name, theme name), by name.
+    pub(crate) fn put_away_themes(&self) -> Vec<(String, String)> {
+        let archive = self.profile_dir().join("themes").join("archive");
+        if ensure_native_path(&self.root.0, &archive).is_err() {
+            return Vec::new();
+        }
+        let mut themes: Vec<(String, String)> = fs::read_dir(archive)
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            .filter_map(|entry| {
+                let file_name = entry.file_name().into_string().ok()?;
+                validate_theme_file_name(&file_name).ok()?;
+                let name = crate::theme_files::read_theme_file(&entry.path())
+                    .ok()
+                    .and_then(|document| document["metadata"]["name"].as_str().map(str::to_owned))
+                    .unwrap_or_else(|| file_name.clone());
+                Some((file_name, name))
+            })
+            .collect();
+        themes.sort_by_key(|(_, name)| name.to_lowercase());
+        themes
+    }
+    /// Deletes kept-edits files (`metadata.editOf`) nothing in `native.json`
+    /// names that were last changed over `age` ago, with a copy in the
+    /// backups. Run at startup only: a running window can still use one
+    /// before it is saved.
+    pub(crate) fn drop_unused_edits(&self, age: std::time::Duration) -> usize {
+        // No readable settings, no way to tell what is in use.
+        let Ok(settings) = fs::read_to_string(self.native_path()) else {
+            return 0;
+        };
+        let directory = self.profile_dir().join("themes");
+        let mut dropped = 0;
+        for entry in fs::read_dir(directory).into_iter().flatten().flatten() {
+            let Ok(file_name) = entry.file_name().into_string() else {
+                continue;
+            };
+            let old = entry
+                .metadata()
+                .and_then(|metadata| metadata.modified())
+                .is_ok_and(|changed| changed.elapsed().is_ok_and(|since| since > age));
+            // Matched without the profile name: too careful is fine here.
+            let in_use = settings.contains(&format!(":{}\"", file_name.trim_end_matches(".json")));
+            let kept_edits = old
+                && !in_use
+                && crate::theme_files::read_theme_file(&entry.path())
+                    .is_ok_and(|document| crate::theme_files::edit_of(&document).is_some());
+            if kept_edits && self.delete_theme_file(&file_name).is_ok() {
+                dropped += 1;
+            }
+        }
+        dropped
+    }
     pub(crate) fn delete_theme_file(&self, file_name: &str) -> Result<(), StoreError> {
         validate_theme_file_name(file_name)?;
         let _lock = self.acquire_root_lock()?;
@@ -1386,6 +1480,64 @@ mod tests {
         fs::remove_dir_all(native.parent().unwrap()).unwrap();
     }
 
+    #[test]
+    fn unused_old_edits_are_dropped_and_themes_or_used_edits_never_are() {
+        let (native, original) = roots();
+        let store = NativeStore::open(NativeDataRoot(native.clone()), original).unwrap();
+        let file = |mark: &str| {
+            format!(
+                r#"{{"version":1,"metadata":{{"id":"x","name":"X"{mark}}},"theme":{{}},"effects":{{}}}}"#
+            )
+        };
+        let edit = file(r#","editOf":"midnight""#);
+        for (name, text) in [
+            ("theme.json", file("")),
+            ("used-edited.json", edit.clone()),
+            ("unused-edited.json", edit),
+        ] {
+            store
+                .write_theme_file(name, text.as_bytes(), false)
+                .unwrap();
+        }
+        let themes = store.profile_dir().join("themes");
+        assert_eq!(
+            store.drop_unused_edits(std::time::Duration::ZERO),
+            0,
+            "no settings yet"
+        );
+        let preferences = Preferences {
+            theme_id: "personal:default:used-edited".into(),
+            ..Default::default()
+        };
+        store.save(None, &preferences).unwrap();
+        assert_eq!(
+            store.drop_unused_edits(std::time::Duration::from_secs(3600)),
+            0
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        assert_eq!(store.drop_unused_edits(std::time::Duration::ZERO), 1);
+        assert!(themes.join("theme.json").exists());
+        assert!(themes.join("used-edited.json").exists());
+        assert!(!themes.join("unused-edited.json").exists());
+        fs::remove_dir_all(native.parent().unwrap()).unwrap();
+    }
+    #[test]
+    fn put_away_themes_come_back_unchanged_and_never_replace_another() {
+        let (native, original) = roots();
+        let store = NativeStore::open(NativeDataRoot(native.clone()), original).unwrap();
+        store.write_theme_file("snow.json", b"old", false).unwrap();
+        store.put_away_theme_file("snow.json").unwrap();
+        let themes = store.profile_dir().join("themes");
+        assert!(!themes.join("snow.json").exists());
+        assert_eq!(store.put_away_themes().len(), 1);
+        store.write_theme_file("snow.json", b"new", false).unwrap();
+        store.restore_theme_file("snow.json").unwrap();
+        assert_eq!(fs::read(themes.join("snow.json")).unwrap(), b"new");
+        assert_eq!(fs::read(themes.join("snow-2.json")).unwrap(), b"old");
+        assert!(store.put_away_themes().is_empty());
+        assert!(store.put_away_theme_file("../native.json").is_err());
+        fs::remove_dir_all(native.parent().unwrap()).unwrap();
+    }
     #[test]
     fn stale_theme_writer_cannot_overwrite_a_newer_theme_file() {
         let (native, original) = roots();

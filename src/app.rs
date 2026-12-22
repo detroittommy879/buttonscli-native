@@ -423,6 +423,10 @@ pub struct ButtonsApp {
     /// "Save as new theme" field: the theme it was filled in for, the name.
     #[cfg(not(target_arch = "wasm32"))]
     new_theme_name: Option<(String, String)>,
+    #[cfg(not(target_arch = "wasm32"))]
+    theme_shelf: theme_shelf::ThemeShelf,
+    /// Library: themes whose numbered versions are shown one by one.
+    open_theme_versions: std::collections::BTreeSet<String>,
     shortcut_capture: Option<ShortcutAction>,
     shortcut_feedback: Option<ShortcutFeedback>,
     show_settings: bool,
@@ -1389,6 +1393,12 @@ impl ButtonsApp {
             app.import_offer = app.native_revision.is_none()
                 && production_roots().is_ok_and(|(_, legacy)| legacy.0.exists());
             if let Some(store) = &app.native_store {
+                let dropped = store.drop_unused_edits(theme_edits::KEEP_UNUSED_EDITS);
+                if dropped > 0 {
+                    log::info!(
+                        "removed {dropped} old unused theme edits (copies are in debug/backups)"
+                    );
+                }
                 app.theme_load_warnings = app
                     .themes
                     .load_personal(store.profile_name(), &store.profile_dir());
@@ -1527,6 +1537,9 @@ impl ButtonsApp {
             theme_rename: String::new(),
             #[cfg(not(target_arch = "wasm32"))]
             new_theme_name: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            theme_shelf: Default::default(),
+            open_theme_versions: Default::default(),
             shortcut_capture: None,
             shortcut_feedback: None,
             show_settings: false,
@@ -9125,30 +9138,54 @@ impl ButtonsApp {
                 });
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.theme_shelf_section(ui);
         let mut apply = None;
         let mut toggle_favorite = None;
+        let mut toggle_versions = None;
         #[cfg(not(target_arch = "wasm32"))]
         let mut per_tab_theme = None;
         #[cfg(not(target_arch = "wasm32"))]
         let mut all_theme = None;
         ui.scope(|ui| {
-                for (native, label) in [(true, crate::i18n::key("Native themes")), (false, crate::i18n::key("Legacy themes"))] {
-                let group: Vec<_> = matches.iter().copied().filter(|&index| self.themes.all()[index].native_version.is_some() == native).collect();
+                for (section, label) in [("mine", crate::i18n::key("My themes")), ("native", crate::i18n::key("Native themes")), ("legacy", crate::i18n::key("Legacy themes"))] {
+                let group: Vec<_> = matches.iter().copied().filter(|&index| {
+                    let theme = &self.themes.all()[index];
+                    section == match (theme.source, theme.native_version) {
+                        (crate::theme::ThemeSource::Personal, _) => "mine",
+                        (_, Some(_)) => "native",
+                        (_, None) => "legacy",
+                    }
+                }).collect();
                 if group.is_empty() { continue; }
+                // Numbered versions of the user's own themes show as one
+                // entry; a search lists each of them.
+                let entries = if section == "mine" && self.theme_search.trim().is_empty() {
+                    crate::theme_browser::fold_versions(self.themes.all(), &group, &self.preferences.theme_id, &self.open_theme_versions)
+                } else {
+                    group.iter().map(|&index| crate::theme_browser::Entry { index, folded: 0 }).collect()
+                };
                 egui::CollapsingHeader::new(crate::ui_text::spaced_text(ui, crate::i18n::formatted_literal(&self.locale, "{label} ({count})", &[("label", &crate::i18n::literal(&self.locale, label)), ("count", &group.len().to_string())])))
-                    .id_salt(("theme-collection", native))
+                    .id_salt(("theme-collection", section))
                     .default_open(true)
                     .show(ui, |ui| {
                 let compact = self.preferences.theme_browser_compact;
                 let columns = if compact { 1 } else { (ui.available_width() / 284.0).floor().clamp(1.0, 3.0) as usize };
                 let card_width = ((ui.available_width() - 8.0 * (columns - 1) as f32) / columns as f32)
                     .clamp(140.0, 276.0);
-                egui::Grid::new(("theme-card-grid", native))
+                egui::Grid::new(("theme-card-grid", section))
                     .num_columns(columns)
                     .spacing([8.0, 8.0])
                     .show(ui, |ui| {
-                        for (position, index) in group.into_iter().enumerate() {
+                        for (position, crate::theme_browser::Entry { index, folded }) in entries.into_iter().enumerate() {
                             let theme = &self.themes.all()[index];
+                            let family = crate::theme_browser::split_version(&theme.name).0;
+                            let unfolded = self.open_theme_versions.contains(family);
+                            let versions_label = (folded > 0).then(|| crate::i18n::formatted_literal(
+                                &self.locale,
+                                if unfolded { crate::i18n::key("Fold {count} versions") } else { crate::i18n::key("+{count} versions") },
+                                &[("count", &folded.to_string())],
+                            ));
                             let selected = theme.id == self.preferences.theme_id;
                             if compact {
                                 ui.push_id(&theme.id, |ui| {
@@ -9165,6 +9202,11 @@ impl ButtonsApp {
                                             }
                                             if ui.spaced_selectable_label(selected, &theme.name).on_hover_text(&theme.description).clicked() {
                                                 apply = Some((index, false));
+                                            }
+                                            if let Some(label) = &versions_label {
+                                                if ui.spaced_small_button(label).clicked() {
+                                                    toggle_versions = Some(family.to_owned());
+                                                }
                                             }
                                             for swatch in [theme.colors.canvas, theme.colors.panel, theme.colors.accent,
                                                 parse_terminal_swatch(&theme.terminal_colors.red), parse_terminal_swatch(&theme.terminal_colors.green),
@@ -9212,6 +9254,11 @@ impl ButtonsApp {
                                                 .strong()
                                                 .color(theme.colors.text),
                                         );
+                                        if let Some(label) = &versions_label {
+                                            if ui.spaced_small_button(label).clicked() {
+                                                toggle_versions = Some(family.to_owned());
+                                            }
+                                        }
                                         ui.spaced_label(
                                             RichText::new(&theme.description)
                                                 .small()
@@ -9316,6 +9363,11 @@ impl ButtonsApp {
 
         if let Some(id) = toggle_favorite {
             self.preferences.toggle_favorite_theme(&id);
+        }
+        if let Some(family) = toggle_versions {
+            if !self.open_theme_versions.remove(&family) {
+                self.open_theme_versions.insert(family);
+            }
         }
         if let Some((index, calm)) = apply {
             self.apply_theme(index, calm);
@@ -12597,6 +12649,7 @@ impl ButtonsApp {
             return;
         };
         self.theme_load_warnings = self.themes.load_personal(&profile, &profile_dir);
+        self.theme_shelf.reset();
         for warning in &self.theme_load_warnings {
             log::warn!("personal theme: {warning}");
         }
@@ -18229,11 +18282,7 @@ fn saved_shader_index(
 
 #[cfg(not(target_arch = "wasm32"))]
 fn next_theme_version<'a>(name: &str, existing: impl Iterator<Item = &'a str>) -> String {
-    fn split(name: &str) -> (&str, u64) {
-        name.rsplit_once(" v")
-            .and_then(|(base, version)| version.parse().ok().map(|version| (base, version)))
-            .unwrap_or((name, 0))
-    }
+    use crate::theme_browser::split_version as split;
     let (base, initial) = split(name);
     let highest = existing
         .filter_map(|name| {
@@ -18707,6 +18756,8 @@ mod theme_bundles;
 mod theme_edits;
 #[cfg(not(target_arch = "wasm32"))]
 mod theme_repair;
+#[cfg(not(target_arch = "wasm32"))]
+mod theme_shelf;
 #[cfg(not(target_arch = "wasm32"))]
 mod tmux;
 #[cfg(not(target_arch = "wasm32"))]

@@ -11,6 +11,10 @@
 //! "Save as new theme" makes a new one. See docs/dev/LOOK-STATE.md.
 use super::*;
 
+/// Kept edits no pane, bundle or tab group uses are removed at startup when
+/// they are older than this (a copy stays in the debug backups).
+pub(super) const KEEP_UNUSED_EDITS: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+
 /// Where a Save button puts the look being edited.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum ThemeSave {
@@ -555,7 +559,11 @@ impl ButtonsApp {
     /// The digest of a theme's file, if the file is still what was loaded.
     /// Otherwise saving over it would drop what another window or editor
     /// wrote.
-    fn unchanged_theme_digest(&self, store: &NativeStore, id: &str) -> Result<[u8; 32], String> {
+    pub(super) fn unchanged_theme_digest(
+        &self,
+        store: &NativeStore,
+        id: &str,
+    ) -> Result<[u8; 32], String> {
         let file_name = theme_file_name(id);
         let digest = store
             .theme_file_digest(&file_name)
@@ -610,7 +618,7 @@ impl ButtonsApp {
 }
 
 /// `personal:<profile>:<stem>` → `<stem>.json`.
-fn theme_file_name(id: &str) -> String {
+pub(super) fn theme_file_name(id: &str) -> String {
     format!("{}.json", id.rsplit(':').next().unwrap_or(id))
 }
 
