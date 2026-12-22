@@ -552,18 +552,15 @@ fn install_embedded_helper(
     fs::create_dir_all(&helper_dir).map_err(|error| error.to_string())?;
     set_private_directory_permissions(&helper_dir)?;
     let helper_path = helper_dir.join(format!("{file_stem}-{name}.mjs"));
-    if helper_path.is_file() {
-        let current = fs::read(&helper_path).map_err(|error| error.to_string())?;
-        if current != helper_source {
-            return Err(format!(
-                "installed native helper does not match its version hash: {}",
-                helper_path.display()
-            ));
-        }
+    // A damaged copy is written again below; refusing it kept the whole
+    // control API from starting until someone deleted the file.
+    if fs::read(&helper_path).is_ok_and(|current| current == helper_source) {
         return Ok(helper_path);
     }
 
     let temp_path = helper_dir.join(format!(".{name}-{}.tmp", std::process::id()));
+    // Left by a crashed run that had the same process ID.
+    let _ = fs::remove_file(&temp_path);
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -1688,4 +1685,25 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_millis().min(u64::MAX as u128) as u64)
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_damaged_helper_file_is_replaced() {
+        let root = std::env::temp_dir().join(format!(
+            "buttonscli-helper-test-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let path = install_embedded_helper(&root, "helper", b"code").unwrap();
+        fs::write(&path, b"damaged").unwrap();
+        let again = install_embedded_helper(&root, "helper", b"code").unwrap();
+        assert_eq!(again, path);
+        assert_eq!(fs::read(&path).unwrap(), b"code");
+        assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+        fs::remove_dir_all(&root).unwrap();
+    }
 }
