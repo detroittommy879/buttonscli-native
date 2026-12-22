@@ -398,8 +398,12 @@ fn wsl_distribution_shells(distributions: Vec<String>) -> Vec<DetectedShell> {
 #[cfg(windows)]
 fn detect_wsl_distributions() -> Vec<String> {
     let command = executable_path_on_path("wsl.exe").unwrap_or_else(|| "wsl.exe".into());
+    use std::os::windows::process::CommandExt;
+    // Without it a GUI app flashes a console window.
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let Ok(output) = std::process::Command::new(command)
         .args(["--list", "--quiet"])
+        .creation_flags(CREATE_NO_WINDOW)
         .output()
     else {
         return Vec::new();
