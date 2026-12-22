@@ -29,6 +29,10 @@ const GLYPH_BYTES: usize = std::mem::size_of::<TerminalGlyph>();
 /// Fade lengths after which nothing is visible: exp(-3 * 2) is under 1/255
 /// of a typical glyph once the shader's constant step is taken off.
 const VISIBLE_LENGTHS: f32 = 2.0;
+/// A pane missing from this many UI passes is hidden or closed. Counted
+/// in passes, not time: an idle window draws none, and clearing the screen
+/// after a pause must still leave a trail.
+const UNSEEN: u64 = 4;
 
 pub(crate) fn register(ctx: &Context, format: wgpu::TextureFormat) {
     ctx.data_mut(|data| data.insert_temp(Id::new(FORMAT_ID), format));
@@ -59,6 +63,8 @@ struct Trail {
     pending: Vec<TerminalGlyph>,
     /// Shader time when text last left the screen.
     changed_at: Option<f32>,
+    /// The UI pass the pane was last on screen; see [`UNSEEN`].
+    seen: u64,
     frames: Option<Frames>,
 }
 
@@ -149,6 +155,7 @@ impl Trail {
                 pane: Some(pane),
                 font_height: row,
                 last: glyphs,
+                seen: self.seen,
                 ..Default::default()
             };
             return false;
@@ -177,16 +184,28 @@ impl Trail {
     }
 }
 
-fn state(ctx: &Context, terminal: u64) -> Arc<Mutex<Trail>> {
-    ctx.data_mut(|data| {
-        data.get_temp_mut_or_default::<Arc<Mutex<Trail>>>(Id::new(("text-trail", terminal)))
-            .clone()
-    })
+type Trails = HashMap<u64, Arc<Mutex<Trail>>>;
+
+fn with_trails<R>(ctx: &Context, with: impl FnOnce(&mut Trails) -> R) -> R {
+    ctx.data_mut(|data| with(data.get_temp_mut_or_default(Id::new("text-trails"))))
 }
 
 /// Drops a pane's trail and its GPU memory (trails off, motion stopped).
 pub(crate) fn forget(ctx: &Context, terminal: u64) {
-    ctx.data_mut(|data| data.remove::<Arc<Mutex<Trail>>>(Id::new(("text-trail", terminal))));
+    with_trails(ctx, |trails| trails.remove(&terminal));
+}
+
+/// Drops the trails of panes that are closed or hidden behind another tab.
+/// Called once per UI frame.
+pub(crate) fn release_unused(ctx: &Context) {
+    let frame = ctx.cumulative_pass_nr();
+    with_trails(ctx, |trails| {
+        trails.retain(|_, trail| {
+            trail
+                .lock()
+                .is_ok_and(|trail| frame.saturating_sub(trail.seen) <= UNSEEN)
+        });
+    });
 }
 
 /// The trail to paint under this frame's text, or `None` while there is
@@ -209,13 +228,13 @@ pub(crate) fn callback(
         TrailStyle::Drip => 3.0,
     };
     let length = trails.seconds();
-    let trail = state(ctx, terminal);
-    if !trail
-        .lock()
-        .ok()?
-        .update(pane, glyphs, row.max(1.0), time, length)
+    let trail = with_trails(ctx, |trails| trails.entry(terminal).or_default().clone());
     {
-        return None;
+        let mut trail = trail.lock().ok()?;
+        trail.seen = ctx.cumulative_pass_nr();
+        if !trail.update(pane, glyphs, row.max(1.0), time, length) {
+            return None;
+        }
     }
     Some(egui_wgpu::Callback::new_paint_callback(
         pane,

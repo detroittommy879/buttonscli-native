@@ -18934,6 +18934,7 @@ impl eframe::App for ButtonsApp {
         {
             self.advance_motion_clock(ctx.input(|input| input.time));
             crate::plugins::effects::shader_background::release_unused_frames(ctx);
+            crate::plugins::effects::text_trails::release_unused(ctx);
             crate::plugins::effects::shader_background::set_detail(ctx, self.shader_detail_now());
         }
         #[cfg(target_arch = "wasm32")]
