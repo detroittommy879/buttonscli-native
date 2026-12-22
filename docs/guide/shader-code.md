@@ -28,6 +28,9 @@ A single color expression also works, e.g. `mix(c1, c2, 0.5 + 0.5 * sin(p.x + t)
 | `strength` | `f32` | The Strength slider, 0 to 1. |
 | `bg` | `vec3<f32>` | The terminal's background color. |
 | `c1` … `c5` | `vec3<f32>` | The five colors from the Colors row. |
+| `typing()` | `f32` | 1 when a key is pressed in this pane, falling to 0 in 1.5 seconds. |
+| `output()` | `f32` | The same for text the terminal prints. |
+| `mouse()` | `vec2<f32>` | The pointer, in the same coordinates as `p`; far away while it is outside the pane. |
 | your sliders | `f32` | Each slider is available by its name, e.g. `speed`. |
 
 ## Helpers
@@ -111,10 +114,10 @@ The checker rejects code that could hang or crash a GPU driver:
 Errors show under the code with line numbers, and say what to change (for
 example the cost and the limit). **Fix with AI** can repair them.
 
-## Previous frame (experiment)
+## Previous frame
 
-With **Shaders → Create with AI → Options → Feedback** on, code can call
-`prev(q)`: the color this shader drew at position `q` last frame, as a
+Code can call `prev(q)` while **Shaders → Create with AI → Options →
+Feedback** is on (the default for new profiles): the color this shader drew at position `q` last frame, as a
 `vec3<f32>`. That makes trails, ripples, smears and slow build-up possible:
 
 ```wgsl
@@ -132,12 +135,27 @@ return max(new_color, prev(p) * 0.96);
   while motion is paused. The first frame, and every resize, starts from
   black.
 - What is stored is the finished pixel, after Strength.
-- `prev` costs 2. Each pane (and AI result card) that uses it keeps two
-  extra frame-sized images on the GPU; all of them together are capped at
-  about two 4K screens' worth (around 265 MB), oldest dropped first.
-- Feedback is available in every native build and stays off until you enable it.
-  With the switch off, code that calls `prev` does not draw and its error says
+- `prev` costs 2. Each pane that uses it keeps two extra images on the GPU:
+  about 33 MB for a 1080p pane, and never more for one pane, because bigger
+  panes stretch a 1080p picture. They are freed about 10 seconds after the
+  last use, the next time the window redraws.
+- With the switch off, code that calls `prev` does not draw and its error says
   how to turn it on. Create with AI is told about `prev` only while it is on.
+
+## Reacting to the terminal
+
+`typing()`, `output()` and `mouse()` make a background answer to what you do.
+Keep it good-looking when nothing happens too:
+
+```wgsl
+let mist = flow(p * 2.0, t * 0.4);
+let lamp = exp(-length(p - mouse()) * 4.0);
+let glow = c1 * lamp + c2 * output() * mist;
+return mix(bg, tonemap(c4 * mist + glow), strength);
+```
+
+The built-in **Key Ripples**, **Pointer Lantern** and **Output Embers** are
+worth reading. Previews act as if someone were typing.
 
 ## Tricks that look great
 

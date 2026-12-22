@@ -10,7 +10,8 @@ screen. Machines with a GPU use the upstream path unchanged.
 - `src/damage.rs` (new): compares two draw lists; no wgpu, unit tested.
 - `src/retained.rs` (new): the kept picture and the partial render pass.
 - `src/winit.rs`: `Painter` uses them (`accepts_copies`).
-- `src/renderer.rs`: `render_region`, `CallbackTrait::picture_key`.
+- `src/renderer.rs`: `render_region`, `CallbackTrait::picture_key`, and
+  `FontAtlas` in `callback_resources` (text trails draw egui's glyphs).
 
 `BUTTONSCLI_FULL_REDRAW=1` turns it off, to compare pictures or timing.
 Everything else is the crates.io source. Tests:

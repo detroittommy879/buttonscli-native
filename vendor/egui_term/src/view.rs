@@ -52,6 +52,7 @@ pub struct TerminalView<'a> {
     background_gradient: Option<BackgroundGradient>,
     background_callback: Option<egui::PaintCallback>,
     background_rect: Option<Rect>,
+    text_layer: Option<TextLayer<'a>>,
     row_banding_color: Option<Color32>,
     text_backing: Option<crate::TextBacking>,
     row_brightness: u8,
@@ -63,6 +64,25 @@ pub struct TerminalView<'a> {
     draw_bold_bright: bool,
     bindings_layout: BindingsLayout,
 }
+
+/// One glyph as drawn: its place in points, its picture in egui's font atlas
+/// in texels, and its color. Laid out for a GPU instance buffer.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TerminalGlyph {
+    pub min: [f32; 2],
+    pub size: [f32; 2],
+    pub uv_min: [u16; 2],
+    pub uv_max: [u16; 2],
+    pub color: [u8; 4],
+}
+
+/// Gets the pane's rectangle, its row height and every glyph in it; may return something to
+/// paint above the background and text backing, below cells and text.
+type TextLayer<'a> = Box<
+    dyn FnOnce(Rect, f32, Vec<TerminalGlyph>) -> Option<egui::PaintCallback>
+        + 'a,
+>;
 
 #[derive(Clone, Copy, Debug)]
 pub enum BackgroundGradient {
@@ -136,6 +156,7 @@ impl<'a> TerminalView<'a> {
             background_gradient: None,
             background_callback: None,
             background_rect: None,
+            text_layer: None,
             row_banding_color: None,
             text_backing: None,
             row_brightness: 0,
@@ -180,6 +201,23 @@ impl<'a> TerminalView<'a> {
         callback: Option<egui::PaintCallback>,
     ) -> Self {
         self.background_callback = callback;
+        self
+    }
+
+    /// Lets the host draw something made from the text on screen (trails).
+    /// Glyphs are only collected while this is set.
+    pub fn set_text_layer(
+        mut self,
+        layer: Option<
+            impl FnOnce(
+                    Rect,
+                    f32,
+                    Vec<TerminalGlyph>,
+                ) -> Option<egui::PaintCallback>
+                + 'a,
+        >,
+    ) -> Self {
+        self.text_layer = layer.map(|layer| Box::new(layer) as TextLayer<'a>);
         self
     }
 
@@ -737,6 +775,14 @@ impl<'a> TerminalView<'a> {
             }
         }
 
+        // Filled in once every glyph below is known.
+        let text_layer_slot = shapes.len();
+        let mut layer_glyphs =
+            self.text_layer.is_some().then(Vec::<TerminalGlyph>::new);
+        if self.text_layer.is_some() {
+            shapes.push(Shape::Noop);
+        }
+
         // TUIs hide the cursor (DECTCEM) while they draw their own.
         let cursor_visible =
             content.terminal_mode.contains(TermMode::SHOW_CURSOR)
@@ -972,6 +1018,23 @@ impl<'a> TerminalView<'a> {
                     },
                     galley.size(),
                 );
+                if let Some(glyphs) = &mut layer_glyphs {
+                    for glyph in galley.rows.iter().flat_map(|row| &row.glyphs)
+                    {
+                        let uv = glyph.uv_rect;
+                        if uv.is_nothing() {
+                            continue;
+                        }
+                        let min = place.min + glyph.pos.to_vec2() + uv.offset;
+                        glyphs.push(TerminalGlyph {
+                            min: min.into(),
+                            size: uv.size.into(),
+                            uv_min: uv.min,
+                            uv_max: uv.max,
+                            color: fg.to_array(),
+                        });
+                    }
+                }
                 shapes.push(Shape::galley(place.min, galley, fg));
             }
 
@@ -1005,6 +1068,11 @@ impl<'a> TerminalView<'a> {
 
         if let Some(color) = self.row_banding_color {
             shapes.extend(row_banding_shapes(layout.rect, cell_height, color));
+        }
+        if let (Some(layer), Some(glyphs)) = (self.text_layer, layer_glyphs) {
+            if let Some(callback) = layer(layout.rect, cell_height, glyphs) {
+                shapes[text_layer_slot] = Shape::Callback(callback);
+            }
         }
 
         painter.extend(shapes);

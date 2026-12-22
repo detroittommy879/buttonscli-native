@@ -346,6 +346,7 @@ pub(crate) struct Preferences {
     pub(crate) row_banding_brightness: u8,
     /// Frames per second for shaders and other animated effects, all panes.
     pub(crate) animation_fps: u32,
+    pub(crate) shader_detail: ShaderDetail,
     /// Only read: the short-lived "Match display" switch. Profiles that had
     /// it on get 60 FPS; it is never written again.
     #[serde(skip_serializing)]
@@ -390,6 +391,8 @@ pub(crate) struct Preferences {
     /// theme, so applying one cannot turn these back on.
     pub(crate) classic_effects: bool,
     pub(crate) text_backing: TextBacking,
+    /// Text that leaves the screen fades away behind the live text.
+    pub(crate) text_trails: TextTrails,
     /// Mouse wheel speed in Settings and other app lists (1 = egui's own).
     pub(crate) ui_scroll_speed: f32,
     /// Terminal lines moved by one wheel step.
@@ -454,6 +457,7 @@ impl Default for Preferences {
             keyboard: KeyboardPreferences::default(),
             row_banding_brightness: 0,
             animation_fps: 60,
+            shader_detail: ShaderDetail::default(),
             animation_match_display: None,
             notice_seconds: 5,
             check_for_updates: true,
@@ -479,6 +483,7 @@ impl Default for Preferences {
             calm_mode: false,
             classic_effects: true,
             text_backing: TextBacking::default(),
+            text_trails: TextTrails::default(),
             ui_scroll_speed: DEFAULT_UI_SCROLL_SPEED,
             terminal_scroll_lines: 3,
             dock_navigation: DockNavigation::default(),
@@ -698,6 +703,76 @@ impl ShufflePool {
     }
 }
 
+/// How finely shader backgrounds are drawn (Settings → Workspace). Text is
+/// always sharp.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ShaderDetail {
+    /// Full, or half where the processor draws because there is no GPU.
+    #[default]
+    Auto,
+    Full,
+    /// Half as many pixels each way: about a quarter of the work.
+    Half,
+}
+
+/// How text that leaves the screen fades (Look → Text trails).
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum TrailStyle {
+    #[default]
+    Off,
+    /// Stays in place.
+    Fade,
+    /// Rises and curls.
+    Smoke,
+    /// Swirls outward and changes color.
+    Trippy,
+    /// Runs down the pane.
+    Drip,
+}
+
+/// Text trails for every pane; never imported from themes, and Calm hides
+/// them.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub(crate) struct TextTrails {
+    pub(crate) style: TrailStyle,
+    /// Fade length in tenths of a second.
+    pub(crate) length: u8,
+    /// Percent.
+    pub(crate) strength: u8,
+}
+
+impl Default for TextTrails {
+    fn default() -> Self {
+        Self {
+            style: TrailStyle::Off,
+            length: 20,
+            strength: 60,
+        }
+    }
+}
+
+impl TextTrails {
+    pub(crate) const LENGTH: std::ops::RangeInclusive<u8> = 2..=100;
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn seconds(&self) -> f32 {
+        f32::from(
+            self.length
+                .clamp(*Self::LENGTH.start(), *Self::LENGTH.end()),
+        ) / 10.0
+    }
+
+    fn normalize(&mut self) {
+        self.length = self
+            .length
+            .clamp(*Self::LENGTH.start(), *Self::LENGTH.end());
+        self.strength = self.strength.min(100);
+    }
+}
+
 /// Status bar → Look → Override panes.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -910,7 +985,7 @@ impl Default for ShaderLab {
             picture_check: true,
             loops: true,
             cost_limit: Self::DEFAULT_COST_LIMIT,
-            feedback: false,
+            feedback: true,
             design_theme: true,
         }
     }
@@ -1172,6 +1247,7 @@ impl Preferences {
             .clamp(1, MAX_TERMINAL_SCROLL_LINES);
         self.shuffle.normalize();
         self.strength_override.normalize();
+        self.text_trails.normalize();
         self.idle_glow.normalize();
         self.shell_integration.notify_seconds = self
             .shell_integration

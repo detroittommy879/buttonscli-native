@@ -62,6 +62,7 @@ for that.
 | `pane_fonts[pty]` | A pane's own font |
 | `pending_pane_looks` | Bundle/restart looks waiting for terminals to open |
 | `preferences.{dock,status}_background_override` | Right-click colors for the left panel and status bar |
+| `preferences.text_trails` | Text trails for every pane (user's own control, never from themes; `text_trails_now()` hides them while Calm is on or Motion is 0%) |
 | `preferences.text_backing` | Global text backing (a theme's own backing colors win per pane unless "Also in panes whose theme has its own") |
 | `theme_editor` (`editor_session.rs`) | The editor: target (`pane`, `pane_mode`), status line, and `session: Option<EditorSession>` (draft, original, file, timers, live `preview`) |
 | `shuffle.fade` | A cross-fade in progress (presentation only) |

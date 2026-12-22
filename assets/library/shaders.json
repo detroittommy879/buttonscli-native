@@ -1,5 +1,58 @@
 [
   {
+    "name": "Key Ripples",
+    "expression": "// Every key press sends a ring across the water.\nlet drift = flow(p * 1.4 + vec2<f32>(0.0, t * 0.02), t * 0.3);\nlet water = mix(c4, c2 * 0.55, smoothstep(0.3, 0.75, drift));\n// typing() falls from 1 to 0, so age runs from 0 to 1 after a key.\nlet age = 1.0 - sqrt(typing());\nlet d = length((p - vec2<f32>(-0.45, -0.3)) * vec2<f32>(1.0, 1.6));\nlet edge = d - age * reach + (drift - 0.5) * 0.12;\nlet ring = halo(abs(edge), 0.02) + halo(abs(edge + 0.09), 0.014) * 0.45;\nlet glint = ridged(p * 3.0 + vec2<f32>(drift, t * 0.04));\nlet light = c1 * ring * (1.0 - age) * 1.4 + c3 * glint * glint * 0.22;\nreturn mix(bg, tonemap(water * 0.8 + light), strength);",
+    "variables": [
+      {
+        "name": "reach",
+        "min": 0.6,
+        "max": 2.5,
+        "value": 1.6
+      }
+    ],
+    "y_up": true,
+    "colors": [
+      "#8fe8ff",
+      "#1f6f9c",
+      "#7fb4d8",
+      "#061522",
+      "#123449"
+    ]
+  },
+  {
+    "name": "Pointer Lantern",
+    "expression": "// A warm lantern follows the mouse through slow mist.\nlet mist = flow(p * 2.0 + vec2<f32>(t * 0.05, 0.0), t * 0.4);\nlet night = mix(c4, c2 * 0.5, mist * mist);\nlet d = length(p - mouse());\nlet flicker = 0.92 + 0.08 * noise(vec2<f32>(t * 3.0, 1.0));\nlet glow = exp(-d * d / (size * size)) * flicker;\nlet beam = glow * (0.35 + 1.1 * mist);\nlet core = exp(-d * 26.0 / size * 0.35);\nreturn mix(bg, tonemap(night + c1 * beam + c3 * core), strength);",
+    "variables": [
+      {
+        "name": "size",
+        "min": 0.1,
+        "max": 0.8,
+        "value": 0.36
+      }
+    ],
+    "y_up": true,
+    "colors": [
+      "#ffb45c",
+      "#35506e",
+      "#fff0c8",
+      "#070b14",
+      "#1c2a3c"
+    ]
+  },
+  {
+    "name": "Output Embers",
+    "expression": "// Embers rest while the terminal is quiet and rise when it prints.\nlet heat = output();\nlet floor_glow = exp(-(p.y + 0.5) * (5.0 - 2.4 * heat));\nlet smoke = flow(vec2<f32>(p.x * 1.6, p.y * 1.2 - t * 0.12), t * 0.5);\nvar sparks = vec3<f32>(0.0);\nfor (var i = 0; i < 4; i++) {\n    let layer = f32(i);\n    let grid = 5.0 + layer * 3.0;\n    let q = vec2<f32>(p.x * grid + sin(t * 0.6 + p.y * 5.0 + layer) * 0.35, p.y * grid * 0.6 - t * (0.35 + layer * 0.12));\n    let cell = floor(q);\n    let seed = hash(cell + vec2<f32>(layer * 17.0, 3.0));\n    let spot = fract(q) - 0.5 - (hash2(cell + layer) - 0.5) * 0.6;\n    let lit = step(1.0 - 0.16 - 0.4 * heat, seed);\n    let blink = 0.6 + 0.4 * sin(t * 4.0 + seed * 40.0);\n    sparks += mix(c1, c3, seed) * halo(length(spot) - 0.02, 0.045) * lit * blink * (1.0 - layer * 0.18);\n}\nlet fade = clamp(0.95 - (p.y + 0.5) * (1.0 - 0.45 * heat), 0.0, 1.0);\nlet bed = mix(c4, c2, floor_glow) * (0.35 + 0.9 * floor_glow * (0.6 + 0.6 * heat)) * (0.6 + 0.6 * smoke);\nreturn mix(bg, tonemap(bed + sparks * fade * (0.6 + 0.7 * heat)), strength);",
+    "variables": [],
+    "y_up": true,
+    "colors": [
+      "#ff8a3c",
+      "#8c2412",
+      "#ffd98a",
+      "#120707",
+      "#3a1410"
+    ]
+  },
+  {
     "name": "Wild Autumn",
     "expression": "let breeze = wind * (0.32 * t + 0.22 * sin(t * 0.8 + p.y * 1.5));\nlet q = vec2<f32>(p.x - breeze, p.y + t * fall_speed * 0.65) * density;\nlet id = floor(q);\nlet seed = hash(id);\nlet local = fract(q) - vec2<f32>(0.5) - (vec2<f32>(seed, hash(id + vec2<f32>(4.3, 8.1))) - vec2<f32>(0.5)) * 0.28;\nlet angle = seed * 6.283 + t * (0.45 + seed * 0.7) + wind * sin(t + seed * 8.0);\nlet a = vec2<f32>(local.x * cos(angle) - local.y * sin(angle), local.x * sin(angle) + local.y * cos(angle)) / (leaf_size * 0.38);\nlet shape = abs(a.x) / 0.65 + a.y * a.y;\nlet leaf = 1.0 - smoothstep(0.9, 1.04, shape);\nlet vein = (1.0 - smoothstep(0.025, 0.065, abs(a.x))) * (1.0 - smoothstep(0.78, 1.0, abs(a.y)));\nlet branches = (1.0 - smoothstep(0.025, 0.065, abs(fract(a.y * 3.2 - abs(a.x) * 2.0) - 0.5))) * 0.22;\nlet warm = mix(c1, c2, smoothstep(0.15, 0.85, seed));\nlet face = mix(warm, c3, 0.24 * smoothstep(-0.5, 0.5, a.x));\nlet front = mix(face, c5, clamp(vein * 0.65 + branches, 0.0, 0.75));\n\nlet r = vec2<f32>(p.x - breeze * 0.42 + 3.7, p.y + t * fall_speed * 0.28) * density * 1.5;\nlet rid = floor(r);\nlet rs = hash(rid + vec2<f32>(17.2, 9.1));\nlet rl = fract(r) - vec2<f32>(0.5);\nlet ra = rs * 6.283 - t * 0.38;\nlet b = vec2<f32>(rl.x * cos(ra) - rl.y * sin(ra), rl.x * sin(ra) + rl.y * cos(ra)) / (leaf_size * 0.29);\nlet distant = 1.0 - smoothstep(0.88, 1.08, abs(b.x) / 0.6 + b.y * b.y);\nlet haze = cloud(p * 0.65 + vec2<f32>(-t * 0.035, t * 0.025));\nlet base = mix(c4, c3, haze * 0.4) * vec3<f32>(0.62);\nlet back = mix(base, mix(c3, c2, rs) * vec3<f32>(0.75), distant * 0.85);\nlet color = mix(back, front, leaf);\nreturn mix(bg, clamp(color, vec3<f32>(0.0), vec3<f32>(1.0)), strength);",
     "variables": [
