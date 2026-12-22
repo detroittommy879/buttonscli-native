@@ -25,29 +25,36 @@ pub(crate) fn redact_obvious_secrets(input: &str, known_key: Option<&str>) -> St
     if let Some(key) = known_key.filter(|key| key.len() >= 4) {
         text = text.replace(key, "[REDACTED]");
     }
+    text = mask_known_tokens(&mask_url_passwords(&text));
     let mut result = String::with_capacity(text.len());
     let mut redact_next = false;
+    let mut after_api = false;
     for segment in text.split_inclusive(char::is_whitespace) {
+        let word = segment.trim();
+        if word.is_empty() {
+            result.push_str(segment);
+            continue;
+        }
+        // `split_inclusive` leaves whitespace only at the end.
+        let space = &segment[word.len()..];
+        let lower = word.to_ascii_lowercase();
+        let api_key = std::mem::replace(&mut after_api, lower.ends_with("api"))
+            && lower.trim_start_matches(['"', '\'']).starts_with("key");
         if redact_next {
-            if segment.trim().is_empty() {
+            // `KEY = value` and `Authorization: Basic value`: not there yet.
+            if is_delimiter(word) || is_auth_scheme(word) {
                 result.push_str(segment);
                 continue;
             }
-            let leading = segment.len() - segment.trim_start().len();
-            let trailing = segment.len() - segment.trim_end().len();
-            let content_end = segment.len().saturating_sub(trailing).max(leading);
-            result.push_str(&segment[..leading]);
             result.push_str("[REDACTED]");
-            result.push_str(&segment[content_end..]);
+            result.push_str(space);
             redact_next = false;
             continue;
         }
-        let lower = segment.to_ascii_lowercase();
         let marker = [
             "api_key",
             "api-key",
             "apikey",
-            "api key",
             "token",
             "password",
             "secret",
@@ -56,28 +63,29 @@ pub(crate) fn redact_obvious_secrets(input: &str, known_key: Option<&str>) -> St
         ]
         .iter()
         .filter_map(|marker| lower.find(marker).map(|index| (index, marker.len())))
-        .min_by_key(|(index, _)| *index);
-        if let Some((start, length)) = marker {
-            let after = start + length;
-            if let Some(delimiter) = segment[after..].find(['=', ':']) {
-                let value_start = after + delimiter + 1;
-                let leading =
-                    segment[value_start..].len() - segment[value_start..].trim_start().len();
-                let value_start = value_start + leading;
-                let trailing = segment.len() - segment.trim_end().len();
-                let content_end = segment.len().saturating_sub(trailing).max(value_start);
-                result.push_str(&segment[..value_start]);
-                if value_start < content_end {
-                    result.push_str("[REDACTED]");
-                }
-                result.push_str(&segment[content_end..]);
-            } else {
-                result.push_str(&segment[..after]);
-                result.push_str(&segment[after..]);
+        .min_by_key(|(index, _)| *index)
+        .or(api_key.then_some((0, 0)));
+        let Some((start, length)) = marker else {
+            result.push_str(segment);
+            continue;
+        };
+        let after = start + length;
+        let value_start = word[after..]
+            .find(['=', ':'])
+            .map(|delimiter| after + delimiter + 1);
+        match value_start {
+            Some(value_start)
+                if value_start < word.len() && !is_auth_scheme(&word[value_start..]) =>
+            {
+                result.push_str(&word[..value_start]);
+                result.push_str("[REDACTED]");
+                result.push_str(space);
+            }
+            // The value is the next word.
+            _ => {
+                result.push_str(segment);
                 redact_next = true;
             }
-        } else {
-            result.push_str(segment);
         }
     }
     text.clear();
@@ -89,6 +97,78 @@ pub(crate) fn redact_obvious_secrets(input: &str, known_key: Option<&str>) -> St
         .into_iter()
         .rev()
         .collect()
+}
+
+fn is_delimiter(word: &str) -> bool {
+    word.chars().all(|c| matches!(c, '=' | ':' | '>'))
+}
+
+fn is_auth_scheme(word: &str) -> bool {
+    let word = word.trim_matches(['"', '\'']);
+    ["basic", "bearer", "digest", "token"]
+        .iter()
+        .any(|scheme| word.eq_ignore_ascii_case(scheme))
+}
+
+/// `https://user:password@host` keeps everything but the password.
+fn mask_url_passwords(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(found) = rest.find("://") {
+        let (before, tail) = rest.split_at(found + 3);
+        out.push_str(before);
+        let end = tail
+            .find(|c: char| c.is_whitespace() || matches!(c, '/' | '"' | '\'' | '?' | '#'))
+            .unwrap_or(tail.len());
+        rest = tail;
+        if let Some((login, _)) = tail[..end].rsplit_once('@') {
+            if let Some((user, password)) = login.split_once(':') {
+                if !password.is_empty() {
+                    out.push_str(user);
+                    out.push_str(":[REDACTED]");
+                    rest = &tail[login.len()..];
+                }
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Keys that are recognizable by themselves, whatever stands before them.
+fn mask_known_tokens(text: &str) -> String {
+    const PREFIXES: [&str; 13] = [
+        "sk-",
+        "ghp_",
+        "gho_",
+        "ghu_",
+        "ghs_",
+        "github_pat_",
+        "glpat-",
+        "xoxb-",
+        "xoxp-",
+        "AKIA",
+        "ASIA",
+        "AIza",
+        "eyJ",
+    ];
+    const SHORTEST: usize = 16;
+    let part_of_key = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.');
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(part_of_key) {
+        out.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let end = rest.find(|c| !part_of_key(c)).unwrap_or(rest.len());
+        let word = &rest[..end];
+        let key = PREFIXES
+            .iter()
+            .any(|prefix| word.len() >= prefix.len() + SHORTEST && word.starts_with(prefix));
+        out.push_str(if key { "[REDACTED]" } else { word });
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
 }
 
 pub(crate) fn build_system_prompt() -> String {
@@ -116,6 +196,56 @@ mod tests {
             redact_obvious_secrets("token\nprivate-token\nnext", None),
             "token\n[REDACTED]\nnext"
         );
+    }
+
+    #[test]
+    fn values_after_a_space_are_masked() {
+        for (input, expected) in [
+            ("password: hunter2 ok", "password: [REDACTED] ok"),
+            (
+                "{\"token\": \"abc\", \"user\": \"sam\"}",
+                "{\"token\": [REDACTED] \"user\": \"sam\"}",
+            ),
+            ("API_KEY = foo\nnext", "API_KEY = [REDACTED]\nnext"),
+            ("API_KEY=foo next", "API_KEY=[REDACTED] next"),
+            (
+                "Authorization: Basic dXNlcg== next",
+                "Authorization: Basic [REDACTED] next",
+            ),
+            (
+                "Authorization:Bearer abc next",
+                "Authorization:Bearer [REDACTED] next",
+            ),
+            ("your api key: abc next", "your api key: [REDACTED] next"),
+        ] {
+            assert_eq!(redact_obvious_secrets(input, None), expected);
+        }
+    }
+
+    #[test]
+    fn keys_and_url_passwords_are_masked_without_a_label() {
+        for (input, expected) in [
+            (
+                "export X=ghp_abcdefghijklmnopqrstuvwx1234; ls",
+                "export X=[REDACTED]; ls",
+            ),
+            (
+                "git clone https://sam:pw@example.com/a.git",
+                "git clone https://sam:[REDACTED]@example.com/a.git",
+            ),
+            // Ordinary text stays.
+            (
+                "https://example.com:8080/a@b",
+                "https://example.com:8080/a@b",
+            ),
+            (
+                "task-list-of-everything-to-do sk-1",
+                "task-list-of-everything-to-do sk-1",
+            ),
+            ("ünï → done", "ünï → done"),
+        ] {
+            assert_eq!(redact_obvious_secrets(input, None), expected);
+        }
     }
 
     #[test]
