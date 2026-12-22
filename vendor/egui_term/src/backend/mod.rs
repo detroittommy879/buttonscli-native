@@ -892,7 +892,12 @@ impl TerminalBackend {
             let grid = terminal.grid();
             let mut url = String::from(grid.index(*start).c);
             for indexed in grid.iter_from(*start) {
-                url.push(indexed.c);
+                // The second half of a wide character is not part of the link.
+                if !indexed.flags.intersects(
+                    Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER,
+                ) {
+                    url.push(indexed.c);
+                }
                 if indexed.point == *end {
                     break;
                 }
@@ -1113,10 +1118,49 @@ impl TerminalBackend {
         point: Point,
         regex: &mut RegexSearch,
     ) -> Option<Match> {
-        let x = visible_regex_match_iter(terminal, regex)
-            .find(|rm| rm.contains(&point));
-        x
+        let found = visible_regex_match_iter(terminal, regex)
+            .find(|rm| rm.contains(&point))?;
+        let trimmed = trim_link(terminal, found);
+        trimmed.contains(&point).then_some(trimmed)
     }
+}
+
+/// Leave out the punctuation around a link, as Alacritty does: the closing
+/// bracket in "(see https://a.test/b)" and the dot that ends a sentence.
+/// Brackets opened inside the link stay ("/wiki/Rust_(language)").
+fn trim_link<T>(term: &Term<T>, found: Match) -> Match {
+    let grid = term.grid();
+    let (start, end) = found.into_inner();
+    let mut open = (0, 0);
+    // The last character worth keeping so far.
+    let mut last = start;
+    let mut cells = grid.iter_from(start);
+    let mut point = start;
+    let mut character = grid[start].c;
+    loop {
+        match character {
+            '(' => open.0 += 1,
+            '[' => open.1 += 1,
+            ')' if open.0 == 0 => break,
+            ']' if open.1 == 0 => break,
+            ')' => open.0 -= 1,
+            ']' => open.1 -= 1,
+            _ => {},
+        }
+        if !matches!(
+            character,
+            '.' | ',' | ':' | ';' | '?' | '!' | '(' | '[' | '\''
+        ) {
+            last = point;
+        }
+        if point >= end {
+            break;
+        }
+        let Some(cell) = cells.next() else { break };
+        point = cell.point;
+        character = cell.c;
+    }
+    start..=last
 }
 
 fn selection_side(x: f32, size: &TerminalSize) -> Side {
@@ -1603,6 +1647,29 @@ mod scrollback_tests {
         let matches = collect_search_matches(&history, "older").unwrap();
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].start().line, Line(-1));
+    }
+
+    #[test]
+    fn links_end_before_the_punctuation_around_them() {
+        for (text, expected) in [
+            ("(see https://a.test/b).", "https://a.test/b"),
+            ("https://a.test/b, and", "https://a.test/b"),
+            ("https://a.test/w_(x)", "https://a.test/w_(x)"),
+            ("[https://a.test/b](x)", "https://a.test/b"),
+            ("'https://a.test/?a=1&b=2'!", "https://a.test/?a=1&b=2"),
+            ("https://a.test/", "https://a.test/"),
+        ] {
+            let term = mock_term(text);
+            let found = collect_search_matches(&term, r"https://[^\s]+")
+                .unwrap()
+                .remove(0);
+            let trimmed = trim_link(&term, found);
+            let link: String = (trimmed.start().column.0
+                ..=trimmed.end().column.0)
+                .map(|column| term.grid()[Line(0)][Column(column)].c)
+                .collect();
+            assert_eq!(link, expected, "{text}");
+        }
     }
 
     #[test]
