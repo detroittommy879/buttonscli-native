@@ -116,7 +116,8 @@ for (var i = 0; i < 4; i++) {
     let turn = rotate(fract(q) - spot, seed * 6.28 + sin(t * (0.3 + seed * 0.3) + seed * 20.0) * 0.9);
     let flip = 0.55 + 0.45 * abs(cos(t * 0.35 + seed * 15.0));
     let leaf = vec2<f32>(abs(turn.x) / flip, turn.y);
-    let half_width = 0.075 * (1.0 - smoothstep(-0.02, 0.17, abs(leaf.y))) * (1.0 + 0.45 * leaf.y / 0.17);
+    let along = leaf.y / 0.17;
+    let half_width = 0.068 * (1.0 - along * along) * (1.0 - 0.45 * along);
     let edge = 0.008 + 0.006 * k;
     let shape = smoothstep(edge, -edge, leaf.x - half_width) * smoothstep(0.17, 0.14, abs(leaf.y));
     let vein = 1.0 - 0.3 * smoothstep(0.012, 0.0, leaf.x);
@@ -204,7 +205,7 @@ LOOKS = [
      "#131c2c #1a2538 #26344b #344663 #35465f #e8eef6 #a3b1c6 #9cc3ea", "#142033",
      "#101a2b #182840 #21344f #2a405d",
      (SNOW, "#111b2d #263b58 #5d7da3 #9cc3ea #eaf2fa", 1.0,
-      [knob("amount", 0.1, 1.0, 0.5), knob("fall", 0.2, 2.5, 1.0)])),
+      [knob("amount", 0.1, 1.0, 0.36), knob("fall", 0.2, 2.5, 1.0)])),
     ("spring-rain", "Spring Rain", "Fine rain and slow ripples in soft grey-green.", False,
      "#161e1f #1d2829 #293738 #384b4b #394b4b #e5ebe8 #a4b3ae #a5cba6", "#182123",
      "#141c1e #1d2a2c #27383a #2d4141",
