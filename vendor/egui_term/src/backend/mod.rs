@@ -662,6 +662,13 @@ impl TerminalBackend {
         select_all_in_term(&mut terminal);
     }
 
+    /// Drop the selection, if any.
+    pub fn clear_selection(&mut self) {
+        self.content_dirty.store(true, Ordering::Release);
+        self.term.clone().lock().selection = None;
+        self.last_content.selectable_range = None;
+    }
+
     /// Clear the visible screen without sending input to or restarting the shell.
     /// The cleared viewport is retained in scrollback, matching normal `clear` behavior.
     pub fn clear_screen(&mut self) {

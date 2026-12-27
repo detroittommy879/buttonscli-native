@@ -94,6 +94,67 @@ pub(crate) fn safe_button(ui: &mut Ui, text: impl Into<String>) -> Response {
     .inner
 }
 
+/// Whether `ui` is inside a menu (right-click, toolbar or menu bar).
+pub(crate) fn in_menu(ui: &Ui) -> bool {
+    ui.stack().contained_in(egui::UiKind::Menu)
+}
+
+/// A list to pick from, for any place including menus. Use it instead of
+/// `ComboBox` in code a menu can show.
+///
+/// egui 0.31 allows no popup inside a menu: a menu closes on any press
+/// outside its own rectangle, and a combo box's list is drawn outside it. A
+/// click on such an item closed the menu before the click counted, so some
+/// items worked and others did nothing, depending on where the menu stood.
+/// The combo box also stayed "open", which kept keys from the terminal. So
+/// in a menu the list folds out in the menu itself, and stays open, so
+/// several choices can be tried.
+pub(crate) fn drop_down(
+    ui: &mut Ui,
+    id_salt: impl std::hash::Hash,
+    selected: impl Into<WidgetText>,
+    width: Option<f32>,
+    contents: impl FnOnce(&mut Ui),
+) {
+    if in_menu(ui) {
+        egui::CollapsingHeader::new(selected)
+            .id_salt(id_salt)
+            .show(ui, |ui| {
+                let height = ui.spacing().combo_height;
+                // The minimum matters in a row, where little height is "free".
+                egui::ScrollArea::vertical()
+                    .max_height(height)
+                    .min_scrolled_height(height)
+                    .show(ui, contents);
+            });
+        return;
+    }
+    let mut combo = egui::ComboBox::from_id_salt(id_salt).selected_text(selected);
+    if let Some(width) = width {
+        combo = combo.width(width);
+    }
+    combo.show_ui(ui, contents);
+}
+
+/// egui remembers one open popup until something closes it. When the widget
+/// that owned it is gone (its menu, page or window closed), nothing does, and
+/// an "open" popup keeps every key from the terminal. Closes it when no
+/// popup is on screen. With other native windows open the popup may be
+/// theirs, so it is left alone.
+pub(crate) fn close_lost_popup(ctx: &egui::Context) {
+    let lost = ctx.memory(|memory| {
+        memory.any_popup_open()
+            && !memory
+                .areas()
+                .visible_layer_ids()
+                .iter()
+                .any(|layer| layer.order == egui::Order::Foreground)
+    });
+    if lost && ctx.input(|input| input.raw.viewports.len() <= 1) {
+        ctx.memory_mut(|memory| memory.close_popup());
+    }
+}
+
 pub(crate) trait SpacedUi {
     fn spaced_label(&mut self, text: impl Into<WidgetText>) -> Response;
     fn spaced_heading(&mut self, text: impl Into<RichText>) -> Response;
