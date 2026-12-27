@@ -313,6 +313,11 @@ fn custom_fonts_available() -> bool {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn cool_stuff_available() -> bool {
+    // The Store refuses apps with parts that need an administrator, and these
+    // scripts install other software.
+    if crate::msix::is_packaged() {
+        return false;
+    }
     crate::features::access::resolve(
         crate::features::catalog::FeatureKey::CoolStuffInstallers,
         &crate::features::access::RuntimeAccess::default(),

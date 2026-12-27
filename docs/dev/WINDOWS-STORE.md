@@ -40,6 +40,8 @@ Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object Subject -eq 'CN=Bu
 
 - `src/msix.rs::is_packaged()` is the one check. The GitHub release check and
   its setting are off there, because the Store updates the app.
+- Cool Stuff (scripts that install other tools, one as administrator) is hidden:
+  the Store does not accept parts that need elevation.
 - The program folder is read-only and its path changes with every version.
   Hand out `msix::alias()`, never `current_exe()`.
 - `buttonscli.exe` is an app execution alias, so it works from any terminal.
