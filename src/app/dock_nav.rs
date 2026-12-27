@@ -429,6 +429,8 @@ impl ButtonsApp {
         }
         self.text_backing_settings(ui);
         ui.separator();
+        self.panel_background_settings(ui);
+        ui.separator();
         ui.spaced_label(
             RichText::new(crate::i18n::literal(
                 &self.locale,

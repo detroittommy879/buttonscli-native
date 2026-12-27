@@ -222,6 +222,16 @@ that shows the 16 ANSI colors, 256-color and true-color ramps, bold, italic,
 underline, box drawing, wide characters and emoji. Untick it (or close the
 tab) when done.
 
+## Panel backgrounds (experiment)
+
+**Settings → Experimental → Panel backgrounds** adds a gradient, a pattern and
+grain to the left panel, the top bars and the status bar. Each has its own
+strength, and the gradient and pattern can use any color or follow the theme.
+
+It is off by default and separate from themes and bundles: applying a theme
+does not change it, and turning it off brings back the plain panels. If the
+text would get hard to read, the background is drawn weaker.
+
 ## Calm
 
 The **Calm** button next to a theme in the Library applies it without
