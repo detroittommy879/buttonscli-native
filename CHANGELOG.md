@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Panel backgrounds (experiment, off by default).** Settings → Experimental
+  can draw a gradient, a pattern (dots, grid, stripes, lattice, checks, waves)
+  and grain behind the left panel and the bars. It is separate from themes and
+  bundles, which stay as they are.
 - **Everyday looks: ten calm themes**, from plain Charcoal and Linen to First
   Snow, Spring Rain, Autumn Leaves, Winter Village and Northern Lights. Buttons,
   bars and terminal colors are matched and checked for contrast, and nothing

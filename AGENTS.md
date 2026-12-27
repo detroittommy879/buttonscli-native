@@ -373,6 +373,10 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   `nativeAppearance`; `without_classic_effects` strips static, scanlines and
   gradient motion in both presentation paths. Keep new global switches out of
   `NATIVE_APPEARANCE_FIELDS`.
+- Panel backgrounds (`src/app/panel_background.rs`, Settings → Experimental):
+  a panel calls `reserve(ui)` right after its shade and
+  `fill_panel_background` after `.show()`, when its final size is known. Kept
+  out of themes, bundles and look history on purpose.
 - Foldable Settings sections: `folding_section` + `section_open` /
   `toggle_section` (`settings_layout.folded`). The body does not run while
   folded, so side effects (taking a worker result) must not live only there.
