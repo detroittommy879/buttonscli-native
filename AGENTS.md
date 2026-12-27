@@ -274,6 +274,11 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   (`src/ui_text.rs`): egui 0.31 `menu_button`s in one `Ui` share menubar
   state, so hovering a sibling opened it. Keep `spaced_menu_button` for the
   top File/View menus and for submenus (it detects menu context; solo can't).
+  **Never put a popup in a menu** (`ComboBox`, `color_edit_button_*`): a menu
+  closes on a press outside its own rectangle, so popup items outside it do
+  nothing. Use `ui_text::drop_down` and an inline `color_picker_color32`. A
+  `ScrollArea` in a menu needs `min_scrolled_height`, or it stays at egui's
+  first guess and hides entries. Drive menus with `src/app/menu_tests.rs`.
   egui's menu `inner` is only `Some` on the closing frame: tests record
   what the contents drew instead.
 - UI size is `ctx.set_zoom_factor` (`src/app/ui_scale.rs`, 0 = Auto from
