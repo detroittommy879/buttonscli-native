@@ -5,6 +5,9 @@
 - Removed two bundled fonts: **Code New Roman** (its license does not clearly
   allow us to ship it) and **Serious Shanns**. Themes and settings that used
   them switch to JetBrains Mono and Recursive Mono Casual by themselves.
+- Downloads now include the license texts of the bundled fonts.
+- Preparation for the Microsoft Store: an MSIX package. That copy does not
+  look for releases on GitHub, because the Store updates it.
 - **Everyday looks: ten calm themes**, from plain Charcoal and Linen to First
   Snow, Spring Rain, Autumn Leaves, Winter Village and Northern Lights. Buttons,
   bars and terminal colors are matched and checked for contrast, and nothing

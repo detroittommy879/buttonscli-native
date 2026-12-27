@@ -50,6 +50,16 @@ jobs:
           [xml]$report = Get-Content msix-test\wack.xml
           "Overall: $($report.REPORT.OVERALL_RESULT)"
           $report.SelectNodes('//TEST') | ForEach-Object { "$($_.RESULT.InnerText)  $($_.NAME)"; $_.MESSAGES.MESSAGE.TEXT }
+      - name: TEMP pictures in the log
+        if: ${{ !cancelled() }}
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem msix-test\*.png | ForEach-Object {
+            $i = [Drawing.Image]::FromFile($_.FullName); $b = New-Object Drawing.Bitmap $i, 900, ([int](900 * $i.Height / $i.Width))
+            $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+            "PIC $($_.BaseName) $([Convert]::ToBase64String($m.ToArray()))"
+          }
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

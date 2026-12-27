@@ -34,13 +34,8 @@
             <desktop:ExecutionAlias Alias="buttonscli.exe" />
           </uap3:AppExecutionAlias>
         </uap3:Extension>
-      </Extensions>
-    </Application>
-    <!-- The console helper for scripts and AI agents. Not in the Start menu. -->
-    <Application Id="Ctl" Executable="buttonsclictl.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="ButtonsCLI control" Description="Command line helper for ButtonsCLI" AppListEntry="none"
-        BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
-      <Extensions>
+        <!-- The console helper for scripts and AI agents. It cannot be its own
+             Application: the Store takes only one per package. -->
         <uap3:Extension Category="windows.appExecutionAlias" Executable="buttonsclictl.exe" EntryPoint="Windows.FullTrustApplication">
           <uap3:AppExecutionAlias>
             <desktop:ExecutionAlias Alias="buttonsclictl.exe" />

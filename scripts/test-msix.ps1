@@ -68,7 +68,7 @@ function Start-App([string]$arguments) {
     }
 }
 function Stop-App($process) {
-    if (-not $process.HasExited) {
+    if ($process -and -not $process.HasExited) {
         [void]$process.CloseMainWindow()
         if (-not $process.WaitForExit(8000)) { $process.Kill(); $process.WaitForExit() }
     }
@@ -77,6 +77,13 @@ function Stop-App($process) {
 $command = "powershell -NoProfile -ExecutionPolicy Bypass -File $probe"
 $process = Start-App "--shell powershell.exe --command 1 `"$command`""
 Check 'app opens a window' ($null -ne $process)
+if (-not $process) {
+    Get-ChildItem (Join-Path $env:USERPROFILE '.buttonscli-native') -Recurse -File -Include '*.log', '*.txt' -ErrorAction SilentlyContinue |
+        ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
+    Get-Process buttonscli -ErrorAction SilentlyContinue | Format-List Id, MainWindowHandle, Path, StartTime | Out-Host
+    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-3) } -ErrorAction SilentlyContinue |
+        Where-Object { $_.Message -match 'buttonscli' } | ForEach-Object { Write-Host $_.Message }
+}
 foreach ($attempt in 1..60) { if (Test-Path $report) { break }; Start-Sleep -Milliseconds 500 }
 Start-Sleep -Seconds 1
 Save-Screen 'app'
