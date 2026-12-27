@@ -108,8 +108,11 @@ Set-ProcessMitigation -Name buttonscli.exe -Enable DisableNonSystemFonts
 $process = Start-App '--shell powershell.exe'
 Check 'app opens with untrusted fonts blocked' ($null -ne $process)
 if ($process) {
-    $policy = (Get-ProcessMitigation -Id $process.Id).Fonts.DisableNonSystemFonts
-    Check 'the font block is really on for it' ("$policy" -eq 'ON') "$policy"
+    # Ask Windows about the running process: 9 is ProcessFontDisablePolicy, bit 0 DisableNonSystemFonts.
+    Add-Type -Namespace Probe -Name Mitigation -MemberDefinition '[DllImport("kernel32.dll", SetLastError = true)] public static extern bool GetProcessMitigationPolicy(IntPtr process, int policy, out uint flags, UIntPtr length);'
+    $flags = [uint32]0
+    $asked = [Probe.Mitigation]::GetProcessMitigationPolicy($process.Handle, 9, [ref]$flags, [UIntPtr]::new(4))
+    Check 'the font block is really on for it' ($asked -and ($flags -band 1)) "asked: $asked, flags: $flags"
     Start-Sleep -Seconds 5
     Save-Screen 'untrusted-fonts-blocked'
     Stop-App $process
