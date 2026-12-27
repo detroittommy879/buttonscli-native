@@ -14501,7 +14501,8 @@ impl ButtonsApp {
         )
         .on_hover_text(crate::i18n::literal(&self.locale, "Workspace messages such as \"Applied theme bundle\" float over the terminals, then fade. The last one stays on the status bar's SHELL READY hover."));
         #[cfg(not(target_arch = "wasm32"))]
-        if ui
+        if !crate::msix::is_packaged()
+            && ui
             .spaced_checkbox(
                 &mut self.preferences.check_for_updates,
                 crate::i18n::literal(&self.locale, "Check GitHub for a new release at startup"),
