@@ -465,7 +465,7 @@ impl ButtonsApp {
             ui.solo_menu_button("status-look", title, |ui| {
                 ui.set_min_width(260.0);
                 // Taller than a small window: scroll instead of running off it.
-                let height = (ui.ctx().screen_rect().height() - 64.0).max(150.0);
+                let height = (ui.ctx().screen_rect().height() - 24.0).max(150.0);
                 egui::ScrollArea::vertical().id_salt("look-menu").max_height(height).min_scrolled_height(height).show(ui, |ui| {
                 ui.spaced_strong(crate::i18n::literal(&self.locale, "Look"));
                 let mut look = self.current_look().unwrap_or_default();
