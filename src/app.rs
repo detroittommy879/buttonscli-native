@@ -5524,13 +5524,7 @@ impl ButtonsApp {
     fn command_dock_contents(&mut self, ui: &mut egui::Ui, controls_available: bool) {
         self.appearance_background_menu(ui, true);
         let colors = self.colors();
-        ui.visuals_mut().widgets.inactive.bg_fill = colors.dock_button;
-        ui.visuals_mut().widgets.inactive.weak_bg_fill = colors.dock_button;
-        ui.visuals_mut().widgets.hovered.bg_fill = colors.dock_button_hover;
-        ui.visuals_mut().widgets.hovered.weak_bg_fill = colors.dock_button_hover;
-        ui.visuals_mut().widgets.inactive.fg_stroke.color = colors.dock_button_text;
-        ui.visuals_mut().widgets.hovered.fg_stroke.color = colors.dock_button_text;
-        ui.visuals_mut().override_text_color = Some(colors.dock_button_text);
+        dock_style::dock_visuals(ui, &colors);
         apply_zone_style(
             ui,
             &self.font_catalog,
@@ -5623,11 +5617,7 @@ impl ButtonsApp {
             ui.add_space(4.0);
         }
         self.dock_preset_list(ui, &presets, &mut action);
-        if ui
-            .add_sized(
-                [ui.available_width(), 28.0],
-                crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "Add left command")),
-            )
+        if dock_style::dock_wide_button(ui, &crate::i18n::literal(&self.locale, "Add left command"))
             .help_topic("add-command")
             .clicked()
         {
@@ -5654,13 +5644,12 @@ impl ButtonsApp {
             )
             .help_topic("run-command");
         let run = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-        if (ui
-            .add_sized(
-                [ui.available_width(), 30.0],
-                crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "Run in terminal")),
-            )
-            .help_topic("run-command")
-            .clicked()
+        if (dock_style::dock_wide_button(
+            ui,
+            &crate::i18n::literal(&self.locale, "Run in terminal"),
+        )
+        .help_topic("run-command")
+        .clicked()
             || run)
             && !self.command.trim().is_empty()
         {

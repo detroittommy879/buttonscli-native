@@ -393,6 +393,11 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   `with_tint` swaps the visuals and restores them; a `ui.scope` would make
   a child `Ui` and break the dock's wrapping rows. AI Help adds entries
   through `AiHelpCommand::AddToDock` (`CodeKind::dock_entries`).
+- Left-panel buttons are drawn by `dock_button` and laid out by
+  `dock_button_rows` (`src/app/dock_style.rs`), also for folder navigation.
+  Never use `ui.horizontal` for a row of buttons taller than
+  `interact_size.y` (18): it re-centers on each taller widget, so every
+  button sits lower than the one before. Fix the row height first.
 - Shell integration (OSC 133/633): vte ignores these, so
   `session::marks::MarkScanner` finds them in `OutputCapture`'s raw observer
   and keeps a `CommandLog` (exit codes, absolute output positions). Scripts:

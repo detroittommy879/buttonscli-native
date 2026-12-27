@@ -23,6 +23,10 @@
   no longer runs under its buttons, bars have a faint shade, lines follow the
   theme, status bar buttons are one size, and scrollbars stay quiet until you
   point at them. Shaders and gradients fill the whole pane.
+- **Left-panel buttons line up again** and no longer crowd each other: every
+  row is level, reaches both edges, and uses equal columns where the labels
+  fit. The buttons also have a soft shadow and a faint top light, and stay
+  visible on themes that gave them the panel's own color.
 - Light themes: buttons, disabled buttons and strong text are readable.
 - Fixed: a bundle, Look preset or theme picked outside Settings left the
   previous theme's button colors on the menu, status bar and top buttons.

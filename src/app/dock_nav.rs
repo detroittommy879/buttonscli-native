@@ -337,38 +337,41 @@ impl ButtonsApp {
         }
         let mut run = None;
         if options.buttons {
-            wrapping_row(ui, |ui| {
-                for (label, command, hint) in [
-                    (
-                        crate::i18n::key("↑ Up"),
-                        "cd ..",
-                        crate::i18n::key("cd ..  (the parent folder)"),
+            let entries = [
+                (
+                    crate::i18n::key("↑ Up"),
+                    "cd ..",
+                    crate::i18n::key("cd ..  (the parent folder)"),
+                ),
+                (
+                    crate::i18n::key("← Back"),
+                    "cd -",
+                    crate::i18n::key(
+                        "cd -  (the folder you were in before; bash, zsh and PowerShell 7)",
                     ),
-                    (
-                        crate::i18n::key("← Back"),
-                        "cd -",
-                        crate::i18n::key(
-                            "cd -  (the folder you were in before; bash, zsh and PowerShell 7)",
-                        ),
-                    ),
-                    (
-                        crate::i18n::key("~ Home"),
-                        "cd ~",
-                        crate::i18n::key("cd ~  (your home folder)"),
-                    ),
-                    ("ls", "ls", crate::i18n::key("ls  (list this folder)")),
-                ] {
-                    if ui
-                        .spaced_button(if label == "ls" {
-                            label.to_owned()
-                        } else {
-                            crate::i18n::literal(&self.locale, label)
-                        })
-                        .on_hover_text(crate::i18n::literal(&self.locale, hint))
-                        .clicked()
-                    {
-                        run = Some(command.to_owned());
-                    }
+                ),
+                (
+                    crate::i18n::key("~ Home"),
+                    "cd ~",
+                    crate::i18n::key("cd ~  (your home folder)"),
+                ),
+                ("ls", "ls", crate::i18n::key("ls  (list this folder)")),
+            ];
+            let labels = entries.map(|(label, _, _)| {
+                if label == "ls" {
+                    label.to_owned()
+                } else {
+                    crate::i18n::literal(&self.locale, label)
+                }
+            });
+            let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+            dock_style::dock_button_rows(ui, &labels, 0.0, 0.0, |ui, index, size| {
+                let (_, command, hint) = entries[index];
+                if dock_style::dock_button(ui, size, labels[index])
+                    .on_hover_text(crate::i18n::literal(&self.locale, hint))
+                    .clicked()
+                {
+                    run = Some(command.to_owned());
                 }
             });
         }
@@ -398,16 +401,15 @@ impl ButtonsApp {
                     .color(self.colors().muted),
                 );
             } else {
-                wrapping_row(ui, |ui| {
-                    for name in &folders {
-                        let command = folder_cd_command(&dir, name);
-                        if ui
-                            .spaced_button(format!("▸ {name}"))
-                            .on_hover_text(&command)
-                            .clicked()
-                        {
-                            run = Some(command);
-                        }
+                let labels: Vec<String> = folders.iter().map(|name| format!("▸ {name}")).collect();
+                let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+                dock_style::dock_button_rows(ui, &labels, 0.0, 0.0, |ui, index, size| {
+                    let command = folder_cd_command(&dir, &folders[index]);
+                    if dock_style::dock_button(ui, size, labels[index])
+                        .on_hover_text(&command)
+                        .clicked()
+                    {
+                        run = Some(command);
                     }
                 });
             }
