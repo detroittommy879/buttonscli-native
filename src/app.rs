@@ -4508,7 +4508,8 @@ impl ButtonsApp {
 
     fn top_menu(&mut self, ctx: &egui::Context) {
         let colors = self.colors();
-        egui::TopBottomPanel::top("menu")
+        let mut background = None;
+        let panel = egui::TopBottomPanel::top("menu")
             .min_height(31.0)
             .frame(
                 egui::Frame::new()
@@ -4517,6 +4518,7 @@ impl ButtonsApp {
             )
             .show(ctx, |ui| {
                 panel_shade(ui, colors.panel, egui::Margin::symmetric(8, 3));
+                background = Some(panel_background::reserve(ui));
                 apply_zone_style(ui, &self.font_catalog, &self.preferences.typography.shell);
                 ui.horizontal(|ui| {
                     ui.spaced_label(RichText::new("B").strong().color(colors.accent).size(12.0));
@@ -4816,6 +4818,13 @@ impl ButtonsApp {
                     });
                 });
             });
+        self.fill_panel_background(
+            &panel.response,
+            background,
+            panel_background::PanelArea::Bars,
+            colors.panel,
+            0.0,
+        );
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -5098,13 +5107,15 @@ impl ButtonsApp {
             .position(|index| *index == self.focused)
             .unwrap_or(0)
             + 1;
-        egui::TopBottomPanel::top("tabs")
+        let mut background = None;
+        let panel = egui::TopBottomPanel::top("tabs")
             .frame(
                 egui::Frame::new()
                     .fill(colors.tabs_background)
                     .inner_margin(egui::Margin::symmetric(8, 5)),
             )
             .show(ctx, |ui| {
+                background = Some(panel_background::reserve(ui));
                 apply_zone_style(ui, &self.font_catalog, &self.preferences.typography.tabs);
                 let window_focused = ui.input(|input| input.viewport().focused.unwrap_or(true));
                 let button_font = egui::TextStyle::Button.resolve(ui.style());
@@ -5283,6 +5294,13 @@ impl ButtonsApp {
                     self.dispatch_ui_or_notice(None, Action::Reopen, ctx);
                 }
             });
+        self.fill_panel_background(
+            &panel.response,
+            background,
+            panel_background::PanelArea::Bars,
+            colors.tabs_background,
+            0.0,
+        );
     }
 
     fn preset_bar(&mut self, ctx: &egui::Context) {
@@ -5290,7 +5308,8 @@ impl ButtonsApp {
             return;
         }
         let colors = self.colors();
-        egui::TopBottomPanel::top("presets")
+        let mut background = None;
+        let panel = egui::TopBottomPanel::top("presets")
             .min_height(38.0)
             .frame(
                 egui::Frame::new()
@@ -5298,6 +5317,7 @@ impl ButtonsApp {
                     .inner_margin(egui::Margin::symmetric(8, 4)),
             )
             .show(ctx, |ui| {
+                background = Some(panel_background::reserve(ui));
                 apply_zone_style(
                     ui,
                     &self.font_catalog,
@@ -5343,6 +5363,13 @@ impl ButtonsApp {
                     self.open_add_preset_editor(PresetCollection::Commands);
                 }
             });
+        self.fill_panel_background(
+            &panel.response,
+            background,
+            panel_background::PanelArea::Bars,
+            colors.canvas,
+            0.0,
+        );
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -5383,6 +5410,7 @@ impl ButtonsApp {
                     })
                     .inner_margin(if auto_hide { 1.0 } else { 10.0 }),
             );
+        let mut background = None;
         let panel_output = panel.show(ctx, |ui| {
             if auto_hide {
                 if ui
@@ -5401,12 +5429,20 @@ impl ButtonsApp {
                 }
             } else {
                 panel_shade(ui, colors.dock_background, egui::Margin::same(10));
+                background = Some(panel_background::reserve(ui));
                 egui::ScrollArea::vertical()
                     .id_salt("left-command-scroll")
                     .auto_shrink([false, false])
                     .show(ui, |ui| self.command_dock_contents(ui, controls_available));
             }
         });
+        self.fill_panel_background(
+            &panel_output.response,
+            background,
+            panel_background::PanelArea::Left,
+            colors.dock_background,
+            0.0,
+        );
         let rail_rect = panel_output.response.rect;
         if !self.preferences.show_sidebar {
             self.dock_overlay_rect = None;
@@ -5446,6 +5482,7 @@ impl ButtonsApp {
                 screen.right() - rail_rect.left(),
             )
             .unwrap_or(1.0);
+            let mut background = None;
             let response = egui::Area::new(egui::Id::new("command_dock_overlay"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(rail_rect.left_top())
@@ -5457,6 +5494,7 @@ impl ButtonsApp {
                         .stroke(Stroke::new(1.0_f32, colors.border))
                         .inner_margin(10.0)
                         .show(ui, |ui| {
+                            background = Some(panel_background::reserve(ui));
                             egui::ScrollArea::vertical()
                                 .max_height((screen.height() - 24.0).max(80.0))
                                 .show(ui, |ui| {
@@ -5464,6 +5502,13 @@ impl ButtonsApp {
                                 });
                         });
                 });
+            self.fill_panel_background(
+                &response.response,
+                background,
+                panel_background::PanelArea::Left,
+                colors.dock_background,
+                1.0,
+            );
             self.dock_overlay_rect = Some(response.response.rect);
         } else {
             self.dock_overlay_rect = None;
@@ -5633,7 +5678,8 @@ impl ButtonsApp {
             .get(self.focused)
             .map(|tab| self.font_for_pane(tab.id).zone.size)
             .unwrap_or(terminal_size);
-        egui::TopBottomPanel::bottom("status")
+        let mut background = None;
+        let panel = egui::TopBottomPanel::bottom("status")
             // Let egui size the panel from its tallest control and selected
             // font; the fixed height clipped controls after frame margins.
             .min_height(31.0)
@@ -5645,6 +5691,7 @@ impl ButtonsApp {
             )
             .show(ctx, |ui| {
                 panel_shade(ui, colors.status_background, egui::Margin::symmetric(9, 4));
+                background = Some(panel_background::reserve(ui));
                 apply_zone_style(ui, &self.font_catalog, &self.preferences.typography.status_bar);
                 #[cfg(not(target_arch = "wasm32"))]
                 self.appearance_background_menu(ui, false);
@@ -5898,6 +5945,13 @@ impl ButtonsApp {
                 });
                 });
             });
+        self.fill_panel_background(
+            &panel.response,
+            background,
+            panel_background::PanelArea::Bars,
+            colors.status_background,
+            1.0,
+        );
         // The panel reuses last frame's height before measuring this one. When
         // the wrap changes (resize, font, restore), draw again right away so a
         // stale tall or short bar is never left on screen while idle.
@@ -19007,6 +19061,7 @@ mod looks;
 mod notices;
 #[cfg(not(target_arch = "wasm32"))]
 mod pane_look;
+mod panel_background;
 #[cfg(not(target_arch = "wasm32"))]
 mod power;
 #[cfg(not(target_arch = "wasm32"))]

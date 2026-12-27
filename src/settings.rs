@@ -393,6 +393,9 @@ pub(crate) struct Preferences {
     pub(crate) text_backing: TextBacking,
     /// Text that leaves the screen fades away behind the live text.
     pub(crate) text_trails: TextTrails,
+    /// Experimental: gradients, patterns and grain behind the left panel and
+    /// the bars. Never part of a theme or bundle.
+    pub(crate) panel_background: PanelBackground,
     /// Mouse wheel speed in Settings and other app lists (1 = egui's own).
     pub(crate) ui_scroll_speed: f32,
     /// Terminal lines moved by one wheel step.
@@ -484,6 +487,7 @@ impl Default for Preferences {
             classic_effects: true,
             text_backing: TextBacking::default(),
             text_trails: TextTrails::default(),
+            panel_background: PanelBackground::default(),
             ui_scroll_speed: DEFAULT_UI_SCROLL_SPEED,
             terminal_scroll_lines: 3,
             dock_navigation: DockNavigation::default(),
@@ -770,6 +774,91 @@ impl TextTrails {
             .length
             .clamp(*Self::LENGTH.start(), *Self::LENGTH.end());
         self.strength = self.strength.min(100);
+    }
+}
+
+/// Where a panel's gradient color is strongest.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum PanelGradient {
+    Off,
+    /// The top.
+    #[default]
+    Down,
+    /// The bottom.
+    Up,
+    /// The left.
+    Across,
+    /// The top left corner.
+    Diagonal,
+    /// The middle of the top edge.
+    Glow,
+}
+
+/// A small tile repeated over a panel.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum PanelPattern {
+    Off,
+    #[default]
+    Dots,
+    Grid,
+    Stripes,
+    Lattice,
+    Checks,
+    Waves,
+}
+
+/// Settings → Experimental → Panel backgrounds (`app::panel_background`).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub(crate) struct PanelBackground {
+    pub(crate) enabled: bool,
+    pub(crate) left_panel: bool,
+    /// Menu, tabs, command buttons and status bar.
+    pub(crate) bars: bool,
+    pub(crate) gradient: PanelGradient,
+    /// `#rrggbb`; empty follows the theme's accent color.
+    pub(crate) gradient_color: String,
+    /// Percent, like the other strengths here.
+    pub(crate) gradient_strength: u8,
+    pub(crate) pattern: PanelPattern,
+    /// `#rrggbb`; empty follows the theme's text color.
+    pub(crate) pattern_color: String,
+    pub(crate) pattern_strength: u8,
+    /// Points from one repeat to the next.
+    pub(crate) pattern_size: u8,
+    pub(crate) grain: u8,
+}
+
+impl Default for PanelBackground {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            left_panel: true,
+            bars: true,
+            gradient: PanelGradient::default(),
+            gradient_color: String::new(),
+            gradient_strength: 25,
+            pattern: PanelPattern::default(),
+            pattern_color: String::new(),
+            pattern_strength: 25,
+            pattern_size: 14,
+            grain: 15,
+        }
+    }
+}
+
+impl PanelBackground {
+    pub(crate) const PATTERN_SIZE: std::ops::RangeInclusive<u8> = 4..=64;
+
+    pub(crate) fn normalize(&mut self) {
+        self.gradient_strength = self.gradient_strength.min(100);
+        self.pattern_strength = self.pattern_strength.min(100);
+        self.grain = self.grain.min(100);
+        self.pattern_size = self
+            .pattern_size
+            .clamp(*Self::PATTERN_SIZE.start(), *Self::PATTERN_SIZE.end());
     }
 }
 
@@ -1248,6 +1337,7 @@ impl Preferences {
         self.shuffle.normalize();
         self.strength_override.normalize();
         self.text_trails.normalize();
+        self.panel_background.normalize();
         self.idle_glow.normalize();
         self.shell_integration.notify_seconds = self
             .shell_integration
