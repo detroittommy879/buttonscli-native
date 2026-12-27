@@ -37,10 +37,12 @@ pub(crate) fn set_current_entitlement(grant: Option<Entitlement>) -> u64 {
     generation
 }
 
-fn clear_entitlement_if_generation(generation: u64) {
-    if ACCOUNT_GENERATION.load(Ordering::Acquire) == generation {
-        if let Ok(mut current) = entitlement_cache().write() {
-            *current = None;
+/// Stores a background result unless the account changed since `generation`.
+/// Checked under the lock: a sign-out in between must never be undone.
+fn replace_entitlement_if_generation(generation: u64, grant: Option<Entitlement>) {
+    if let Ok(mut current) = entitlement_cache().write() {
+        if ACCOUNT_GENERATION.load(Ordering::Acquire) == generation {
+            *current = grant;
         }
     }
 }
@@ -367,16 +369,14 @@ pub(crate) fn start_entitlement_refresh(
             match refreshed {
                 Ok(entitlements) => {
                     let grant = entitlements.server_grant(expires_at_unix);
-                    if let Ok(mut current) = entitlement_cache().write() {
-                        *current = Some(grant);
-                    }
+                    replace_entitlement_if_generation(generation, Some(grant));
                 }
-                Err(_) => clear_entitlement_if_generation(generation),
+                Err(_) => replace_entitlement_if_generation(generation, None),
             }
             context.request_repaint();
         });
     if result.is_err() {
-        clear_entitlement_if_generation(generation);
+        replace_entitlement_if_generation(generation, None);
     }
 }
 
