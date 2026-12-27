@@ -326,6 +326,42 @@ impl ButtonsApp {
         changed
     }
 
+    /// Whether any pane on screen would show static, scanlines or a moving
+    /// gradient with Classic effects on. Mirrors what `terminal_surface` and
+    /// `paint_terminal_effects` draw.
+    fn classic_effects_on_screen(&self) -> bool {
+        let prefs = &self.preferences;
+        self.visible_panes
+            .iter()
+            .filter_map(|index| self.tabs.get(*index))
+            .any(|tab| {
+                let effects = &self.pane_theme_before_switches(tab.id).0.effects;
+                let shader = prefs.shader_backgrounds_enabled
+                    && prefs.row_banding_brightness == 0
+                    && effects
+                        .shader_background
+                        .as_ref()
+                        .is_some_and(|shader| shader.strength > 0.0);
+                let overlay = !effects.master_disabled
+                    && (effects.scanlines_strength > 0.0
+                        || (effects.static_opacity > 0.0 && effects.static_intensity > 0.0));
+                overlay || (effects.gradient_animation && effects.gradient.is_some() && !shader)
+            })
+    }
+
+    /// Under the Classic effects switch: why it changes nothing right now.
+    /// Few themes have these effects, so the switch looked broken.
+    pub(super) fn classic_effects_note(&self, ui: &mut egui::Ui) {
+        let note = if self.preferences.calm_mode {
+            crate::i18n::key("Calm is on, so these stay off either way.")
+        } else if !self.classic_effects_on_screen() {
+            crate::i18n::key("No theme on screen has these, so this changes nothing right now.")
+        } else {
+            return;
+        };
+        ui.spaced_weak(RichText::new(crate::i18n::literal(&self.locale, note)).small());
+    }
+
     /// The trails to draw now: none while off, or while Calm or a Motion of
     /// 0% keeps the screen still.
     pub(super) fn text_trails_now(&self) -> Option<crate::settings::TextTrails> {
@@ -428,6 +464,9 @@ impl ButtonsApp {
         {
             ui.solo_menu_button("status-look", title, |ui| {
                 ui.set_min_width(260.0);
+                // Taller than a small window: scroll instead of running off it.
+                let height = (ui.ctx().screen_rect().height() - 24.0).max(150.0);
+                egui::ScrollArea::vertical().id_salt("look-menu").max_height(height).min_scrolled_height(height).show(ui, |ui| {
                 ui.spaced_strong(crate::i18n::literal(&self.locale, "Look"));
                 let mut look = self.current_look().unwrap_or_default();
                 if crate::ui_help::region(ui, "look-presets", |ui| {
@@ -459,6 +498,7 @@ impl ButtonsApp {
                     )
                     .on_hover_text(crate::i18n::literal(&self.locale, "TV static, scanlines and moving gradients from themes. Off: no pane shows them, and applying a theme never turns them back on. Shaders are not affected."))
                     .changed();
+                self.classic_effects_note(ui);
                 ui.horizontal(|ui| {
                     if motion_speed_drag(&self.locale, ui, &mut self.preferences.motion_speed) {
                         changed = true;
@@ -478,6 +518,7 @@ impl ButtonsApp {
                 changed |= crate::ui_help::region(ui, "idle-glow", |ui| self.idle_glow_menu(ui));
                 ui.separator();
                 changed |= crate::ui_help::region(ui, "look-display", |ui| self.look_display_section(ui, ctx));
+                });
             })
             .response
             .on_hover_text(

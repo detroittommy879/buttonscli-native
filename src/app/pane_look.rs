@@ -133,6 +133,30 @@ impl ButtonsApp {
     /// exists falls back to the shared look. The editor's live preview is
     /// put on top here (and in `shared_terminal_theme`), never stored.
     pub(super) fn resolve_pane_look(&self, id: u64) -> PaneLook {
+        let (mut presentation, origin, previewing) = self.pane_theme_before_switches(id);
+        self.apply_live_switches(&mut presentation);
+        let (font, font_origin) = self.resolve_pane_font(id);
+        let backing = resolve_text_backing(
+            &self.preferences.text_backing,
+            presentation.text_backing.clone(),
+        );
+        PaneLook {
+            origin,
+            presentation,
+            previewing,
+            font,
+            font_origin,
+            backing,
+        }
+    }
+
+    /// A pane's theme (or the draft previewed on it) before Calm, Classic
+    /// effects and the Strength override, where it comes from, and whether it
+    /// is a preview.
+    pub(super) fn pane_theme_before_switches(
+        &self,
+        id: u64,
+    ) -> (ThemeDefinition, ThemeOrigin, bool) {
         let own = self
             .theme_overrides
             .get(&id)
@@ -165,20 +189,7 @@ impl ButtonsApp {
             presentation = preview.clone();
             previewing = true;
         }
-        self.apply_live_switches(&mut presentation);
-        let (font, font_origin) = self.resolve_pane_font(id);
-        let backing = resolve_text_backing(
-            &self.preferences.text_backing,
-            presentation.text_backing.clone(),
-        );
-        PaneLook {
-            origin,
-            presentation,
-            previewing,
-            font,
-            font_origin,
-            backing,
-        }
+        (presentation, origin, previewing)
     }
 
     /// Whether the pane loop draws this pane from `terminal_presentation_for`
@@ -211,6 +222,20 @@ impl ButtonsApp {
                 FontOrigin::Shared,
             ),
         }
+    }
+
+    /// The one way a control changes a pane's own font (`None`: back to its
+    /// theme's or the shared one). An open edit of that pane adopts it, and it
+    /// is saved once the mouse button is up.
+    pub(super) fn set_pane_font(&mut self, id: u64, font: Option<fonts::PaneFont>) {
+        match font {
+            Some(font) => self.pane_fonts.insert(id, font),
+            None => self.pane_fonts.remove(&id),
+        };
+        if self.theme_editor.pane == Some(id) {
+            self.keep_font_edit();
+        }
+        self.pane_fonts_unsaved = true;
     }
 
     /// The shared look's theme: terminal colors from the terminal source,

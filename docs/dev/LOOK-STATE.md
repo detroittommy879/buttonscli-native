@@ -59,7 +59,7 @@ for that.
 | `preferences.{app,terminal,gradient,effects}_theme_id` | Where each part of the shared look comes from (Apply-to scopes) |
 | `preferences.typography` | Shared fonts (UI and terminal) |
 | `theme_overrides[pty]` | A pane's own theme (keyed by PTY ID, never tab index) |
-| `pane_fonts[pty]` | A pane's own font |
+| `pane_fonts[pty]` | A pane's own font. The pane menu, Settings → Fonts "This terminal" and zoom change it only through `set_pane_font` |
 | `pending_pane_looks` | Bundle/restart looks waiting for terminals to open |
 | `preferences.{dock,status}_background_override` | Right-click colors for the left panel and status bar |
 | `preferences.text_trails` | Text trails for every pane (user's own control, never from themes; `text_trails_now()` hides them while Calm is on or Motion is 0%) |

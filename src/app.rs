@@ -723,6 +723,9 @@ pub struct ButtonsApp {
     theme_overrides: std::collections::BTreeMap<u64, String>,
     #[cfg(not(target_arch = "wasm32"))]
     pane_fonts: std::collections::BTreeMap<u64, fonts::PaneFont>,
+    /// Set by `set_pane_font`; saved once the mouse button is up.
+    #[cfg(not(target_arch = "wasm32"))]
+    pane_fonts_unsaved: bool,
     #[cfg(not(target_arch = "wasm32"))]
     detected_shells: Vec<DetectedShell>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -1840,6 +1843,8 @@ impl ButtonsApp {
             #[cfg(not(target_arch = "wasm32"))]
             pane_fonts: std::collections::BTreeMap::new(),
             #[cfg(not(target_arch = "wasm32"))]
+            pane_fonts_unsaved: false,
+            #[cfg(not(target_arch = "wasm32"))]
             detected_shells: crate::terminal::detected_shells(),
             #[cfg(not(target_arch = "wasm32"))]
             recently_closed: Vec::new(),
@@ -2166,7 +2171,7 @@ impl ButtonsApp {
             let id = tab.id;
             let mut font = self.font_for_pane(id);
             font.zone.size = crate::dock::next_terminal_font_size(font.zone.size, action);
-            self.pane_fonts.insert(id, font);
+            self.set_pane_font(id, Some(font));
         }
     }
 
@@ -2474,12 +2479,8 @@ impl ButtonsApp {
         };
         match action {
             PaneAction::Theme(theme) => self.set_theme_for_tab(index, &theme),
-            PaneAction::Font(font) => {
-                self.pane_fonts.insert(id, font);
-            }
-            PaneAction::UseThemeFont => {
-                self.pane_fonts.remove(&id);
-            }
+            PaneAction::Font(font) => self.set_pane_font(id, Some(font)),
+            PaneAction::UseThemeFont => self.set_pane_font(id, None),
             PaneAction::RandomTheme => {
                 if let Some(theme) = self.random_theme_id(self.theme_for_tab(index)) {
                     self.set_theme_for_tab(index, &theme);
@@ -3853,6 +3854,11 @@ impl ButtonsApp {
         }
         if let Some((id, action)) = pane_action {
             self.perform_pane_action(id, action, context);
+        }
+        // A slider drag changes the font every frame: save when it ends.
+        if self.pane_fonts_unsaved && !ui.input(|input| input.pointer.any_down()) {
+            self.pane_fonts_unsaved = false;
+            self.persist_native_preferences();
         }
     }
 
@@ -13476,7 +13482,7 @@ impl ButtonsApp {
                     true,
                 );
                 if edited != original {
-                    self.pane_fonts.insert(id, edited);
+                    self.set_pane_font(id, Some(edited));
                     ctx.request_repaint_of(egui::ViewportId::ROOT);
                 }
                 if ui
@@ -13486,7 +13492,7 @@ impl ButtonsApp {
                     ))
                     .clicked()
                 {
-                    self.pane_fonts.remove(&id);
+                    self.set_pane_font(id, None);
                     ctx.request_repaint_of(egui::ViewportId::ROOT);
                 }
             }
@@ -14636,6 +14642,7 @@ impl ButtonsApp {
                     crate::i18n::literal(&self.locale, "Classic effects (TV static, scanlines, moving gradients)"),
                 )
                 .on_hover_text(crate::i18n::literal(&self.locale, "Off: no pane shows them, whatever its theme says, and applying a theme never turns them back on. Shader backgrounds are not affected. Also in the status bar's Look menu."));
+                self.classic_effects_note(ui);
                 ui.spaced_label(crate::i18n::literal(&self.locale, "Turn off for standard texture-based static. Calm mode disables motion and noise."));
             }
             ui.spaced_checkbox(
@@ -15732,6 +15739,9 @@ impl ButtonsApp {
             // terminal keys when this window is activated again.
             ctx.memory_mut(|memory| memory.close_popup());
         }
+        if ctx.viewport_id() == egui::ViewportId::ROOT {
+            crate::ui_text::close_lost_popup(ctx);
+        }
         if self.show_localization_onboarding {
             return;
         }
@@ -16312,7 +16322,9 @@ fn font_zone_editor(
         .corner_radius(ui.visuals().widgets.inactive.corner_radius)
         .inner_margin(10.0)
         .show(ui, |ui| {
-            ui.set_min_width((ui.available_width() - 24.0).max(420.0));
+            // A menu has its own width; 420 pt pushed this box past its edge.
+            let minimum = if crate::ui_text::in_menu(ui) { 0.0 } else { 420.0 };
+            ui.set_min_width((ui.available_width() - 24.0).max(minimum));
             ui.spaced_label(RichText::new(crate::i18n::literal(locale, label)).strong().font(catalog.font_id(zone, monospace_only)));
             if !catalog.is_available(&zone.family) {
                 ui.spaced_label(crate::i18n::literal(
@@ -16320,13 +16332,18 @@ fn font_zone_editor(
                     "This font is unavailable. A bundled fallback is active until you choose another font.",
                 ));
             }
-            wrapping_row(ui, |ui| {
-                egui::ComboBox::from_id_salt(("font-family", label))
-                    .selected_text(crate::ui_text::spaced_text(ui,
-                        RichText::new(&zone.family)
-                            .font(FontId::new(13.0, catalog.font_family(zone, monospace_only)))))
-                    .width(270.0)
-                    .show_ui(ui, |ui| {
+            let controls = |ui: &mut egui::Ui| {
+                let selected = crate::ui_text::spaced_text(
+                    ui,
+                    RichText::new(&zone.family)
+                        .font(FontId::new(13.0, catalog.font_family(zone, monospace_only))),
+                );
+                crate::ui_text::drop_down(
+                    ui,
+                    ("font-family", label),
+                    selected,
+                    Some(270.0),
+                    |ui| {
                         for family in catalog.family_names(monospace_only) {
                             let mut preview = zone.clone();
                             preview.family.clone_from(&family);
@@ -16350,23 +16367,28 @@ fn font_zone_editor(
                                 }
                             }
                         }
-                    });
+                    },
+                );
 
                 let weights = catalog.weights_for(&zone.family);
-                egui::ComboBox::from_id_salt(("font-weight", label))
-                    .selected_text(crate::ui_text::spaced_text(ui, crate::i18n::formatted_literal(locale, "{weight} weight", &[("weight", &(zone.weight).to_string())])))
-                    .show_ui(ui, |ui| {
-                        for weight in weights {
-                            ui.spaced_selectable_value(&mut zone.weight, weight, weight.to_string());
-                        }
-                    });
+                let selected = crate::ui_text::spaced_text(ui, crate::i18n::formatted_literal(locale, "{weight} weight", &[("weight", &(zone.weight).to_string())]));
+                crate::ui_text::drop_down(ui, ("font-weight", label), selected, None, |ui| {
+                    for weight in weights {
+                        ui.spaced_selectable_value(&mut zone.weight, weight, weight.to_string());
+                    }
+                });
                 ui.add(egui::Slider::new(&mut zone.size, 8.0..=32.0).suffix(" px"));
                 if !monospace_only {
                     ui.add(
                         egui::Slider::new(&mut zone.letter_spacing, -1.0..=4.0).suffix(crate::i18n::literal(locale, " spacing")),
                     );
                 }
-            });
+            };
+            if crate::ui_text::in_menu(ui) {
+                ui.vertical(controls);
+            } else {
+                wrapping_row(ui, controls);
+            }
             let files = catalog.face_files(&zone.family);
             ui.spaced_label(
                 RichText::new(crate::i18n::formatted_literal(locale, "Loaded from {join}", &[("join", &(files.join(", ")).to_string())]))
@@ -17267,14 +17289,23 @@ fn render_pane_tree(
                 if copy_directly && response.secondary_clicked() {
                     ui.ctx().copy_text(tab.backend.selectable_content());
                     egui_term::note_copied(ui.ctx(), None);
+                    // As in Windows Terminal: a selection left behind made
+                    // every later right-click copy again, and the menu never
+                    // opened.
+                    tab.backend.clear_selection();
                 }
                 if !copy_directly {
                     response.context_menu(|ui| {
                         let mut action = None;
                         ui.set_max_width(420.0);
+                        let menu_height = (ui.ctx().screen_rect().height() - 64.0).max(150.0);
                         egui::ScrollArea::vertical()
                             .id_salt(("pane-action-scroll", tab.id))
-                            .max_height((ui.ctx().screen_rect().height() - 64.0).max(150.0))
+                            .max_height(menu_height)
+                            // Without a minimum the menu stayed at the height
+                            // egui first guessed, which hid the entries below
+                            // Close terminal (Shader, Terminal font).
+                            .min_scrolled_height(menu_height)
                             .show(ui, |ui| {
                                 ui.spaced_strong(&tab.title);
                                 ui.spaced_label(&theme.name);
@@ -19053,6 +19084,8 @@ mod look_api;
 mod look_history;
 #[cfg(not(target_arch = "wasm32"))]
 mod looks;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod menu_tests;
 mod notices;
 #[cfg(not(target_arch = "wasm32"))]
 mod pane_look;

@@ -211,7 +211,24 @@ struct LoadedFace {
     file: String,
     weight: u16,
     kind: FontKind,
+    italic: bool,
+    /// Has letters. Icon fonts do not: a terminal set to one shows the
+    /// fallback font, so picking it looked like nothing happened.
+    letters: bool,
     data: Arc<FontData>,
+}
+
+/// Whether a font is slanted, and whether it has letters.
+fn italic_and_letters(bytes: &[u8]) -> (bool, bool) {
+    let Ok(face) = ttf_parser::Face::parse(bytes, 0) else {
+        return (false, false);
+    };
+    (
+        face.is_italic() || face.is_oblique(),
+        ['a', 'M', '0']
+            .iter()
+            .all(|c| face.glyph_index(*c).is_some()),
+    )
 }
 
 #[derive(Clone, Debug)]
@@ -269,12 +286,15 @@ impl FontCatalog {
         Self {
             faces: FONT_FACES
                 .iter()
-                .map(|face| LoadedFace {
+                .map(|face| (face, italic_and_letters(face.bytes)))
+                .map(|(face, (italic, letters))| LoadedFace {
                     id: face.id.to_owned(),
                     family: face.family.to_owned(),
                     file: face.file.to_owned(),
                     weight: face.weight,
                     kind: face.kind,
+                    italic,
+                    letters,
                     data: Arc::new({
                         let data = FontData::from_static(face.bytes);
                         // Fallback glyphs (★, box drawing) are already
@@ -396,7 +416,8 @@ impl FontCatalog {
             .faces
             .iter()
             .filter(|face| {
-                !monospace_only || matches!(face.kind, FontKind::Mono | FontKind::Symbols)
+                !monospace_only
+                    || (face.letters && matches!(face.kind, FontKind::Mono | FontKind::Symbols))
             })
             .map(|face| face.family.clone())
             .collect::<Vec<_>>();
@@ -550,7 +571,9 @@ impl FontCatalog {
         self.faces
             .iter()
             .filter(|face| face.family == family)
-            .min_by_key(|face| face.weight.abs_diff(weight))
+            // Upright before italic: installed families have both at one
+            // weight, and which came first was down to a hash.
+            .min_by_key(|face| (face.weight.abs_diff(weight), face.italic))
     }
 }
 
@@ -584,6 +607,7 @@ fn load_external_face(path: &Path, source: FontSource) -> Result<LoadedFace, Str
     };
     source_key.hash(&mut hasher);
     let id = format!("installed-font-{:016x}", hasher.finish());
+    let (italic, letters) = italic_and_letters(bytes);
     let display_source = match source {
         FontSource::Custom => "Custom",
         FontSource::System => "System",
@@ -598,6 +622,8 @@ fn load_external_face(path: &Path, source: FontSource) -> Result<LoadedFace, Str
             .to_owned(),
         weight,
         kind,
+        italic,
+        letters,
         data: Arc::new(centered(FontData::from_static(bytes))),
     })
 }
@@ -1066,6 +1092,21 @@ fn nearest_face(family: &str, weight: u16) -> Option<&'static FontFace> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upright_faces_win_and_terminals_are_offered_only_fonts_with_letters() {
+        let mut catalog = FontCatalog::bundled();
+        let index = catalog.faces.iter().position(|face| face.id == "saxmono");
+        let mut slanted = catalog.faces[index.unwrap()].clone();
+        slanted.id = "slanted".into();
+        slanted.italic = true;
+        catalog.faces.insert(0, slanted);
+        let face = catalog.nearest_face("saxmono Bundled", 400).unwrap();
+        assert_eq!(face.id, "saxmono");
+        let names = catalog.family_names(true);
+        assert!(!names.iter().any(|name| name.starts_with("Symbols Nerd")));
+        assert!(names.iter().any(|name| name == "JetBrains Mono Bundled"));
+    }
 
     #[test]
     fn odd_font_metrics_are_centered_and_normal_fonts_left_alone() {

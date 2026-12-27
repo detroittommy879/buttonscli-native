@@ -14,6 +14,19 @@
 - Downloads now include the license texts of the bundled fonts.
 - Preparation for the Microsoft Store: an MSIX package. That copy does not
   look for releases on GitHub, because the Store updates it.
+- Fixed: **Terminal font** in a pane's right-click menu ignored clicks on some
+  fonts, depending on where the menu stood. Shuffle's **From** list in the Look
+  menu had the same fault. The lists now open inside the menu and stay open, so
+  you can try several.
+- Fixed: a pane's right-click menu hid its last entries (Shader, Terminal font)
+  until you scrolled it.
+- Fixed: the terminal could stop taking keys after a menu closed.
+- Fixed: after right-click copied a selection, right-click never opened the menu
+  again. Copying now clears the selection.
+- Fixed: installed fonts could show in italic; upright is now preferred. Icon
+  fonts without letters are no longer offered for terminals.
+- **Classic effects** says when it changes nothing, because no theme on screen
+  has static, scanlines or a moving gradient, or because Calm is on.
 - **Everyday looks: ten calm themes**, from plain Charcoal and Linen to First
   Snow, Spring Rain, Autumn Leaves, Winter Village and Northern Lights. Buttons,
   bars and terminal colors are matched and checked for contrast, and nothing
