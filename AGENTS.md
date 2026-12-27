@@ -425,6 +425,12 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   viewport; detached viewports don't inherit it). Source art is in
   `.private/icons/` (gitignored): never `include_bytes!` from there.
 
+- Microsoft Store package (MSIX): `docs/dev/WINDOWS-STORE.md`. `msix::is_packaged()`
+  is the one check; in a package never hand out `current_exe()` paths (use
+  `msix::alias`). The *MSIX package* workflow installs and starts it on Windows.
+- Bundled fonts: add the license to `assets/fonts/NOTICE.md` and
+  `packaging/font-licenses.sh`. To drop a font, map its name in
+  `fonts::current_family_name` so old themes and settings still load.
 - One-line installers: `packaging/install/install.{sh,ps1,cmd}`, served at
   `https://buttonscli.com/install.*` (copy them to the amp web root after edits).
   They resolve the version from the `releases/latest` redirect and depend on the
@@ -498,6 +504,8 @@ cargo build --locked --release --bin buttonscli
 - Without a GPU, `vendor/egui-wgpu` redraws only changed regions
   (`BUTTONSCLI.md` there; `BUTTONSCLI_FULL_REDRAW=1` compares). A paint callback
   must return a `picture_key` covering everything it draws, or `None`.
+- Windows draws with Vulkan first and falls back to DirectX 12 (`src/main.rs`,
+  `wgpu` feature `dx12`). GitHub's Windows runners have only DirectX 12.
 - Installed fonts are mapped, never read whole or given to egui as owned data
   (egui copies those).
 - Use `wrapping_row` for button rows: egui's centered `horizontal_wrapped` can make

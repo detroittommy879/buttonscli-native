@@ -1,0 +1,60 @@
+name: MSIX package
+
+# Builds the Microsoft Store package with a throwaway test certificate, then
+# installs and starts it on a clean Windows machine. Runs when packaging files
+# change, or from the Actions tab. docs/dev/WINDOWS-STORE.md has the details.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/msix.yml
+      - packaging/msix/**
+      - scripts/build-msix.ps1
+      - scripts/test-msix.ps1
+      - src/msix.rs
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # A quicker build than a release: this job checks the package, not speed.
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked --bin buttonscli
+      - name: Build the test package
+        shell: pwsh
+        run: ./scripts/build-msix.ps1 -SelfSign
+      - name: Install it and check the app
+        id: test
+        shell: powershell
+        run: ./scripts/test-msix.ps1 -Package (Get-Item target/msix/*-test.msix).FullName -Certificate target/msix/ButtonsCLI-test.cer
+      # Microsoft's own pre-check for Store packages. Some of its tests do not
+      # run on Windows Server, so its report is information, not a gate.
+      - name: Windows App Certification Kit
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        continue-on-error: true
+        shell: powershell
+        timeout-minutes: 15
+        run: |
+          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          & $kit reset
+          & $kit test -appxpackagepath (Get-Item target/msix/*-test.msix).FullName -reportoutputpath "$PWD\msix-test\wack.xml"
+          [xml]$report = Get-Content msix-test\wack.xml
+          "Overall: $($report.REPORT.OVERALL_RESULT)"
+          $report.SelectNodes('//TEST') | ForEach-Object { "$($_.RESULT.InnerText)  $($_.NAME)"; $_.MESSAGES.MESSAGE.TEXT }
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: msix-test
+          path: |
+            target/msix/*.msix
+            target/msix/*.cer
+            msix-test/

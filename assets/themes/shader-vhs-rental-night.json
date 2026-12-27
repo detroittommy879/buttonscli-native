@@ -63,7 +63,7 @@
         "fontWeight": 500
       },
       "statusBar": {
-        "fontFamily": "'Code New Roman Bundled', 'JetBrains Mono Bundled', 'Cascadia Mono', 'Consolas', monospace",
+        "fontFamily": "'JetBrains Mono Bundled', 'Cascadia Mono', 'Consolas', monospace",
         "googleFont": "",
         "fontWeight": 600
       }
@@ -73,7 +73,7 @@
       "foreground": "#f2efe6",
       "cursor": "#ffd23f",
       "selectionBackground": "#3d3360",
-      "fontFamily": "Code New Roman Bundled",
+      "fontFamily": "JetBrains Mono Bundled",
       "fontSize": 15,
       "fontWeight": 400,
       "useGradient": true,

@@ -48,6 +48,8 @@ pub mod i18n;
 mod layout;
 mod library;
 mod look_format;
+#[cfg(not(target_arch = "wasm32"))]
+mod msix;
 pub mod plugins;
 #[cfg(not(target_arch = "wasm32"))]
 mod scrollbar;

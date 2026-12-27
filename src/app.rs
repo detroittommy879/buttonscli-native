@@ -313,6 +313,11 @@ fn custom_fonts_available() -> bool {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn cool_stuff_available() -> bool {
+    // The Store refuses apps with parts that need an administrator, and these
+    // scripts install other software.
+    if crate::msix::is_packaged() {
+        return false;
+    }
     crate::features::access::resolve(
         crate::features::catalog::FeatureKey::CoolStuffInstallers,
         &crate::features::access::RuntimeAccess::default(),
@@ -14555,7 +14560,8 @@ impl ButtonsApp {
         )
         .on_hover_text(crate::i18n::literal(&self.locale, "Workspace messages such as \"Applied theme bundle\" float over the terminals, then fade. The last one stays on the status bar's SHELL READY hover."));
         #[cfg(not(target_arch = "wasm32"))]
-        if ui
+        if !crate::msix::is_packaged()
+            && ui
             .spaced_checkbox(
                 &mut self.preferences.check_for_updates,
                 crate::i18n::literal(&self.locale, "Check GitHub for a new release at startup"),

@@ -417,7 +417,7 @@
     },
     "typography": {
       "assistant": {
-        "fontFamily": "Code New Roman Bundled",
+        "fontFamily": "JetBrains Mono Bundled",
         "fontSize": 13.0,
         "fontWeight": 400,
         "googleFont": "",

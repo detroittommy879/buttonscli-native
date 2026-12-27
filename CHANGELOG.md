@@ -6,6 +6,14 @@
   can draw a gradient, a pattern (dots, grid, stripes, lattice, checks, waves)
   and grain behind the left panel and the bars. It is separate from themes and
   bundles, which stay as they are.
+- Removed two bundled fonts: **Code New Roman** (its license does not clearly
+  allow us to ship it) and **Serious Shanns**. Themes and settings that used
+  them switch to JetBrains Mono and Recursive Mono Casual by themselves.
+- Fixed: on Windows PCs without a Vulkan driver (virtual machines, some remote
+  desktops) the app closed without showing a window. It now uses DirectX 12.
+- Downloads now include the license texts of the bundled fonts.
+- Preparation for the Microsoft Store: an MSIX package. That copy does not
+  look for releases on GitHub, because the Store updates it.
 - **Everyday looks: ten calm themes**, from plain Charcoal and Linen to First
   Snow, Spring Rain, Autumn Leaves, Winter Village and Northern Lights. Buttons,
   bars and terminal colors are matched and checked for contrast, and nothing
