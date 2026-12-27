@@ -1337,12 +1337,7 @@ fn normalize_family(stack: &str) -> String {
         .unwrap_or(stack)
         .trim()
         .trim_matches(['\'', '"']);
-    match first {
-        "Jet Brains Mono Bundled" => "JetBrains Mono Bundled",
-        "i A Writer Mono S Bundled" => "iA Writer Mono S Bundled",
-        other => other,
-    }
-    .to_owned()
+    fonts::current_family_name(first).to_owned()
 }
 
 fn string_at<'a>(value: &'a Value, key: &str) -> Option<&'a str> {

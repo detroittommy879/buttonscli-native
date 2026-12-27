@@ -355,7 +355,7 @@
     },
     "typography": {
       "shell": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "googleFont": "",
         "fontSize": 13,
         "fontWeight": 500,
@@ -364,7 +364,7 @@
         "lineHeight": 1.45
       },
       "tabs": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "googleFont": "",
         "fontSize": 13,
         "fontWeight": 500,
@@ -372,7 +372,7 @@
         "textTransform": "none"
       },
       "presetDock": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "googleFont": "",
         "fontSize": 12,
         "fontWeight": 500,
@@ -380,7 +380,7 @@
         "textTransform": "none"
       },
       "settings": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "googleFont": "",
         "fontSize": 14,
         "fontWeight": 500,
@@ -388,7 +388,7 @@
         "textTransform": "none"
       },
       "assistant": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "googleFont": "",
         "fontSize": 13,
         "fontWeight": 500,
@@ -397,7 +397,7 @@
         "textDecoration": "none"
       },
       "statusBar": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "googleFont": "",
         "fontSize": 12,
         "fontWeight": 500,

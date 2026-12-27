@@ -15,7 +15,6 @@ use std::sync::Arc;
 pub enum FontKind {
     Ui,
     Mono,
-    Novelty,
     Symbols,
     Emoji,
 }
@@ -167,25 +166,11 @@ pub static FONT_FACES: &[FontFace] = &[
     ),
     face!("roboto-100", "Roboto Bundled", "Roboto-Thin.ttf", 100, Ui),
     face!(
-        "serious-shanns",
-        "Serious Shanns Bundled",
-        "SeriousShanns-Light.otf",
-        300,
-        Novelty
-    ),
-    face!(
         "symbols-nerd",
         "Symbols Nerd Font Mono Bundled",
         "SymbolsNerdFontMono-Regular.ttf",
         400,
         Symbols
-    ),
-    face!(
-        "code-new-roman",
-        "Code New Roman Bundled",
-        "cnr.otf",
-        400,
-        Ui
     ),
     face!(
         "ia-writer-mono",
@@ -236,8 +221,7 @@ pub(crate) struct FontCatalog {
 
 /// egui puts a font's whole line gap below the text and trusts its ascent,
 /// so fonts with unusual metrics drew text high or low in buttons and tab
-/// labels (Code New Roman sat 0.17 em high; saxmono's caps reached above
-/// its row and were clipped). Shift glyphs so capital letters sit in the
+/// labels (saxmono's caps reached above its row and were clipped). Shift glyphs so capital letters sit in the
 /// middle of the row, never so far that descenders or capitals leave it.
 /// Well-behaved fonts (Roboto, JetBrains Mono) move less than 0.02 em and
 /// are left alone.
@@ -891,9 +875,28 @@ pub const DEFAULT_UI_FONT: &str = "Go Noto Current Bundled";
 pub const DEFAULT_DISPLAY_FONT: &str = "Recursive Sans Csl St Bundled";
 pub const DEFAULT_MONO_FONT: &str = "Recursive Mono Csl St Bundled";
 
+/// Today's name for a font family: older spellings, and the closest bundled
+/// face for families that are no longer shipped (see `assets/fonts/NOTICE.md`).
+/// Saved settings, themes and bundles keep loading with the replacement.
+pub fn current_family_name(family: &str) -> &str {
+    match family {
+        "Jet Brains Mono Bundled" => "JetBrains Mono Bundled",
+        "i A Writer Mono S Bundled" => "iA Writer Mono S Bundled",
+        "Serious Shanns Bundled" | "Serious Shanns" => "Recursive Mono Csl St Bundled",
+        "Code New Roman Bundled" | "Code New Roman" => "JetBrains Mono Bundled",
+        other => other,
+    }
+}
+
+fn read_family<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let family = String::deserialize(deserializer)?;
+    Ok(current_family_name(&family).to_owned())
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct FontZone {
+    #[serde(deserialize_with = "read_family")]
     pub family: String,
     pub size: f32,
     pub weight: u16,
@@ -1017,11 +1020,7 @@ pub fn weights_for(family: &str) -> Vec<u16> {
 }
 
 pub fn resolve_bundled_family(requested: &str, monospace_only: bool) -> String {
-    let requested = match requested {
-        "Jet Brains Mono Bundled" => "JetBrains Mono Bundled",
-        "i A Writer Mono S Bundled" => "iA Writer Mono S Bundled",
-        other => other,
-    };
+    let requested = current_family_name(requested);
     let families = family_names(monospace_only);
     if let Some(family) = families.iter().find(|family| **family == requested) {
         return (*family).to_owned();
@@ -1077,8 +1076,6 @@ mod tests {
         for id in ["roboto-400", "jetbrains-mono-400"] {
             assert!(shift(id).abs() < 0.02, "{id}: {}", shift(id));
         }
-        // Code New Roman puts a 0.17 em line gap under its text.
-        assert!(shift("code-new-roman") > 0.1, "{}", shift("code-new-roman"));
         // saxmono's row is too short to center; it moves only as far as
         // its descenders allow.
         let sax = shift("saxmono");
@@ -1122,12 +1119,34 @@ mod tests {
 
     #[test]
     fn bundled_face_catalog_has_expected_families() {
-        assert_eq!(FONT_FACES.len(), 27);
-        assert_eq!(family_names(false).len(), 20);
+        assert_eq!(FONT_FACES.len(), 25);
+        assert_eq!(family_names(false).len(), 18);
         assert_eq!(family_names(true).len(), 12);
         assert!(family_names(false).contains(&"Roboto Bundled"));
         assert!(family_names(false).contains(&"Noto Sans KR Bundled"));
         assert!(!family_names(true).contains(&"Noto Sans KR Bundled"));
+    }
+
+    #[test]
+    fn removed_fonts_load_as_a_bundled_replacement() {
+        for (old, new) in [
+            ("Serious Shanns Bundled", "Recursive Mono Csl St Bundled"),
+            ("Code New Roman Bundled", "JetBrains Mono Bundled"),
+        ] {
+            assert!(!family_names(false).contains(&old));
+            assert!(family_names(true).contains(&new));
+            for monospace_only in [false, true] {
+                assert_eq!(resolve_bundled_family(old, monospace_only), new);
+            }
+            // Saved settings, pane fonts and bundles hold font zones.
+            let zone: FontZone =
+                serde_json::from_value(serde_json::json!({"family": old, "size": 17.0})).unwrap();
+            assert_eq!((zone.family.as_str(), zone.size), (new, 17.0));
+        }
+        // The user's own installed copy is theirs to keep.
+        let own = "Code New Roman (System)";
+        let zone: FontZone = serde_json::from_value(serde_json::json!({"family": own})).unwrap();
+        assert_eq!(zone.family, own);
     }
 
     #[test]
