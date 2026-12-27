@@ -500,6 +500,8 @@ cargo build --locked --release --bin buttonscli
 - Without a GPU, `vendor/egui-wgpu` redraws only changed regions
   (`BUTTONSCLI.md` there; `BUTTONSCLI_FULL_REDRAW=1` compares). A paint callback
   must return a `picture_key` covering everything it draws, or `None`.
+- Windows draws with Vulkan first and falls back to DirectX 12 (`src/main.rs`,
+  `wgpu` feature `dx12`). GitHub's Windows runners have only DirectX 12.
 - Installed fonts are mapped, never read whole or given to egui as owned data
   (egui copies those).
 - Use `wrapping_row` for button rows: egui's centered `horizontal_wrapped` can make

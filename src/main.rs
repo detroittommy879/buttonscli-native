@@ -52,6 +52,20 @@ fn main() -> eframe::Result {
             result => return result,
         }
     }
+    // Vulkan comes with the graphics card's driver. Virtual machines, remote
+    // desktops and PCs without that driver have only DirectX 12, which every
+    // Windows 10 and 11 can also draw on the CPU.
+    #[cfg(windows)]
+    if eframe::wgpu::Backends::from_env().is_none() {
+        use eframe::wgpu::Backends;
+        match run(Some(Backends::VULKAN | Backends::GL), startup.clone()) {
+            Err(eframe::Error::Wgpu(error)) => {
+                log::warn!("Vulkan could not draw the window ({error}); trying DirectX 12");
+                return run(Some(Backends::DX12), startup);
+            }
+            result => return result,
+        }
+    }
     run(None, startup)
 }
 

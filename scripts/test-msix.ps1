@@ -114,7 +114,6 @@ if ($process) {
     Save-Screen 'untrusted-fonts-blocked'
     Stop-App $process
 }
-Set-ProcessMitigation -Name buttonscli.exe -Remove
 
 Remove-AppxPackage $installed.PackageFullName
 Check 'package uninstalls' ($null -eq (Get-AppxPackage -Name 'ButtonsCLI.Test'))
