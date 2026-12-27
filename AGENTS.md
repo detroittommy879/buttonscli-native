@@ -640,6 +640,10 @@ cargo build --locked --release --bin buttonscli
   See `docs/dev/LOCAL-FEATURE-FLAGS.md` for gated-feature testing.
 - `vendor/alacritty_terminal` tests cannot run here (not a workspace member, dev-deps):
   put tests for fork changes in `egui_term` (it calls `selection_to_string` etc.).
+- Text from the terminal or a file name that ends up in a typed command goes
+  through `dock_nav::cd_command`'s rules: cmd does not treat single quotes as
+  quotes, and PowerShell ends strings at curly quotes. No safe form: no button.
+- Known holes in dependencies: `cargo audit` (compatible updates: `cargo update -p`).
 - Cargo Git installation can retain local vendor patches; crates.io publication cannot
   use path-only dependencies. See `docs/dev/CARGO-INSTALL.md`. Do not replace forks with upstream
   releases merely to make packaging pass.

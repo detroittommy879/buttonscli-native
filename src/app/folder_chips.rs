@@ -53,7 +53,9 @@ pub(super) fn folder_spans(rows: &[(String, Vec<bool>)]) -> Vec<FolderSpan> {
                 // share it: `src` and `src.txt`).
                 let colored_ok =
                     !colored.contains(&true) || colored.get(column).copied().unwrap_or(false);
-                if before_ok && after_ok && colored_ok {
+                let command = dock_nav::folder_cd_command(&dir, name)
+                    .filter(|_| before_ok && after_ok && colored_ok);
+                if let Some(command) = command {
                     // Rows hold one entry per character; wide ones (CJK)
                     // fill two cells on screen.
                     let cells = |chars: &[char]| {
@@ -67,7 +69,7 @@ pub(super) fn folder_spans(rows: &[(String, Vec<bool>)]) -> Vec<FolderSpan> {
                         column: cells(&chars[..column]),
                         width: cells(&needle),
                         name: name.clone(),
-                        command: dock_nav::folder_cd_command(&dir, name),
+                        command,
                     });
                 }
                 from = end.max(column + 1);

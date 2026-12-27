@@ -53,6 +53,13 @@
   `mouse()`, and Create with AI knows about them. New built-in shaders show
   it: **Key Ripples**, **Pointer Lantern** and **Output Embers**.
 - Shaders look smoother: slow dark gradients no longer show bands.
+- Security: a folder with a specially made name (from a download, say) could
+  run a command when its folder button was clicked. Such folders get no button.
+- Security: on Linux and macOS, other users of the computer can no longer read
+  `~/.buttonscli-native` (settings, logs, terminal history).
+- Security: updated bundled libraries with published fixes, among them the one
+  that reads theme files.
+- Fixed: on Windows, a theme named like a device (Con, Nul, COM1) was not saved.
 - **Settings → Workspace → Shader detail** draws shaders at half resolution
   for about a quarter of the shader work. Auto does that by itself on
   computers without a graphics chip.

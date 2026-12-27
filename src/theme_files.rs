@@ -31,8 +31,21 @@ pub(crate) fn suggested_file_name(name: &str) -> String {
     if stem.is_empty() {
         stem = "custom-theme".into();
     }
+    if is_windows_device(&stem) {
+        stem.push_str("-theme");
+    }
     stem.truncate(80);
     format!("{stem}.json")
+}
+
+/// Windows opens a device instead of a file for these names, whatever the
+/// extension: a theme called "Nul" would be written nowhere.
+fn is_windows_device(stem: &str) -> bool {
+    matches!(stem, "con" | "prn" | "aux" | "nul")
+        || ["com", "lpt"].iter().any(|port| {
+            stem.strip_prefix(port)
+                .is_some_and(|number| matches!(number.as_bytes(), [b'0'..=b'9']))
+        })
 }
 
 pub(crate) fn unique_file_name(directory: &Path, name: &str) -> String {
@@ -518,6 +531,19 @@ fn now_rfc3339() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn theme_files_never_get_a_windows_device_name() {
+        for (name, file) in [
+            ("Nul", "nul-theme.json"),
+            ("COM1", "com1-theme.json"),
+            ("Con", "con-theme.json"),
+            ("Comet", "comet.json"),
+            ("com10", "com10.json"),
+        ] {
+            assert_eq!(suggested_file_name(name), file);
+        }
+    }
 
     #[test]
     fn theme_prompt_examples_import_through_the_current_loader() {
