@@ -1,6 +1,6 @@
 # Builds the Windows MSIX package from already built release binaries:
 #
-#   cargo build --release --locked --bin buttonscli --bin buttonsclictl
+#   cargo build --release --locked --bin buttonscli
 #   ./scripts/build-msix.ps1 -SelfSign
 #
 # Without -SelfSign the package is unsigned: that is the one to upload to
@@ -44,7 +44,7 @@ New-Item -ItemType Directory -Force $OutDir | Out-Null
 $stage = Join-Path $OutDir 'layout'
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory $stage | Out-Null
-foreach ($name in 'buttonscli.exe', 'buttonsclictl.exe') { Copy-Item (Join-Path $BinaryDir $name) $stage }
+Copy-Item (Join-Path $BinaryDir 'buttonscli.exe') $stage
 foreach ($name in 'LICENSE-MIT', 'LICENSE-APACHE', 'THIRD_PARTY.md') { Copy-Item (Join-Path $root $name) $stage }
 Copy-Item -Recurse (Join-Path $root 'assets\fonts') (Join-Path $stage 'licenses')
 Remove-Item (Join-Path $stage 'licenses\*') -Include '*.ttf', '*.otf'

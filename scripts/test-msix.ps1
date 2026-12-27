@@ -24,10 +24,9 @@ Check 'package installs' ($null -ne $installed) $installed.PackageFullName
 
 $aliases = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'
 $app = Join-Path $aliases 'buttonscli.exe'
-$ctl = Join-Path $aliases 'buttonsclictl.exe'
 Check 'buttonscli alias exists' (Test-Path $app)
-$help = (& $ctl --help 2>&1 | Out-String)
-Check 'buttonsclictl alias prints help' ($LASTEXITCODE -eq 0 -and $help.Length -gt 100)
+$help = (& $app ctl --help 2>&1 | Out-String)
+Check 'buttonscli ctl prints help' ($LASTEXITCODE -eq 0 -and $help.Length -gt 100)
 
 # Skip the first-run language dialog on this fresh machine.
 $profileDir = Join-Path $env:USERPROFILE '.buttonscli-native\profiles\default'
@@ -98,8 +97,8 @@ if (Test-Path $report) {
     }
     Check 'shell writes to the real registry' (Test-Path HKCU:\Software\ButtonsCliMsixProbe)
 }
-$status = (& $ctl status 2>&1 | Out-String)
-Check 'buttonsclictl reaches the packaged app' ($LASTEXITCODE -eq 0) $status.Trim()
+$status = (cmd /c "`"$app`" ctl status 2>&1" | Out-String)
+Check 'buttonscli ctl reaches the packaged app' ($LASTEXITCODE -eq 0) $status.Trim()
 Check 'settings are in the normal folder' (Test-Path (Join-Path $env:USERPROFILE '.buttonscli-native\logs'))
 Stop-App $process
 

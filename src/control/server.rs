@@ -497,8 +497,8 @@ impl ControlServer {
 /// itself with a `ctl` argument (the release Windows app prints only into
 /// pipes, which is what agents and MCP clients use).
 fn ctl_command() -> (PathBuf, Vec<&'static str>) {
-    if let Some(alias) = crate::msix::alias(crate::ctl::CTL_BINARY) {
-        return (alias, Vec::new());
+    if let Some(alias) = crate::msix::alias() {
+        return (alias, vec!["ctl"]);
     }
     let app = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("buttonscli"));
     let sibling = app.with_file_name(crate::ctl::CTL_BINARY);

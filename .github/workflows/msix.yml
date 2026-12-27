@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --release --locked --bin buttonscli --bin buttonsclictl
+      - run: cargo build --release --locked --bin buttonscli
       - name: Build the test package
         shell: pwsh
         run: ./scripts/build-msix.ps1 -SelfSign

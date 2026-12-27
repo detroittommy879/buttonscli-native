@@ -23,9 +23,9 @@ pub(crate) fn is_packaged() -> bool {
     false
 }
 
-/// The stable command Windows makes for a program in the package (an app
-/// execution alias), which keeps working after updates.
-pub(crate) fn alias(program: &str) -> Option<PathBuf> {
+/// The stable command Windows makes for the packaged app (its app execution
+/// alias), which keeps working after updates.
+pub(crate) fn alias() -> Option<PathBuf> {
     if !is_packaged() {
         return None;
     }
@@ -34,6 +34,6 @@ pub(crate) fn alias(program: &str) -> Option<PathBuf> {
         PathBuf::from(local)
             .join("Microsoft")
             .join("WindowsApps")
-            .join(program),
+            .join("buttonscli.exe"),
     )
 }

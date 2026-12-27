@@ -4,7 +4,7 @@
 icons and `scripts/build-msix.ps1` the builder. It needs the Windows SDK.
 
 ```powershell
-cargo build --release --locked --bin buttonscli --bin buttonsclictl
+cargo build --release --locked --bin buttonscli
 ./scripts/build-msix.ps1 -SelfSign   # for testing on your own PC
 ./scripts/build-msix.ps1 -IdentityName ... -Publisher ... -PublisherDisplayName ...   # for the Store
 ```
@@ -41,9 +41,11 @@ Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object Subject -eq 'CN=Bu
 - `src/msix.rs::is_packaged()` is the one check. The GitHub release check and
   its setting are off there, because the Store updates the app.
 - The program folder is read-only and its path changes with every version.
-  Hand out `msix::alias(...)` paths, never `current_exe()`.
-- `buttonscli.exe` and `buttonsclictl.exe` are app execution aliases, so they
-  work from any terminal.
+  Hand out `msix::alias()`, never `current_exe()`.
+- `buttonscli.exe` is an app execution alias, so it works from any terminal.
+- There is no `buttonsclictl.exe`: the Store takes one application per package
+  and Windows one alias per application. `buttonscli ctl` and `buttonscli mcp`
+  do the same for scripts and agents. The copied setup text uses them.
 
 ## Fonts
 
@@ -57,6 +59,6 @@ approval for it first.
 
 `.github/workflows/msix.yml` builds the test package and runs
 `scripts/test-msix.ps1` on a clean Windows runner: install, start, a command in
-a real shell, real AppData and registry, `buttonsclictl`, untrusted fonts
+a real shell, real AppData and registry, `buttonscli ctl`, untrusted fonts
 blocked, uninstall. Then it runs the Windows App Certification Kit for
 information. Screenshots and reports are in the `msix-test` artifact.
