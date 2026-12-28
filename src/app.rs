@@ -5732,6 +5732,12 @@ impl ButtonsApp {
                                 .on_hover_text(crate::i18n::literal(&self.locale, "Apply a random theme to the whole app and every terminal")).clicked() {
                                 action = Some(PaneAction::RandomTheme);
                             }
+                            // The same step as Look → Shuffle → Next, with its settings.
+                            if ui.spaced_button(crate::i18n::literal(&self.locale, "Shuffle")).help_topic("shuffle-next")
+                                .on_hover_text(crate::i18n::literal(&self.locale, "Change to the next theme now")).clicked() {
+                                let now = ui.input(|input| input.time);
+                                self.shuffle_now(now);
+                            }
                             let shader_button = ui.solo_menu_button("status-shader", crate::i18n::literal(&self.locale, "✦ Shader"), |ui| {
                                 ui.set_max_width(340.0);
                                 if let Some((id, title, theme)) = &focused_pane {

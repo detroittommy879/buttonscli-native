@@ -57,11 +57,13 @@ picks one you are not already using.
 **◐ Look → Shuffle** in the status bar changes the theme by itself, with the
 colors fading into the next theme's:
 
-- **Change theme every N min** turns it on; **Next** changes now.
+- **Change theme every N min** turns it on; **Next** changes now. The
+  **Shuffle** button in the status bar does the same as **Next**.
 - **From**: favorite themes, my themes (yours, including saved AI results),
   themes with a shader (the default) or all themes. Each theme comes once, in
   random order, before any repeats.
-- **Fade seconds**: how long the change takes (0 switches at once). Colors
+- **Fade seconds**: how long the change takes (1.5 by default, 0
+  switches at once). Colors
   blend; a different shader fades out and the new one fades in.
 - **A different theme in each pane** gives every pane its own pick. Panes
   keep their last pick when Shuffle stops.
@@ -146,8 +148,8 @@ to it:
   white** does the opposite (it works even if you dislike light themes: only
   the text panels are light). **Theme colors** goes back to each pane's own
   colors.
-- **Opacity %** and **Feather** (how soft the edges are, up to 30). 100% and
-  20 is a good start.
+- **Opacity %** and **Feather** (how soft the edges are, up to 30). Both
+  start at their highest.
 - **Whole lines** backs each line edge to edge instead of only the words.
 - **Invert text and backing colors** uses the text colors as the panel and
   draws the text dark, for very bright shaders. Selections and TUI
@@ -155,7 +157,9 @@ to it:
 - **Auto contrast** keeps every letter readable on its own: any text that is
   too close in brightness to what is behind it is moved toward white or black
   until it reaches **Minimum contrast** (see below). Text that is already
-  readable is left alone. It works with backing off too.
+  readable is left alone. It works with backing off too. It is on by default
+  at the strongest setting, 15:1; lower it if you want theme colors to show
+  more.
 - **Backing and text colors…** opens a small window. **Own text color** draws
   text on the default background in one color instead of the theme's (tick
   **Colored text too** to also replace colored output such as errors or file
@@ -222,13 +226,14 @@ that shows the 16 ANSI colors, 256-color and true-color ramps, bold, italic,
 underline, box drawing, wide characters and emoji. Untick it (or close the
 tab) when done.
 
-## Panel backgrounds (experiment)
+## Panel backgrounds
 
 **Settings → Experimental → Panel backgrounds** adds a gradient, a pattern and
 grain to the left panel, the top bars and the status bar. Each has its own
 strength, and the gradient and pattern can use any color or follow the theme.
 
-It is off by default and separate from themes and bundles: applying a theme
+It starts with a soft white light from the left and a little grain, and no
+pattern. It is separate from themes and bundles: applying a theme
 does not change it, and turning it off brings back the plain panels. If the
 text would get hard to read, the background is drawn weaker.
 

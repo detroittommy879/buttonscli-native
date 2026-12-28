@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Shuffle button** in the status bar: one click fades to the next theme, the
+  same as Look → Shuffle → Next. It uses the settings there.
+- **New defaults.** Auto contrast is on at 15:1, text backing has the softest
+  edges, panels have a soft light from the left with a little grain, and
+  Shuffle fades in 1.5 seconds. Choices you already saved are kept.
+- **Panel backgrounds.** Settings → Experimental
 - **Report a bad AI answer.** AI Help and the chat window have **Report** on
   each answer, and the Help menu has it for themes, shaders and anything else.
   You see everything before it is sent, and your question is left out unless

@@ -144,7 +144,7 @@ its `ALL` list); each names its entry function.
 | **Use global theme** (pane menu, Library) | `use_shared_look` → `UseShared{Some(i)}` | no | that pane shows shared | removed | unchanged | unchanged | unchanged |
 | Editor **Use on the whole app** | `use_look_everywhere` | if App ticked | yes | cleared | if Fonts ticked | if App ticked | unchanged |
 | Apply a **bundle** | `apply_theme_bundle` → `Bundle` | bundle's | per slot | per slot | shared (if saved) + per slot | bundle's (older bundles with an app theme: cleared) | unchanged |
-| **Shuffle** step | `shuffle_now` → `Shuffle` | yes (not "Shaders only") | yes, or only the shader | cleared; per-pane picks if "Every pane" | kept on screen unless Shuffle changes fonts | cleared (not "Shaders only") | unchanged |
+| **Shuffle** step (timer, Look → Next, status bar **Shuffle**) | `shuffle_now` → `Shuffle` | yes (not "Shaders only") | yes, or only the shader | cleared; per-pane picks if "Every pane" | kept on screen unless Shuffle changes fonts | cleared (not "Shaders only") | unchanged |
 | **Look preset** | `apply_look_preset` → `Preset` | Basic/Minimal: theme; Moderate/Showoff: bundle | same | same | Basic: basic fonts | same | Basic/Minimal on, Moderate/Showoff off |
 | **Undo look change** | `undo_look_change` | back | back | back | back | back | back |
 | Editor **Save changes**, **Save as new theme** (`save_theme`) and autosave | `write_theme_draft` → `SaveEdit` | shared edit: if App ticked | shared edit: Apply-to parts | pane edit: that pane gets the saved file | unchanged (drafts carry the fonts in use) | shared edit: cleared if App ticked | unchanged |

@@ -393,8 +393,8 @@ pub(crate) struct Preferences {
     pub(crate) text_backing: TextBacking,
     /// Text that leaves the screen fades away behind the live text.
     pub(crate) text_trails: TextTrails,
-    /// Experimental: gradients, patterns and grain behind the left panel and
-    /// the bars. Never part of a theme or bundle.
+    /// Gradients, patterns and grain behind the left panel and the bars (on
+    /// by default: a soft light from the left). Never part of a theme or bundle.
     pub(crate) panel_background: PanelBackground,
     /// Mouse wheel speed in Settings and other app lists (1 = egui's own).
     pub(crate) ui_scroll_speed: f32,
@@ -783,11 +783,11 @@ impl TextTrails {
 pub(crate) enum PanelGradient {
     Off,
     /// The top.
-    #[default]
     Down,
     /// The bottom.
     Up,
     /// The left.
+    #[default]
     Across,
     /// The top left corner.
     Diagonal,
@@ -799,8 +799,8 @@ pub(crate) enum PanelGradient {
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum PanelPattern {
-    Off,
     #[default]
+    Off,
     Dots,
     Grid,
     Stripes,
@@ -834,11 +834,11 @@ pub(crate) struct PanelBackground {
 impl Default for PanelBackground {
     fn default() -> Self {
         Self {
-            enabled: false,
+            enabled: true,
             left_panel: true,
             bars: true,
             gradient: PanelGradient::default(),
-            gradient_color: String::new(),
+            gradient_color: "#ffffff".into(),
             gradient_strength: 25,
             pattern: PanelPattern::default(),
             pattern_color: String::new(),
@@ -1000,6 +1000,7 @@ pub(crate) struct Shuffle {
 impl Shuffle {
     pub(crate) const MINUTES: std::ops::RangeInclusive<f32> = 0.1..=240.0;
     pub(crate) const FADE: std::ops::RangeInclusive<f32> = 0.0..=10.0;
+    const DEFAULT_FADE: f32 = 1.5;
 
     fn normalize(&mut self) {
         let clamp = |value: f32, range: &std::ops::RangeInclusive<f32>, fallback: f32| {
@@ -1010,7 +1011,7 @@ impl Shuffle {
             }
         };
         self.minutes = clamp(self.minutes, &Self::MINUTES, 5.0);
-        self.fade_seconds = clamp(self.fade_seconds, &Self::FADE, 2.5);
+        self.fade_seconds = clamp(self.fade_seconds, &Self::FADE, Self::DEFAULT_FADE);
     }
 }
 
@@ -1020,7 +1021,7 @@ impl Default for Shuffle {
             enabled: false,
             pool: ShufflePool::default(),
             minutes: 5.0,
-            fade_seconds: 2.5,
+            fade_seconds: Self::DEFAULT_FADE,
             every_pane: false,
             fonts: false,
             shader_only: false,
@@ -1141,7 +1142,7 @@ impl TextBacking {
 
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub(crate) const MIN_CONTRAST_RANGE: std::ops::RangeInclusive<u8> = 10..=150;
-    pub(crate) const DEFAULT_MIN_CONTRAST: u8 = 45;
+    pub(crate) const DEFAULT_MIN_CONTRAST: u8 = *Self::MIN_CONTRAST_RANGE.end();
 
     /// Backing colors for a pane whose theme brings `theme_colors`.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -1182,7 +1183,7 @@ impl Default for TextBacking {
             available: true,
             enabled: true,
             opacity: 100,
-            feather: 20,
+            feather: 30,
             whole_line: false,
             invert: false,
             colors: Vec::new(),
@@ -1192,7 +1193,7 @@ impl Default for TextBacking {
             text_color: String::new(),
             recolor_all: false,
             override_theme_colors: false,
-            auto_contrast: false,
+            auto_contrast: true,
             min_contrast: Self::DEFAULT_MIN_CONTRAST,
         }
     }
