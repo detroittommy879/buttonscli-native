@@ -11,7 +11,6 @@ use crate::assistant::provider::{
 use crate::control::ControlServer;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display::{self, GuideTab};
-#[cfg(not(target_arch = "wasm32"))]
 use crate::fonts::{self, FontZone};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::layout::{self, Bounds, LayoutMode};
@@ -1496,7 +1495,6 @@ impl ButtonsApp {
         let (quick_secrets_tx, quick_secrets_rx) = mpsc::channel();
         #[cfg(not(target_arch = "wasm32"))]
         let (guide_tx, guide_rx) = mpsc::channel();
-        #[cfg(not(target_arch = "wasm32"))]
         Self {
             preferences,
             locale,

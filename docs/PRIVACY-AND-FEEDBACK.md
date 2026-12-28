@@ -1,37 +1,34 @@
 # Privacy and feedback
 
-The old metrics-hosted feedback sender and background rollout-config fetch
-are disabled pending a separate native service. **Send Feedback** is hidden,
-and the production adapter refuses submission before any request. The native
-app has no routine analytics collector or event queue. Auth and user-selected
-AI providers use separate services.
+The app has no analytics collector and no event queue. It sends feedback only
+when you press **Send**.
 
-The retained feedback implementation and mock compatibility tests describe
-the following behavior for a future reviewed service rollout.
+**Help → Send Feedback** is for reports and ideas. **Report**, next to an answer
+in AI Help and in the chat window, and **Help → Report a bad AI answer** are for
+harmful, dangerous or wrong answers from an AI.
 
-When enabled, **Help → Send Feedback** submits a report or idea. Nothing is sent when
-the window opens or while you type. The app sends one request only after you
-choose **Send**; it does not queue a draft for later. If the request fails, the
-draft stays in the window and the app reports the failure.
+| Sent | When |
+| --- | --- |
+| Your message and its category | Always |
+| Your email address | Only if you type it, to get a reply |
+| App version, operating system, language | Always |
+| What is wrong, and the AI model's name | AI reports |
+| The AI answer | AI reports, unless you untick it |
+| Your question to the AI | Only if you tick it |
 
-Before sending, the window previews best-effort masking of common secret-like
-text. Review the preview and remove anything you do not want to share. Masking
-cannot recognize every secret. The request contains the message, category,
-optional reply email, app version, operating system, language, and random
-identifiers created for that submission only. The identifiers are not saved as
-a profile. The app does not attach terminal output, commands, clipboard
-contents, files, or diagnostics. The feedback service can still observe network
-connection data such as the sender's IP address; this app does not state or
-control the service's retention policy.
+Nothing is sent when the window opens or while you type, and nothing is queued
+for later. If sending fails, your text stays in the window. The app does not
+attach terminal output, commands, clipboard contents, files or logs. An AI
+answer can quote something you gave the AI, so look at it before you send: the
+window shows all of it. Text that looks like a password or key is masked first,
+but masking cannot recognize every secret.
 
-Feedback is sent over HTTPS to the fixed ButtonsCLI feedback endpoint. The app
-checks for a successful HTTP response and a valid receipt before showing
-success. The native app currently emits no routine product analytics events and
-has no analytics event queue. The retained runtime-config adapter retrieves
-rollout flags without a feedback draft, terminal data or account identifiers;
-its production path is currently disabled. Account sign-in and AI provider
-requests are separate flows. Saved account sessions are revalidated at startup
-and periodically; provider requests begin only through their explicit controls.
+Feedback goes over HTTPS to buttonscli.com and is read by the developer, who
+also gets it by email through Cloudflare. The feedback service does not store
+your IP address and deletes messages after a year.
+
+Account sign-in and AI provider requests are separate and use their own
+services.
 
 At startup the app asks GitHub's public API
 (`api.github.com`) which ButtonsCLI release is the latest, to show a link in

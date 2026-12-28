@@ -833,7 +833,7 @@ fn report_sends_the_clicked_answer_with_its_own_question() {
         ..Default::default()
     };
     let size = Vec2::new(760.0, 720.0);
-    let mut draw =
+    let draw =
         |state: &mut AiHelpWindowState, events| frame(&ctx, state, &view, events, size, &commands);
     let mut output = draw(&mut state, Vec::new());
     for _ in 0..3 {
