@@ -104,8 +104,7 @@ to four. AI adds them for you when it writes a shader with sliders on.
 - **Status bar → ◆ Bundles** applies a saved (★) or built-in (◆) bundle.
 
 These change only that pane, the same way **Edit for: Pane N** does, and the
-change is saved like any pane edit: as a numbered personal theme when you
-switch panes, close Settings or quit.
+change stays on that pane, also after a restart, until you save or undo it.
 
 **◐ Look → Override panes** sets one Strength for every pane's shader at
 once, whatever each theme says; moving its slider turns it on. Nothing is
@@ -124,6 +123,39 @@ restart the app.
      Background color, Use a shader list and the FPS limit. | alt: The status bar's Shader menu: Strength, Background color, Use a shader, Shader settings and the FPS limit -->
 ![The status bar's Shader menu: Strength, Background color, Use a shader, Shader settings and the FPS limit](images/status-shader-menu.png)
 
+## Text trails
+
+**◐ Look → Text trails** lets text that scrolls away, or that you clear, fade
+out slowly behind the live text, in every pane:
+
+- **Fade** — old text stays in place and dims.
+- **Smoke** — it rises and curls.
+- **Trippy** — it swirls outward and changes color.
+- **Drip** — it runs down the pane.
+
+**Trail length** and **Trail strength** appear once a style is picked. Lower
+the strength if live text gets hard to read. Trails are off by default, need
+no shader background, and draw nothing while the text stands still. Calm and a
+Motion of 0% hide them.
+
+## What shaders can do
+
+A shader decides the color of every pixel, many times a second. Mixing a few
+kinds gives most of the effects you see online:
+
+| Kind | What it gives | Here |
+| --- | --- | --- |
+| Patterns and noise | Clouds, water, fire, marble, aurora | `flow`, `fbm`, `ridged`, `voronoi` |
+| Shapes | Crisp or glowing circles, boxes, lines that melt together | `sd_circle`, `smin`, `halo` |
+| Many small things | Snow, rain, sparks, fireflies | `hash` with tiles, or a `for` loop |
+| Feedback | Each frame builds on the last: trails, ripples, ink that spreads. Much of the "it keeps evolving" look | `prev(p)` |
+| Reactive | Answers to typing, output and the pointer | `typing()`, `output()`, `mouse()` |
+| Text effects | Uses the text itself | Text trails |
+| 3D by ray marching | Tunnels, landscapes, solid shapes | Small scenes, with a `for` loop |
+
+Not possible yet: bending or blurring the live text (old curved CRT screens),
+pictures and video as input, sound, and simulations with several stages.
+
 ## Your shader list
 
 Save shaders you like so they show up in **Pattern → ★ Saved shaders** for
@@ -139,11 +171,20 @@ any theme or pane:
 
 A shader is part of a theme. When you are editing **All panes**, saving the
 theme saves the shader. When you are editing one pane, your changes stay on
-that pane and are saved automatically as a numbered personal theme when you
-switch panes or close Settings. To use a shader in many places, save it to
+that pane until you save them into the theme or as a new one, or undo them. To use a shader in many places, save it to
 your shader list or a [theme bundle](theme-bundles.md).
 
 ## Performance
+
+**Settings → Workspace → Shader detail** sets how finely shaders are drawn.
+**Half** does about a quarter of the shader work and is a little softer; text
+stays sharp. It helps most with heavy shaders. **Auto** uses half only on computers without a graphics chip.
+
+A plain shader needs almost no memory of its own. Integrated graphics (Intel,
+and most AMD laptops) have no memory of their own and borrow from normal RAM,
+so the window's own images count there: roughly 25 MB at 1080p and 100 MB at
+4K. Shaders that use the previous frame add up to 33 MB per pane, and text
+trails up to 16 MB while they fade.
 
 Shaders run on the GPU at the FPS setting (60 by default), and hidden panes
 don't draw. If your machine struggles, lower the number of animated panes, untick
@@ -152,8 +193,9 @@ don't draw. If your machine struggles, lower the number of animated panes, untic
 **Motion N%** in the status bar speeds up or slows down every pane's shader
 and gradient motion at once: drag it left or right, or double-click to type.
 0% holds the current frame and stops redrawing, 100% is each theme's own
-speed, and 200% is double. **◐ Look** next to it has Minimal, Moderate and
-Showoff presets, Calm effects, the GPU shader switch, **Override panes** (one
+speed, and 200% is double. **◐ Look** next to it has Basic, Minimal, Moderate
+and Showoff presets (Moderate and Showoff use the
+[Everyday looks](theme-bundles.md#everyday-looks)), Calm effects, the GPU shader switch, **Override panes** (one
 Strength for every pane), [Shuffle](themes.md#shuffle), which changes the
 theme every few minutes, window opacity, the display language and
 [Test text](themes.md#text-backing).

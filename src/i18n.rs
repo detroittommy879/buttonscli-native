@@ -1623,8 +1623,8 @@ mod tests {
     #[test]
     fn feedback_safety_copy_is_localized_for_every_supported_locale() {
         let strings = [
-            "Sending includes this message after best-effort masking, its category, optional email, app version, OS, language, and random IDs used once for this submission. Terminal output, commands, clipboard, files, and diagnostics are never attached.",
-            "Preview after best-effort secret masking:",
+            "Goes to the developer of ButtonsCLI: what you tick or write here, the AI model's name, your app version, system and language. No terminal text, commands or files.",
+            "Goes to the developer of ButtonsCLI: what you write here, your app version, system and language. No terminal text, commands or files.",
         ];
         for locale in SUPPORTED_LOCALES {
             for english in strings {

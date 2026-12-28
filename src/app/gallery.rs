@@ -113,7 +113,7 @@ impl ButtonsApp {
             }
             GalleryKind::Themes => {
                 for theme in self.themes.all() {
-                    if theme.effects.shader_background.is_some() {
+                    if theme.effects.shader_background.is_some() && !theme.is_edit() {
                         entries.push((
                             format!("theme:{}", theme.id),
                             theme.name.clone(),

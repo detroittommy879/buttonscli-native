@@ -9,8 +9,9 @@ ButtonsCLI depends on permissively licensed Rust crates recorded in
 - `egui_term` — MIT; vendored in `vendor/egui_term` with a local clipboard fix
 - `egui-wgpu` — MIT or Apache-2.0; vendored in `vendor/egui-wgpu` with partial
   redraws for machines without a GPU (`BUTTONSCLI.md` there lists the changes)
-- the legacy ButtonsCLI font pack — 26 unchanged font binaries; all notices
-  shipped by the source project are preserved in `assets/fonts`
+- the legacy ButtonsCLI font pack — unchanged font binaries; all notices
+  shipped by the source project are preserved in `assets/fonts`, and
+  `assets/fonts/NOTICE.md` lists the license of each font
 
 The vendored terminal adapter retains its original `LICENSE` and README. Run a
 complete machine-generated dependency license audit before publishing release

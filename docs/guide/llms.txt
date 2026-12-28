@@ -5,7 +5,7 @@
 Notes for AI assistants:
 - UI labels in these docs match the English app exactly; quote them in **bold** when guiding a user.
 - "Pane N" means a screen position, not a specific terminal.
-- Custom shader code is the body of a WGSL function: `let` lines ending in `return <vec3<f32>>;`. No loops, `if`, `var`, arrays or extra functions. Inputs: `p`, `t`, `strength`, `bg`, `c1`–`c5`, plus up to four named sliders. See the shader code reference.
+- Custom shader code is the body of a WGSL function: `let` lines ending in `return <vec3<f32>>;`, optionally with `var`, `if`/`else` and fixed-count `for` loops. No `while`, arrays or extra functions. Inputs: `p`, `t`, `strength`, `bg`, `c1`–`c5`, `typing()`, `output()`, `mouse()`, plus up to four named sliders. See the shader code reference.
 - Settings live in `~/.buttonscli-native/`. Never ask users for API keys in chat; keys are stored in the OS credential store.
 
 ## Guide

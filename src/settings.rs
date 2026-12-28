@@ -346,6 +346,7 @@ pub(crate) struct Preferences {
     pub(crate) row_banding_brightness: u8,
     /// Frames per second for shaders and other animated effects, all panes.
     pub(crate) animation_fps: u32,
+    pub(crate) shader_detail: ShaderDetail,
     /// Only read: the short-lived "Match display" switch. Profiles that had
     /// it on get 60 FPS; it is never written again.
     #[serde(skip_serializing)]
@@ -390,6 +391,11 @@ pub(crate) struct Preferences {
     /// theme, so applying one cannot turn these back on.
     pub(crate) classic_effects: bool,
     pub(crate) text_backing: TextBacking,
+    /// Text that leaves the screen fades away behind the live text.
+    pub(crate) text_trails: TextTrails,
+    /// Gradients, patterns and grain behind the left panel and the bars (on
+    /// by default: a soft light from the left). Never part of a theme or bundle.
+    pub(crate) panel_background: PanelBackground,
     /// Mouse wheel speed in Settings and other app lists (1 = egui's own).
     pub(crate) ui_scroll_speed: f32,
     /// Terminal lines moved by one wheel step.
@@ -449,11 +455,12 @@ impl Default for Preferences {
             effects_theme_id: String::new(),
             theme_apply: ThemeApplyScopes::default(),
             favorite_theme_ids: Vec::new(),
-            theme_editor_live_preview: false,
+            theme_editor_live_preview: true,
             settings_layout: SettingsLayout::default(),
             keyboard: KeyboardPreferences::default(),
             row_banding_brightness: 0,
             animation_fps: 60,
+            shader_detail: ShaderDetail::default(),
             animation_match_display: None,
             notice_seconds: 5,
             check_for_updates: true,
@@ -479,6 +486,8 @@ impl Default for Preferences {
             calm_mode: false,
             classic_effects: true,
             text_backing: TextBacking::default(),
+            text_trails: TextTrails::default(),
+            panel_background: PanelBackground::default(),
             ui_scroll_speed: DEFAULT_UI_SCROLL_SPEED,
             terminal_scroll_lines: 3,
             dock_navigation: DockNavigation::default(),
@@ -698,6 +707,161 @@ impl ShufflePool {
     }
 }
 
+/// How finely shader backgrounds are drawn (Settings → Workspace). Text is
+/// always sharp.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ShaderDetail {
+    /// Full, or half where the processor draws because there is no GPU.
+    #[default]
+    Auto,
+    Full,
+    /// Half as many pixels each way: about a quarter of the work.
+    Half,
+}
+
+/// How text that leaves the screen fades (Look → Text trails).
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum TrailStyle {
+    #[default]
+    Off,
+    /// Stays in place.
+    Fade,
+    /// Rises and curls.
+    Smoke,
+    /// Swirls outward and changes color.
+    Trippy,
+    /// Runs down the pane.
+    Drip,
+}
+
+/// Text trails for every pane; never imported from themes, and Calm hides
+/// them.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub(crate) struct TextTrails {
+    pub(crate) style: TrailStyle,
+    /// Fade length in tenths of a second.
+    pub(crate) length: u8,
+    /// Percent.
+    pub(crate) strength: u8,
+}
+
+impl Default for TextTrails {
+    fn default() -> Self {
+        Self {
+            style: TrailStyle::Off,
+            length: 20,
+            strength: 60,
+        }
+    }
+}
+
+impl TextTrails {
+    pub(crate) const LENGTH: std::ops::RangeInclusive<u8> = 2..=100;
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn seconds(&self) -> f32 {
+        f32::from(
+            self.length
+                .clamp(*Self::LENGTH.start(), *Self::LENGTH.end()),
+        ) / 10.0
+    }
+
+    fn normalize(&mut self) {
+        self.length = self
+            .length
+            .clamp(*Self::LENGTH.start(), *Self::LENGTH.end());
+        self.strength = self.strength.min(100);
+    }
+}
+
+/// Where a panel's gradient color is strongest.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum PanelGradient {
+    Off,
+    /// The top.
+    Down,
+    /// The bottom.
+    Up,
+    /// The left.
+    #[default]
+    Across,
+    /// The top left corner.
+    Diagonal,
+    /// The middle of the top edge.
+    Glow,
+}
+
+/// A small tile repeated over a panel.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum PanelPattern {
+    #[default]
+    Off,
+    Dots,
+    Grid,
+    Stripes,
+    Lattice,
+    Checks,
+    Waves,
+}
+
+/// Settings → Experimental → Panel backgrounds (`app::panel_background`).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub(crate) struct PanelBackground {
+    pub(crate) enabled: bool,
+    pub(crate) left_panel: bool,
+    /// Menu, tabs, command buttons and status bar.
+    pub(crate) bars: bool,
+    pub(crate) gradient: PanelGradient,
+    /// `#rrggbb`; empty follows the theme's accent color.
+    pub(crate) gradient_color: String,
+    /// Percent, like the other strengths here.
+    pub(crate) gradient_strength: u8,
+    pub(crate) pattern: PanelPattern,
+    /// `#rrggbb`; empty follows the theme's text color.
+    pub(crate) pattern_color: String,
+    pub(crate) pattern_strength: u8,
+    /// Points from one repeat to the next.
+    pub(crate) pattern_size: u8,
+    pub(crate) grain: u8,
+}
+
+impl Default for PanelBackground {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            left_panel: true,
+            bars: true,
+            gradient: PanelGradient::default(),
+            gradient_color: "#ffffff".into(),
+            gradient_strength: 25,
+            pattern: PanelPattern::default(),
+            pattern_color: String::new(),
+            pattern_strength: 25,
+            pattern_size: 14,
+            grain: 15,
+        }
+    }
+}
+
+impl PanelBackground {
+    pub(crate) const PATTERN_SIZE: std::ops::RangeInclusive<u8> = 4..=64;
+
+    pub(crate) fn normalize(&mut self) {
+        self.gradient_strength = self.gradient_strength.min(100);
+        self.pattern_strength = self.pattern_strength.min(100);
+        self.grain = self.grain.min(100);
+        self.pattern_size = self
+            .pattern_size
+            .clamp(*Self::PATTERN_SIZE.start(), *Self::PATTERN_SIZE.end());
+    }
+}
+
 /// Status bar → Look → Override panes.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -836,6 +1000,7 @@ pub(crate) struct Shuffle {
 impl Shuffle {
     pub(crate) const MINUTES: std::ops::RangeInclusive<f32> = 0.1..=240.0;
     pub(crate) const FADE: std::ops::RangeInclusive<f32> = 0.0..=10.0;
+    const DEFAULT_FADE: f32 = 1.5;
 
     fn normalize(&mut self) {
         let clamp = |value: f32, range: &std::ops::RangeInclusive<f32>, fallback: f32| {
@@ -846,7 +1011,7 @@ impl Shuffle {
             }
         };
         self.minutes = clamp(self.minutes, &Self::MINUTES, 5.0);
-        self.fade_seconds = clamp(self.fade_seconds, &Self::FADE, 2.5);
+        self.fade_seconds = clamp(self.fade_seconds, &Self::FADE, Self::DEFAULT_FADE);
     }
 }
 
@@ -856,7 +1021,7 @@ impl Default for Shuffle {
             enabled: false,
             pool: ShufflePool::default(),
             minutes: 5.0,
-            fade_seconds: 2.5,
+            fade_seconds: Self::DEFAULT_FADE,
             every_pane: false,
             fonts: false,
             shader_only: false,
@@ -910,7 +1075,7 @@ impl Default for ShaderLab {
             picture_check: true,
             loops: true,
             cost_limit: Self::DEFAULT_COST_LIMIT,
-            feedback: false,
+            feedback: true,
             design_theme: true,
         }
     }
@@ -977,7 +1142,7 @@ impl TextBacking {
 
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub(crate) const MIN_CONTRAST_RANGE: std::ops::RangeInclusive<u8> = 10..=150;
-    pub(crate) const DEFAULT_MIN_CONTRAST: u8 = 45;
+    pub(crate) const DEFAULT_MIN_CONTRAST: u8 = *Self::MIN_CONTRAST_RANGE.end();
 
     /// Backing colors for a pane whose theme brings `theme_colors`.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -1018,7 +1183,7 @@ impl Default for TextBacking {
             available: true,
             enabled: true,
             opacity: 100,
-            feather: 20,
+            feather: 30,
             whole_line: false,
             invert: false,
             colors: Vec::new(),
@@ -1028,7 +1193,7 @@ impl Default for TextBacking {
             text_color: String::new(),
             recolor_all: false,
             override_theme_colors: false,
-            auto_contrast: false,
+            auto_contrast: true,
             min_contrast: Self::DEFAULT_MIN_CONTRAST,
         }
     }
@@ -1172,6 +1337,8 @@ impl Preferences {
             .clamp(1, MAX_TERMINAL_SCROLL_LINES);
         self.shuffle.normalize();
         self.strength_override.normalize();
+        self.text_trails.normalize();
+        self.panel_background.normalize();
         self.idle_glow.normalize();
         self.shell_integration.notify_seconds = self
             .shell_integration
@@ -1226,7 +1393,8 @@ impl Preferences {
         // the UI refuses to add past a cap, and pane slots past
         // MAX_PANE_LOOKS are kept but not applied.
         self.simulation.persona = self.simulation.persona.chars().take(512).collect();
-        self.simulation.prompt = self.simulation.prompt.chars().take(8192).collect();
+        // As `validate_prompts`: a shorter cut here dropped text it had accepted.
+        self.simulation.prompt = self.simulation.prompt.chars().take(16 * 1024).collect();
         self.shortcuts.normalize();
         for source in [
             &mut self.app_theme_id,

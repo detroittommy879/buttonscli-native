@@ -2,6 +2,103 @@
 
 ## Unreleased
 
+- **Shuffle button** in the status bar: one click fades to the next theme, the
+  same as Look → Shuffle → Next. It uses the settings there.
+- **New defaults.** Auto contrast is on at 15:1, text backing has the softest
+  edges, panels have a soft light from the left with a little grain, and
+  Shuffle fades in 1.5 seconds. Choices you already saved are kept.
+- **Panel backgrounds.** Settings → Experimental
+- **Report a bad AI answer.** AI Help and the chat window have **Report** on
+  each answer, and the Help menu has it for themes, shaders and anything else.
+  You see everything before it is sent, and your question is left out unless
+  you tick it.
+- **Send Feedback** is back in the Help menu, in its own window.
+- Fixed (Linux, macOS): saving could fail with "another native instance is
+  saving settings" when a shell started at the same moment.
+- **Panel backgrounds (experiment, off by default).** Settings → Experimental
+  can draw a gradient, a pattern (dots, grid, stripes, lattice, checks, waves)
+  and grain behind the left panel and the bars. It is separate from themes and
+  bundles, which stay as they are.
+- Removed two bundled fonts: **Code New Roman** (its license does not clearly
+  allow us to ship it) and **Serious Shanns**. Themes and settings that used
+  them switch to JetBrains Mono and Recursive Mono Casual by themselves.
+- Fixed: on Windows PCs without a Vulkan driver (virtual machines, some remote
+  desktops) the app closed without showing a window. It now uses DirectX 12.
+- Downloads now include the license texts of the bundled fonts.
+- Preparation for the Microsoft Store: an MSIX package. That copy does not
+  look for releases on GitHub, because the Store updates it.
+- Fixed: **Terminal font** in a pane's right-click menu ignored clicks on some
+  fonts, depending on where the menu stood. Shuffle's **From** list in the Look
+  menu had the same fault. The lists now open inside the menu and stay open, so
+  you can try several.
+- Fixed: a pane's right-click menu hid its last entries (Shader, Terminal font)
+  until you scrolled it.
+- Fixed: the terminal could stop taking keys after a menu closed.
+- Fixed: after right-click copied a selection, right-click never opened the menu
+  again. Copying now clears the selection.
+- Fixed: installed fonts could show in italic; upright is now preferred. Icon
+  fonts without letters are no longer offered for terminals.
+- **Classic effects** says when it changes nothing, because no theme on screen
+  has static, scanlines or a moving gradient, or because Calm is on.
+- **Everyday looks: ten calm themes**, from plain Charcoal and Linen to First
+  Snow, Spring Rain, Autumn Leaves, Winter Village and Northern Lights. Buttons,
+  bars and terminal colors are matched and checked for contrast, and nothing
+  flashes. The **Minimal**, **Moderate** and **Showoff** looks now use them;
+  your own themes and the older bundles are unchanged.
+- **Tidier panels.** Compact left-panel buttons fill each row, the panel title
+  no longer runs under its buttons, bars have a faint shade, lines follow the
+  theme, status bar buttons are one size, and scrollbars stay quiet until you
+  point at them. Shaders and gradients fill the whole pane.
+- **Left-panel buttons line up again** and no longer crowd each other: every
+  row is level, reaches both edges, and uses equal columns where the labels
+  fit. The buttons also have a soft shadow and a faint top light, and stay
+  visible on themes that gave them the panel's own color.
+- Light themes: buttons, disabled buttons and strong text are readable.
+- Fixed: a bundle, Look preset or theme picked outside Settings left the
+  previous theme's button colors on the menu, status bar and top buttons.
+- Fixed: bold terminal text was drawn at 70% strength, and dim text was bold.
+- **Small theme edits no longer fill your Library with copies.** Edits stay on
+  the pane you changed, also after a restart, and the theme itself changes
+  only when you save. There is one set of buttons everywhere: **Save changes**
+  (updates the theme wherever it is used; bundles keep their look), **Save as
+  new theme** and **Undo changes**. Your existing themes are not touched.
+- **Tidier Theme Library.** Your own themes come first, and *Name*, *Name v2*,
+  *Name v3* show as one theme with its versions behind a button. **Tidy up my
+  themes** puts away old versions nothing uses; you can bring them back.
+  Unsaved edits that nothing has used for 30 days are removed.
+- The Edit page shows changes as you make them (new profiles), with the save
+  buttons at the top and rarely used options folded.
+- Editing the shared theme no longer drops right-click colors of the left
+  panel and status bar, and switching profiles shows the new profile's own
+  pane looks.
+- **Text trails.** Text that scrolls away or is cleared can fade out slowly
+  behind the live text: **◐ Look → Text trails** has Fade, Smoke, Trippy and
+  Drip, with a length and a strength. Off by default; nothing is drawn while
+  the text stands still.
+- **Shaders that react.** Shader code can use `typing()`, `output()` and
+  `mouse()`, and Create with AI knows about them. New built-in shaders show
+  it: **Key Ripples**, **Pointer Lantern** and **Output Embers**.
+- Shaders look smoother: slow dark gradients no longer show bands.
+- Security: a folder with a specially made name (from a download, say) could
+  run a command when its folder button was clicked. Such folders get no button.
+- Security: on Linux and macOS, other users of the computer can no longer read
+  `~/.buttonscli-native` (settings, logs, terminal history).
+- Security: updated bundled libraries with published fixes, among them the one
+  that reads theme files.
+- Fixed: on Windows, a theme named like a device (Con, Nul, COM1) was not saved.
+- **Settings → Workspace → Shader detail** draws shaders at half resolution
+  for about a quarter of the shader work. Auto does that by itself on
+  computers without a graphics chip.
+- Shaders that use the previous frame (`prev()`) take at most 33 MB per pane
+  (it was 133 MB on a 4K screen), and give it back when they are not shown.
+  Feedback is now on in new profiles.
+- **Help mode.** Click **? Help mode** at the top right and point at any
+  button, panel, pane or Settings tab: a card says what it does and how to use
+  it. Menus such as **◐ Look** open by pointing, so you can explore what is
+  inside, and clicks do nothing, so nothing changes by accident (**Settings**
+  still opens). **Esc** leaves.
+- **A short tour on first start.** It lights up the main parts of the window
+  one at a time. Skip it any time; **Help → Take the tour** shows it again.
 - **Much lighter on Linux.** Memory at a prompt drops from about 400 MB to
   under 200 MB: installed fonts are no longer copied into memory (this helps
   Windows and macOS too), and OpenGL is not started when Vulkan is enough.
@@ -20,6 +117,11 @@
   text contrast sliders shift one button's colors relative to the current
   theme, with a live preview. No new theme is needed, and the button follows
   theme changes.
+- **AI Help pastes into the terminal again.** Every command in an answer has
+  **Paste** and **Paste + Enter** beside it; before, they appeared only when
+  the AI replied in one exact format. Loops and other multi-line scripts paste
+  as one block, copied `$` prompts are removed, and sample output gets no
+  buttons. The code boxes follow the theme and are easier to read.
 - **AI Help → Add to left panel.** Code blocks in answers get a button that
   adds each command as a left-panel button (a `# comment` above a line names
   it; `Label :: command` and `--- Title` lines work too), and suggested
@@ -428,6 +530,29 @@
   `buttonscli ctl` / `buttonscli mcp`) replaces the Node CLI and MCP server,
   which remain as a legacy option. The MCP server adds tool annotations and
   reports the app version. **Agent Inst.** says whether Node is installed.
+
+### Bug sweep
+
+- Keys: Ctrl+U clears the line. Alt+letter reaches the shell as Meta (Option as
+  Meta on macOS too). Ctrl, Alt and Shift with Space, Enter, Backspace, Home,
+  End, Insert and F1 to F12 send the usual codes.
+- Selecting past the right edge keeps the last character. Links leave out the
+  punctuation around them. A terminal is never sized down to one column.
+- Enter in the search bar jumps to the next match. Double-click in Command
+  history runs the command. Enter unlocks the Quick Secrets vault.
+- Saved history and copied output keep short lines, and one locked old file no
+  longer stops saving. zsh on macOS keeps its history in the usual file.
+- fish 4 commands no longer look like they run forever.
+- Passwords and keys after a space are masked in text sent to AI. Provider
+  errors show what the server said (Ollama and Google lost theirs).
+- Switching profiles applies that profile's shell integration and shader options.
+- Folder buttons line up after Chinese, Japanese and Korean names. Fonts
+  installed as links (NixOS, Homebrew) are found. Long simulation scenarios are
+  no longer cut on load.
+- Agent control: `run` answers for the command it sent, a damaged helper file no
+  longer stops the control API, and waits end cleanly. `buttonsclictl` sends
+  everything after `--` as it is.
+- Windows: no console flash when looking for WSL distributions.
 
 ## 2026-10-07 — Stable Windows daily-use checkpoint
 

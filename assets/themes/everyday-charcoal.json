@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "everyday-charcoal",
+    "name": "Everyday / Charcoal",
+    "nativeThemeVersion": 1,
+    "description": "Plain dark grey with a quiet blue accent. No movement."
+  },
+  "theme": {
+    "mode": "dark",
+    "app": {
+      "shell": {
+        "background": "#1a1c20",
+        "backgroundSecondary": "#212429",
+        "buttonBackground": "#2c3037",
+        "border": "#3b414b",
+        "textMain": "#e4e7ec",
+        "textDim": "#a2a9b4",
+        "accent": "#86aede",
+        "accentHover": "#3a404a",
+        "paneDivider": {
+          "color": "#3b414b",
+          "thickness": 2.0
+        }
+      },
+      "tabs": {
+        "background": "#1a1c20",
+        "idleBackground": "#212429",
+        "activeBackground": "#3a404a",
+        "activeBorder": "#86aede"
+      },
+      "presetDock": {
+        "background": "#212429",
+        "buttonBackground": "#2c3037",
+        "buttonHover": "#3a404a",
+        "buttonText": "#e4e7ec",
+        "accent": "#86aede"
+      },
+      "settings": {
+        "background": "#212429"
+      },
+      "statusBar": {
+        "background": "#1a1c20",
+        "border": "#3b414b",
+        "text": "#a2a9b4",
+        "warning": "#e6cb8c"
+      }
+    },
+    "terminal": {
+      "background": "#1a1c20",
+      "foreground": "#e4e7ec",
+      "ansiColors": {
+        "black": "#5b6472",
+        "red": "#ec9a94",
+        "green": "#a8d19c",
+        "yellow": "#e6cb8c",
+        "blue": "#9cbeee",
+        "magenta": "#cfb2e4",
+        "cyan": "#96d2d0",
+        "white": "#dde2e9",
+        "brightBlack": "#a3acb9",
+        "brightRed": "#ffb8b1",
+        "brightGreen": "#c4e8b9",
+        "brightYellow": "#f6e2ae",
+        "brightBlue": "#bdd6fb",
+        "brightMagenta": "#e2ccf4",
+        "brightCyan": "#b8e8e5",
+        "brightWhite": "#f7f9fc"
+      },
+      "useGradient": false
+    }
+  },
+  "effects": {
+    "masterDisabled": false,
+    "staticEnabled": false,
+    "scanlinesEnabled": false,
+    "rowBandingEnabled": false,
+    "simpleNoiseEnabled": false
+  }
+}

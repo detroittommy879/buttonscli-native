@@ -72,6 +72,19 @@ impl NativeDataRoot {
         Self(home.join(".buttonscli-native"))
     }
 
+    /// Creates the folder and, on Linux and macOS, closes it to other users
+    /// of the computer: it holds settings, logs and terminal history. Every
+    /// file inside is covered, whatever its own permissions say.
+    pub fn make_private(&self) -> io::Result<()> {
+        fs::create_dir_all(&self.0)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&self.0, fs::Permissions::from_mode(0o700))?;
+        }
+        Ok(())
+    }
+
     pub fn profile_dir(&self, profile: &str) -> Result<PathBuf, PathError> {
         Ok(self
             .0
@@ -365,6 +378,21 @@ mod tests {
             Err(PathError::InvalidMetadata)
         ));
         assert_eq!(fs::read(metadata).unwrap(), b"{bad");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn data_folder_is_closed_to_other_users() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = TestRoot::new();
+        let root = NativeDataRoot::from_home(&temp.0);
+        let mode = || fs::metadata(&root.0).unwrap().permissions().mode() & 0o777;
+        root.make_private().unwrap();
+        assert_eq!(mode(), 0o700);
+        // A folder that an older version made readable is closed too.
+        fs::set_permissions(&root.0, fs::Permissions::from_mode(0o755)).unwrap();
+        root.make_private().unwrap();
+        assert_eq!(mode(), 0o700);
     }
 
     #[cfg(unix)]

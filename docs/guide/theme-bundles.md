@@ -46,6 +46,25 @@ or delete them — save a copy under a new name instead. In the Library they
 sit folded under **◆ Built-in bundles** so they don't push the theme list
 down.
 
+## Everyday looks
+
+Ten calm themes made to look at home on any desk. Search the Library for
+**Everyday**:
+
+| Theme | Background |
+| --- | --- |
+| Charcoal, Linen | Plain dark grey, plain warm paper (light). No movement |
+| Morning Mist, Evening Sky | Foggy hills, the last light after sunset |
+| First Snow, Spring Rain, Distant Storm | Slow weather; the storm glows faintly and never flashes |
+| Autumn Leaves, Winter Village, Northern Lights | Small scenes with a little more to look at |
+
+Two bundles use them. **Everyday / Calm** is the **Moderate** look: snow, mist,
+evening sky and rain. **Everyday / Four Seasons** is the **Showoff** look:
+village, rain, storm, leaves and northern lights. Neither changes your pane
+layout. Each scene has its own sliders under **Settings → Themes → Shaders**,
+such as how much snow falls. Without GPU backgrounds you see a matching
+gradient.
+
 ## Pane Focus / Spectrum Steps
 
 This bundle gives each of eight terminal slots a distinct dark color look:

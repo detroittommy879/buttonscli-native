@@ -516,6 +516,7 @@ def footer():
         <li><a href="/classic/">ButtonsCLI Classic</a></li>
         <li><a href="{DOCS}">Docs</a></li>
         <li><a href="/docs/">Classic docs</a></li>
+        <li><a href="/privacy/">Privacy</a></li>
       </ul>
     </nav>
   </div>

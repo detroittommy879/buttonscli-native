@@ -106,7 +106,7 @@ impl SseDecoder {
             return Ok(vec![StreamItem::Done]);
         }
         let value: Value = serde_json::from_str(&payload).map_err(|_| ReplyError::InvalidEvent)?;
-        if value.get("error").is_some() {
+        if value.get("error").is_some_and(|error| !error.is_null()) {
             return Err(if self.anthropic || self.responses {
                 ReplyError::ProviderFailed
             } else {
@@ -193,84 +193,6 @@ impl SseDecoder {
             }
         }
         Ok(items)
-    }
-}
-
-#[cfg(test)]
-mod responses_tests {
-    use super::*;
-
-    #[test]
-    fn anthropic_fragmented_unicode_ignores_thinking_and_requires_message_stop() {
-        let wire = concat!(
-            "data: {\"type\":\"content_block_start\",\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n",
-            "data: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"private\"}}\n\n",
-            "data: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"hello 🦇\"}}\n\n",
-            "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\n"
-        );
-        let mut decoder = SseDecoder::anthropic();
-        let mut items = vec![];
-        for byte in wire.as_bytes() {
-            items.extend(decoder.push(&[*byte]).unwrap());
-        }
-        assert_eq!(items, [StreamItem::Delta("hello 🦇".into())]);
-        assert!(!decoder.completed());
-        assert_eq!(
-            decoder
-                .push(b"data: {\"type\":\"message_stop\"}\n\n")
-                .unwrap(),
-            [StreamItem::Done]
-        );
-        assert!(decoder.completed());
-        for (wire, expected) in [
-            ("data: [DONE]\n\n", ReplyError::IncompleteResponse),
-            (
-                "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"max_tokens\"}}\n\n",
-                ReplyError::IncompleteResponse,
-            ),
-            (
-                "data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\"}}\n\n",
-                ReplyError::ProviderFailed,
-            ),
-        ] {
-            assert_eq!(SseDecoder::anthropic().push(wire.as_bytes()), Err(expected));
-        }
-    }
-
-    #[test]
-    fn responses_events_handle_fragmented_unicode_without_duplicate_final_text() {
-        let wire = concat!(
-            "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"model\":\"test-model\"}}\n\n",
-            "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"delta\":\"hello 🦇\"}\n\n",
-            "data: {\"type\":\"response.output_text.done\",\"text\":\"hello 🦇\"}\n\n",
-            "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n"
-        );
-        let mut decoder = SseDecoder::responses();
-        let mut items = Vec::new();
-        for byte in wire.as_bytes() {
-            items.extend(decoder.push(&[*byte]).unwrap());
-        }
-        assert_eq!(
-            items,
-            [StreamItem::Delta("hello 🦇".into()), StreamItem::Done]
-        );
-        assert!(decoder.completed());
-    }
-
-    #[test]
-    fn responses_failure_incomplete_and_refusal_are_not_success() {
-        for (kind, expected) in [
-            ("response.failed", ReplyError::ProviderFailed),
-            ("response.incomplete", ReplyError::IncompleteResponse),
-            ("response.refusal.delta", ReplyError::Refused),
-        ] {
-            let wire = format!("data: {{\"type\":\"{kind}\"}}\n\n");
-            assert_eq!(SseDecoder::responses().push(wire.as_bytes()), Err(expected));
-        }
-        assert_eq!(
-            SseDecoder::responses().push(b"data: [DONE]\n\n"),
-            Err(ReplyError::IncompleteResponse)
-        );
     }
 }
 
@@ -543,4 +465,93 @@ fn clean_text(raw: &str, limit: usize) -> Option<String> {
 
 fn bounded(text: &str) -> String {
     text.chars().take(MAX_ANSWER_CHARS).collect()
+}
+
+#[cfg(test)]
+mod responses_tests {
+    use super::*;
+
+    #[test]
+    fn a_null_error_field_is_not_an_error() {
+        let wire = b"data: {\"error\":null,\"choices\":[{\"delta\":{\"content\":\"hi\"}}]}\n\n";
+        assert_eq!(
+            SseDecoder::default().push(wire).unwrap(),
+            [StreamItem::Delta("hi".into())]
+        );
+        let failed = b"data: {\"error\":{\"message\":\"no\"}}\n\n";
+        assert!(SseDecoder::default().push(failed).is_err());
+    }
+
+    #[test]
+    fn anthropic_fragmented_unicode_ignores_thinking_and_requires_message_stop() {
+        let wire = concat!(
+            "data: {\"type\":\"content_block_start\",\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n",
+            "data: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"private\"}}\n\n",
+            "data: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"hello 🦇\"}}\n\n",
+            "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\n"
+        );
+        let mut decoder = SseDecoder::anthropic();
+        let mut items = vec![];
+        for byte in wire.as_bytes() {
+            items.extend(decoder.push(&[*byte]).unwrap());
+        }
+        assert_eq!(items, [StreamItem::Delta("hello 🦇".into())]);
+        assert!(!decoder.completed());
+        assert_eq!(
+            decoder
+                .push(b"data: {\"type\":\"message_stop\"}\n\n")
+                .unwrap(),
+            [StreamItem::Done]
+        );
+        assert!(decoder.completed());
+        for (wire, expected) in [
+            ("data: [DONE]\n\n", ReplyError::IncompleteResponse),
+            (
+                "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"max_tokens\"}}\n\n",
+                ReplyError::IncompleteResponse,
+            ),
+            (
+                "data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\"}}\n\n",
+                ReplyError::ProviderFailed,
+            ),
+        ] {
+            assert_eq!(SseDecoder::anthropic().push(wire.as_bytes()), Err(expected));
+        }
+    }
+
+    #[test]
+    fn responses_events_handle_fragmented_unicode_without_duplicate_final_text() {
+        let wire = concat!(
+            "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"model\":\"test-model\"}}\n\n",
+            "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"delta\":\"hello 🦇\"}\n\n",
+            "data: {\"type\":\"response.output_text.done\",\"text\":\"hello 🦇\"}\n\n",
+            "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n"
+        );
+        let mut decoder = SseDecoder::responses();
+        let mut items = Vec::new();
+        for byte in wire.as_bytes() {
+            items.extend(decoder.push(&[*byte]).unwrap());
+        }
+        assert_eq!(
+            items,
+            [StreamItem::Delta("hello 🦇".into()), StreamItem::Done]
+        );
+        assert!(decoder.completed());
+    }
+
+    #[test]
+    fn responses_failure_incomplete_and_refusal_are_not_success() {
+        for (kind, expected) in [
+            ("response.failed", ReplyError::ProviderFailed),
+            ("response.incomplete", ReplyError::IncompleteResponse),
+            ("response.refusal.delta", ReplyError::Refused),
+        ] {
+            let wire = format!("data: {{\"type\":\"{kind}\"}}\n\n");
+            assert_eq!(SseDecoder::responses().push(wire.as_bytes()), Err(expected));
+        }
+        assert_eq!(
+            SseDecoder::responses().push(b"data: [DONE]\n\n"),
+            Err(ReplyError::IncompleteResponse)
+        );
+    }
 }

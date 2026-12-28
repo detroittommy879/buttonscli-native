@@ -82,8 +82,9 @@ code on purpose.
 ## Settings and saving
 
 **Where did my edits go after switching panes?**
-They were saved as a numbered personal theme (for example *Ember Veil 2*).
-Find it in the Library.
+They are still on the pane you edited. Pick it under **Edit for** to save or
+undo them. If you gave that pane another theme since, look under **Library →
+Tidy up my themes**.
 
 **A message at the top of the terminals disappeared before I read it.**
 Messages fade after 5 seconds. Hover **SHELL READY** in the status bar to see

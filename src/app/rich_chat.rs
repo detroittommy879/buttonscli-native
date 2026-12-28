@@ -373,6 +373,7 @@ impl ButtonsApp {
         let locale = self.locale.clone();
         let calm = self.preferences.calm_mode;
         let mut send = None;
+        let mut report = None;
         let builder = egui::ViewportBuilder::default()
             .with_title(crate::i18n::literal(&locale, "ButtonsCLI Chat"))
             .with_inner_size([620.0, 720.0])
@@ -457,7 +458,8 @@ impl ButtonsApp {
                                     color: Color32::from_rgb(232, 232, 236),
                                     ..TextFormat::default()
                                 };
-                                for (assistant, text) in &state.messages {
+                                for (index, (assistant, text)) in state.messages.iter().enumerate()
+                                {
                                     if !*assistant {
                                         egui::Frame::NONE
                                             .fill(Color32::from_rgb(34, 36, 46))
@@ -489,6 +491,21 @@ impl ButtonsApp {
                                         );
                                         ui.label(job);
                                     }
+                                    let arriving = state.busy && index + 1 == state.messages.len();
+                                    if *assistant
+                                        && !text.is_empty()
+                                        && !arriving
+                                        && user_feedback_available()
+                                        && ui
+                                            .small_button(crate::i18n::literal(&locale, "Report"))
+                                            .clicked()
+                                    {
+                                        report = Some(crate::feedback::AiReport::new(
+                                            text,
+                                            ai_help::question_before(&state.messages, index),
+                                            "",
+                                        ));
+                                    }
                                     ui.add_space(10.0);
                                 }
                             });
@@ -498,6 +515,9 @@ impl ButtonsApp {
                 }
             },
         );
+        if let Some(report) = report {
+            self.feedback.report_ai(Some(report));
+        }
         if let Some(prompt) = send {
             self.send_rich_chat(ctx, &chat, prompt);
         }

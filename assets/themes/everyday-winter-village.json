@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "everyday-winter-village",
+    "name": "Everyday / Winter Village",
+    "nativeThemeVersion": 1,
+    "description": "Snow over a small village with its windows lit."
+  },
+  "theme": {
+    "mode": "dark",
+    "app": {
+      "shell": {
+        "background": "#121a2b",
+        "backgroundSecondary": "#192338",
+        "buttonBackground": "#25324c",
+        "border": "#34435e",
+        "textMain": "#ecf0f6",
+        "textDim": "#a5b2c8",
+        "accent": "#f0c27b",
+        "accentHover": "#344564",
+        "paneDivider": {
+          "color": "#34435e",
+          "thickness": 2.0
+        }
+      },
+      "tabs": {
+        "background": "#121a2b",
+        "idleBackground": "#192338",
+        "activeBackground": "#344564",
+        "activeBorder": "#f0c27b"
+      },
+      "presetDock": {
+        "background": "#192338",
+        "buttonBackground": "#25324c",
+        "buttonHover": "#344564",
+        "buttonText": "#ecf0f6",
+        "accent": "#f0c27b"
+      },
+      "settings": {
+        "background": "#192338"
+      },
+      "statusBar": {
+        "background": "#121a2b",
+        "border": "#34435e",
+        "text": "#a5b2c8",
+        "warning": "#e6cb8c"
+      }
+    },
+    "terminal": {
+      "background": "#131c2e",
+      "foreground": "#ecf0f6",
+      "ansiColors": {
+        "black": "#5b6472",
+        "red": "#ec9a94",
+        "green": "#a8d19c",
+        "yellow": "#e6cb8c",
+        "blue": "#9cbeee",
+        "magenta": "#cfb2e4",
+        "cyan": "#96d2d0",
+        "white": "#dde2e9",
+        "brightBlack": "#a3acb9",
+        "brightRed": "#ffb8b1",
+        "brightGreen": "#c4e8b9",
+        "brightYellow": "#f6e2ae",
+        "brightBlue": "#bdd6fb",
+        "brightMagenta": "#e2ccf4",
+        "brightCyan": "#b8e8e5",
+        "brightWhite": "#f7f9fc"
+      },
+      "useGradient": true,
+      "gradientType": "linear",
+      "gradientAngle": 180.0,
+      "gradientColors": [
+        "#0f1728",
+        "#18243c",
+        "#22324e",
+        "#2c3f5d"
+      ],
+      "gradientAnimation": false
+    }
+  },
+  "effects": {
+    "masterDisabled": false,
+    "staticEnabled": false,
+    "scanlinesEnabled": false,
+    "rowBandingEnabled": false,
+    "simpleNoiseEnabled": false,
+    "shaderBackground": {
+      "version": 1,
+      "preset": "aurora",
+      "strength": 1.0,
+      "speed": 1.0,
+      "scale": 1.0,
+      "animated": true,
+      "colors": [
+        "#101930",
+        "#26395c",
+        "#7f9bc0",
+        "#f7c46c",
+        "#eef4fb"
+      ],
+      "theme_colors": false,
+      "custom": {
+        "name": "Everyday / Winter Village",
+        "expression": "var color = mix(c2, c1, smoothstep(-0.35, 0.45, p.y));\ncolor += c5 * stars(p * 15.0, t * 0.5) * smoothstep(0.0, 0.4, p.y) * 0.4;\nlet far = -0.20 + 0.06 * sin(p.x * 2.3 + 1.0) + 0.02 * sin(p.x * 6.1);\ncolor = mix(color, mix(c1, c3, 0.30), smoothstep(far + 0.004, far - 0.004, p.y));\nlet hill = -0.31 + 0.035 * sin(p.x * 3.1 + 4.0);\nlet tx = p.x * 15.0;\nlet tree = hash(vec2<f32>(floor(tx), 6.0));\nlet up = (p.y - hill) / (0.06 + 0.075 * tree);\nlet tier = 0.44 * (1.0 - up) * (0.72 + 0.28 * (1.0 - fract(up * 3.0)));\nlet pine = step(0.35, tree) * step(up, 1.0) * smoothstep(0.03, -0.03, abs(fract(tx) - 0.5) - tier);\ncolor = mix(color, c1 * 0.55, pine);\nlet snowfield = mix(c3, c2, smoothstep(-0.30, -0.52, p.y));\ncolor = mix(color, snowfield * 0.62, smoothstep(hill + 0.004, hill - 0.004, p.y));\nlet hx = p.x * 1.9 + 0.35;\nlet id = floor(hx);\nlet house = vec2<f32>((fract(hx) - 0.35 - 0.3 * hash(vec2<f32>(id, 1.0))) / 1.9, p.y + 0.355);\nlet wall = fill(sd_box(house, vec2<f32>(0.050, 0.030)));\nlet roof = fill(max(abs(house.x) * 0.62 + (house.y - 0.074), 0.026 - house.y));\nlet pane = fill(sd_box(vec2<f32>(abs(house.x) - 0.022, house.y), vec2<f32>(0.0095, 0.0115)));\ncolor += c4 * 0.20 * lights * exp(-dot(house, house) * 90.0);\ncolor = mix(color, c1 * 0.7, wall);\ncolor = mix(color, c5 * 0.62, roof);\ncolor = mix(color, c4, pane * lights * (0.88 + 0.12 * sin(t * 0.5 + id * 3.0)));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let q = vec2<f32>(p.x + 0.04 * sin(t * 0.3 + k * 2.0 + p.y * 2.0) + k, p.y + t * (0.022 + 0.012 * k)) * (17.0 - k * 4.0);\n    let cell = floor(q);\n    let seed = hash(cell + k * 19.0);\n    let d = length(fract(q) - 0.3 - 0.4 * hash2(cell));\n    color = mix(color, c5, (1.0 - smoothstep(0.03, 0.09, d)) * step(0.55, seed) * 0.36);\n}\nreturn mix(bg, color, strength);",
+        "y_up": true,
+        "variables": [
+          {
+            "name": "lights",
+            "min": 0.0,
+            "max": 1.0,
+            "value": 0.9
+          }
+        ]
+      }
+    }
+  }
+}

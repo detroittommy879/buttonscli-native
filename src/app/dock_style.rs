@@ -177,6 +177,243 @@ pub(super) fn compact_groups(presets: &[CommandPreset]) -> Vec<std::ops::Range<u
     groups
 }
 
+/// Packs buttons of these natural widths into rows of `available`, `gap`
+/// apart. Each row fills the panel: equal columns where every label fits
+/// one, so rows share the same edges, else the spare width split evenly.
+fn dock_rows(widths: &[f32], available: f32, gap: f32) -> Vec<Vec<f32>> {
+    let mut rows: Vec<Vec<f32>> = Vec::new();
+    let mut used = 0.0;
+    for &width in widths {
+        let width = width.min(available);
+        match rows.last_mut() {
+            Some(row) if used + gap + width <= available => {
+                row.push(width);
+                used += gap + width;
+            }
+            _ => {
+                rows.push(vec![width]);
+                used = width;
+            }
+        }
+    }
+    for row in &mut rows {
+        let room = available - gap * (row.len() - 1) as f32;
+        let column = (room / row.len() as f32).floor();
+        if row.iter().all(|&width| width <= column) {
+            row.fill(column);
+        } else {
+            let extra = (room - row.iter().sum::<f32>()) / row.len() as f32;
+            for width in row.iter_mut() {
+                *width += extra.floor();
+            }
+        }
+        // Whole points keep outlines crisp; the last button takes the rest,
+        // so every row ends on the same edge.
+        let rest = room - row.iter().sum::<f32>();
+        if let Some(last) = row.last_mut() {
+            *last += rest;
+        }
+    }
+    rows
+}
+
+/// Horizontal padding of left-panel buttons: less than elsewhere, so two
+/// short commands fit side by side in a narrow panel.
+const DOCK_PADDING: f32 = 8.0;
+/// Least height of a button that has a row to itself.
+const DOCK_ROW_HEIGHT: f32 = 30.0;
+
+/// Width of the "⋮" button beside a command, with the gap before it.
+fn actions_width(ui: &egui::Ui) -> f32 {
+    label_size(ui, "⋮", f32::INFINITY).x + 2.0 * DOCK_PADDING + ui.spacing().item_spacing.x
+}
+
+/// The size of a button label, wrapped at `width`.
+fn label_size(ui: &egui::Ui, label: &str, width: f32) -> egui::Vec2 {
+    crate::ui_text::spaced_text(ui, label)
+        .into_galley(
+            ui,
+            Some(egui::TextWrapMode::Wrap),
+            width,
+            egui::TextStyle::Button,
+        )
+        .size()
+}
+
+/// One row of the left panel. Its height is fixed before anything is drawn:
+/// `ui.horizontal` centers on a line that grows with each taller button, which
+/// put every button a few points lower than the one before it.
+fn dock_row<R>(ui: &mut egui::Ui, height: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let size = egui::vec2(ui.available_width(), height);
+    ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Min), |ui| {
+        ui.spacing_mut().interact_size.y = height;
+        ui.spacing_mut().button_padding.x = DOCK_PADDING;
+        add(ui)
+    })
+    .inner
+}
+
+/// Lays these labels out as rows of left-panel buttons. `extra` is the width
+/// of whatever `add` puts beside each button; `add` gets the button's size.
+/// Rows are at least `min_height` tall, taller when a label wraps.
+pub(super) fn dock_button_rows(
+    ui: &mut egui::Ui,
+    labels: &[&str],
+    extra: f32,
+    min_height: f32,
+    mut add: impl FnMut(&mut egui::Ui, usize, egui::Vec2),
+) {
+    let available = ui.available_width();
+    let text_width = (available - extra - 2.0 * DOCK_PADDING).max(1.0);
+    let sizes: Vec<_> = labels
+        .iter()
+        .map(|label| label_size(ui, label, text_width))
+        .collect();
+    let widths: Vec<f32> = sizes
+        .iter()
+        // A point to spare, so rounding never wraps a label that fits.
+        .map(|size| (size.x + 2.0 * DOCK_PADDING + extra + 1.0).ceil())
+        .collect();
+    let mut index = 0;
+    for row in dock_rows(&widths, available, ui.spacing().item_spacing.x) {
+        let height = sizes[index..index + row.len()]
+            .iter()
+            .fold(0.0_f32, |height, size| height.max(size.y));
+        let height = (height + 2.0 * ui.spacing().button_padding.y)
+            .ceil()
+            .max(min_height);
+        dock_row(ui, height, |ui| {
+            for width in row {
+                add(ui, index, egui::vec2((width - extra).max(1.0), height));
+                index += 1;
+            }
+        });
+    }
+}
+
+/// `color` moved toward white (positive) or black, keeping its opacity.
+fn shade(color: Color32, amount: f32) -> Color32 {
+    let target = if amount > 0.0 { 255.0 } else { 0.0 };
+    let channel =
+        |value: u8| (f32::from(value) + (target - f32::from(value)) * amount.abs()).round() as u8;
+    let [r, g, b, a] = color.to_srgba_unmultiplied();
+    Color32::from_rgba_unmultiplied(channel(r), channel(g), channel(b), a)
+}
+
+/// A rounded rectangle shaded evenly from `top` to `bottom`.
+fn shaded_rect(rect: egui::Rect, radius: f32, top: Color32, bottom: Color32) -> egui::Mesh {
+    use std::f32::consts::FRAC_PI_2;
+    const STEPS: usize = 6;
+    let radius = radius.min(rect.width() / 2.0).min(rect.height() / 2.0);
+    let mut mesh = egui::Mesh::default();
+    let mut vertex = |position: egui::Pos2| {
+        let along = ((position.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
+        mesh.colored_vertex(position, top.lerp_to_gamma(bottom, along));
+    };
+    vertex(rect.center());
+    let inner = rect.shrink(radius);
+    let corners = [
+        inner.right_bottom(),
+        inner.left_bottom(),
+        inner.left_top(),
+        inner.right_top(),
+    ];
+    for (quarter, corner) in corners.into_iter().enumerate() {
+        for step in 0..=STEPS {
+            let angle = (quarter as f32 + step as f32 / STEPS as f32) * FRAC_PI_2;
+            vertex(corner + radius * egui::Vec2::angled(angle));
+        }
+    }
+    let count = mesh.vertices.len() as u32 - 1;
+    for point in 0..count {
+        mesh.add_triangle(0, 1 + point, 1 + (point + 1) % count);
+    }
+    mesh
+}
+
+/// A left-panel button: the theme's button colors with a faint top light and
+/// a small soft shadow, so it reads as something to press. Pressing it takes
+/// the shadow away and turns the light around.
+pub(super) fn dock_button(ui: &mut egui::Ui, size: egui::Vec2, label: &str) -> egui::Response {
+    let face = ui.painter().add(egui::Shape::Noop);
+    let button = crate::ui_text::button(ui, label)
+        .fill(Color32::TRANSPARENT)
+        .stroke(Stroke::NONE);
+    let response = ui.add_sized(size, button);
+    if !ui.is_rect_visible(response.rect) {
+        return response;
+    }
+    let pressed = response.is_pointer_button_down_on();
+    // A press keeps the hover colors: the label color is fixed, and may not
+    // be readable on the accent that egui fills pressed buttons with.
+    let visuals = if pressed {
+        &ui.visuals().widgets.hovered
+    } else {
+        ui.style().interact(&response)
+    };
+    let fill = visuals.weak_bg_fill;
+    let light = relative_luminance(fill) > 0.179;
+    let (top, bottom) = match (pressed, light) {
+        (true, _) => (shade(fill, -0.10), fill),
+        (false, true) => (shade(fill, 0.35), shade(fill, -0.04)),
+        (false, false) => (shade(fill, 0.07), shade(fill, -0.10)),
+    };
+    let rect = response.rect;
+    let mut shapes = Vec::with_capacity(3);
+    // A shadow would show through a see-through button.
+    if !pressed && fill.is_opaque() {
+        let shadow = egui::Shadow {
+            offset: [0, 1],
+            blur: 3,
+            spread: 0,
+            color: Color32::from_black_alpha(if light { 45 } else { 110 }),
+        };
+        shapes.push(shadow.as_shape(rect, visuals.corner_radius).into());
+    }
+    let radius = f32::from(visuals.corner_radius.nw);
+    shapes.push(egui::Shape::mesh(shaded_rect(
+        // Inside the outline, which smooths the edge.
+        rect.shrink(0.5),
+        (radius - 0.5).max(0.0),
+        top,
+        bottom,
+    )));
+    shapes.push(egui::Shape::rect_stroke(
+        rect,
+        visuals.corner_radius,
+        visuals.bg_stroke,
+        egui::StrokeKind::Inside,
+    ));
+    ui.painter().set(face, egui::Shape::Vec(shapes));
+    response
+}
+
+/// A left-panel button as wide as the panel.
+pub(super) fn dock_wide_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
+    let size = egui::vec2(ui.available_width(), DOCK_ROW_HEIGHT);
+    dock_button(ui, size, label)
+}
+
+/// The theme's button colors for everything in the left panel.
+pub(super) fn dock_visuals(ui: &mut egui::Ui, colors: &AppColors) {
+    // Many themes give these buttons almost the panel's own color.
+    let fill = separated(colors.dock_button, colors.dock_background, 1.15);
+    let hovered = separated(colors.dock_button_hover, fill, 1.15);
+    let outline = separated(colors.border, fill, 1.35);
+    // The same small gap between buttons and between rows.
+    ui.spacing_mut().item_spacing = Vec2::splat(7.0);
+    let visuals = ui.visuals_mut();
+    let widgets = &mut visuals.widgets;
+    widgets.inactive.bg_fill = fill;
+    widgets.inactive.weak_bg_fill = fill;
+    widgets.inactive.bg_stroke.color = outline;
+    widgets.inactive.fg_stroke.color = colors.dock_button_text;
+    widgets.hovered.bg_fill = hovered;
+    widgets.hovered.weak_bg_fill = hovered;
+    widgets.hovered.fg_stroke.color = colors.dock_button_text;
+    visuals.override_text_color = Some(colors.dock_button_text);
+}
+
 impl ButtonsApp {
     /// The left commands: buttons, separators and gaps, compact or one per row.
     pub(super) fn dock_preset_list(
@@ -189,69 +426,54 @@ impl ButtonsApp {
         let show_actions = self.preferences.show_action_buttons;
         let locale = self.locale.clone();
         let divider_hint = crate::i18n::literal(&locale, "Right-click to edit or delete");
-        let mut entry = |ui: &mut egui::Ui, index: usize, preset: &CommandPreset, full: bool| {
-            if !preset.is_command() {
-                let response = dock_divider(ui, preset, &colors).on_hover_text(&divider_hint);
+        let extra = if show_actions { actions_width(ui) } else { 0.0 };
+        let compact = self.preferences.dock_compact;
+        let min_height = if compact { 0.0 } else { DOCK_ROW_HEIGHT };
+        let groups = if compact {
+            compact_groups(presets)
+        } else {
+            (0..presets.len()).map(|index| index..index + 1).collect()
+        };
+        for group in groups {
+            let first = group.start;
+            if !presets[first].is_command() {
+                let response =
+                    dock_divider(ui, &presets[first], &colors).on_hover_text(&divider_hint);
+                preset_button_menu(
+                    ui,
+                    &response,
+                    &locale,
+                    PresetCollection::Ssh,
+                    first,
+                    false,
+                    action,
+                );
+                continue;
+            }
+            let labels: Vec<&str> = presets[group]
+                .iter()
+                .map(|preset| preset.label.as_str())
+                .collect();
+            dock_button_rows(ui, &labels, extra, min_height, |ui, offset, size| {
+                let index = first + offset;
+                let preset = &presets[index];
+                let response =
+                    with_tint(ui, preset.tint, |ui| dock_button(ui, size, &preset.label))
+                        .help_topic("command-button")
+                        .on_hover_text(preset_hover_text(&locale, preset));
+                if response.clicked() {
+                    *action = Some(PresetAction::Run(PresetCollection::Ssh, index));
+                }
                 preset_button_menu(
                     ui,
                     &response,
                     &locale,
                     PresetCollection::Ssh,
                     index,
-                    false,
+                    show_actions,
                     action,
                 );
-                return;
-            }
-            let response = with_tint(ui, preset.tint, |ui| {
-                if full {
-                    let action_width = if show_actions { 24.0 } else { 0.0 };
-                    let width = (ui.available_width() - action_width - 4.0).max(40.0);
-                    ui.add_sized([width, 30.0], crate::ui_text::button(ui, &preset.label))
-                } else {
-                    ui.spaced_button(&preset.label)
-                }
-            })
-            .on_hover_text(preset_hover_text(&locale, preset));
-            if response.clicked() {
-                *action = Some(PresetAction::Run(PresetCollection::Ssh, index));
-            }
-            preset_button_menu(
-                ui,
-                &response,
-                &locale,
-                PresetCollection::Ssh,
-                index,
-                show_actions,
-                action,
-            );
-        };
-        if self.preferences.dock_compact {
-            for group in compact_groups(presets) {
-                let first = group.start;
-                let preset = &presets[first];
-                if group.len() == 1 && placement(preset) == Placement::OwnRow {
-                    if preset.is_command() {
-                        ui.horizontal(|ui| entry(ui, first, preset, true));
-                    } else {
-                        entry(ui, first, preset, true);
-                    }
-                    continue;
-                }
-                wrapping_row(ui, |ui| {
-                    for index in group {
-                        entry(ui, index, &presets[index], false);
-                    }
-                });
-            }
-        } else {
-            for (index, preset) in presets.iter().enumerate() {
-                if preset.is_command() {
-                    ui.horizontal(|ui| entry(ui, index, preset, true));
-                } else {
-                    entry(ui, index, preset, true);
-                }
-            }
+            });
         }
     }
 
@@ -337,19 +559,16 @@ impl ButtonsApp {
         let colors = self.colors();
         wrapping_row(ui, |ui| {
             ui.spaced_small(crate::i18n::literal(&locale, "Preview:"));
-            ui.visuals_mut().widgets.inactive.weak_bg_fill = colors.dock_button;
-            ui.visuals_mut().widgets.inactive.bg_fill = colors.dock_button;
-            ui.visuals_mut().widgets.hovered.weak_bg_fill = colors.dock_button_hover;
-            ui.visuals_mut().widgets.hovered.bg_fill = colors.dock_button_hover;
-            ui.visuals_mut().override_text_color = Some(colors.dock_button_text);
+            dock_visuals(ui, &colors);
             let label = if self.preset_label_draft.trim().is_empty() {
                 crate::i18n::literal(&locale, "Button")
             } else {
                 self.preset_label_draft.clone()
             };
-            let _ = ui.spaced_button(&label);
+            let size = label_size(ui, &label, f32::INFINITY) + 2.0 * ui.spacing().button_padding;
+            let _ = dock_button(ui, size, &label);
             with_tint(ui, self.preset_tint_draft, |ui| {
-                let _ = ui.spaced_button(&label);
+                let _ = dock_button(ui, size, &label);
             });
             if !self.preset_tint_draft.is_plain()
                 && ui
@@ -365,6 +584,58 @@ impl ButtonsApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dock_rows_fill_the_panel_and_share_columns() {
+        let rows = dock_rows(&[60.0, 70.0, 100.0, 40.0, 300.0, 40.0], 156.0, 6.0);
+        assert_eq!(rows.iter().map(Vec::len).collect::<Vec<_>>(), [2, 2, 1, 1]);
+        for row in &rows {
+            let taken = row.iter().sum::<f32>() + 6.0 * (row.len() - 1) as f32;
+            assert!((taken - 156.0).abs() < 0.01, "{row:?}");
+        }
+        assert_eq!(rows[0], [75.0, 75.0]);
+        assert!(rows[1][0] >= 100.0 && rows[1][1] >= 40.0);
+        assert!(dock_rows(&[], 156.0, 6.0).is_empty());
+    }
+
+    #[test]
+    fn buttons_in_a_row_line_up_and_rows_never_touch() {
+        let ctx = egui::Context::default();
+        let labels = [
+            "ls",
+            "git status",
+            "Claude",
+            "htop",
+            "A much longer command label",
+        ];
+        for (width, font) in [(104.0, 13.0), (129.0, 13.0), (192.0, 18.0), (340.0, 24.0)] {
+            let mut rects = Vec::new();
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    ui.style_mut()
+                        .text_styles
+                        .insert(TextStyle::Button, FontId::proportional(font));
+                    ui.spacing_mut().button_padding = Vec2::new(10.0, 5.0);
+                    ui.set_max_width(width);
+                    dock_button_rows(ui, &labels, 0.0, 0.0, |ui, _, size| {
+                        rects.push(dock_button(ui, size, labels[rects.len()]).rect);
+                    });
+                });
+            });
+            let (left, right) = (rects[0].left(), rects[0].left() + width);
+            assert_eq!(rects.len(), labels.len());
+            for pair in rects.windows(2) {
+                if pair[1].left() > pair[0].left() {
+                    assert_eq!(pair[0].y_range(), pair[1].y_range(), "{width}: {pair:?}");
+                    assert!(pair[1].left() - pair[0].right() > 4.0, "{width}: {pair:?}");
+                } else {
+                    assert!((pair[0].right() - right).abs() < 0.1, "{width}: {pair:?}");
+                    assert!((pair[1].left() - left).abs() < 0.1, "{width}: {pair:?}");
+                    assert!(pair[1].top() - pair[0].bottom() >= 2.9, "{width}: {pair:?}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn plain_tint_changes_nothing_and_brightness_moves_both_ways() {

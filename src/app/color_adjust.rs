@@ -397,7 +397,7 @@ pub(super) fn quick_adjust_section(
         ui.spaced_label(
             RichText::new(crate::i18n::literal(
                 locale,
-                "Move many colors at once. Changes are a draft like any other edit: keep them to save a new variant.",
+                "Move many colors at once. The theme itself only changes when you save.",
             ))
             .small(),
         );
@@ -935,7 +935,7 @@ mod tests {
             // Rounds: built-in themes; after a library bundle; after
             // re-applying a saved bundle of the panes' own edited themes
             // (files a bundle uses are never overwritten, so edits there
-            // save as new numbered themes).
+            // are kept in files of their own).
             let black = Some(if round == 2 {
                 Color32::WHITE
             } else {

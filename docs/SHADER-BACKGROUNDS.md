@@ -3,7 +3,7 @@
 Settings → Themes → Shaders has seven app-owned WGSL patterns: Aurora,
 Flowing ink, Waves, Nebula, Starfield, Circuit and Water caustics.
 Enable **GPU shader backgrounds** (off by default),
-create a variant or open a theme in Edit, then choose a pattern and strength,
+open a theme in Edit, then choose a pattern and strength,
 scale and motion. The preview uses synthetic text. Preview/save follows the
 Library's Apply scopes: **Special effects** must be checked to apply a shared shader.
 Existing individual tab themes keep their overrides. Cancel restores the draft

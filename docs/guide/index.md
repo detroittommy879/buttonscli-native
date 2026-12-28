@@ -39,7 +39,7 @@ The shaders can be written for you by AI.
 - **Panes are slots.** Pane 1, Pane 2… are the places on screen. Looks, bundles
   and "Edit for" all talk about slots, so a bundle works with any terminals.
 - **Nothing blocks you.** Switching panes or closing Settings never asks you to
-  save first; unsaved edits are saved as a numbered copy.
+  save first; unsaved edits stay on their pane.
 - **Text stays readable.** Shaders sit *behind* the text. The Strength slider
   is how bright they get, and terminal text is never distorted. [Text
   backing](themes.md#text-backing-text-you-can-always-read) and auto contrast

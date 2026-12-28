@@ -19,6 +19,14 @@ fn vertex(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
     return vec4<f32>(x * 2.0 - 1.0, y * 2.0 - 1.0, 0.0, 1.0);
 }
 
+// Less than half an 8-bit step of fine noise, so slow dark gradients do not
+// show bands. A plain color stays exactly that color. `amount` is 0 when
+// drawing into a 16-bit frame, which is dithered on its way to the screen.
+fn dither(color: vec3<f32>, pixel: vec2<f32>, amount: f32) -> vec3<f32> {
+    let n = fract(52.9829189 * fract(dot(pixel, vec2<f32>(0.06711056, 0.00583715))));
+    return color + (n - 0.5) * 0.95 / 255.0 * amount;
+}
+
 @fragment
 fn fragment(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let uv = (position.xy - u.geometry.xy) / u.geometry.zw;
@@ -241,5 +249,6 @@ fn fragment(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let color = mix(mix(u.first.rgb, u.second.rgb, field), u.third.rgb, (1.0 - field) * 0.3);
     let shade = select(color, clamp(vivid, vec3<f32>(0.0), vec3<f32>(1.0)), vivid.x >= 0.0);
     // The host bounds strength (0..1); at 1 a full glow replaces the base color.
-    return vec4<f32>(mix(u.base.rgb, shade, clamp(glow * u.settings.y, 0.0, 1.0)), 1.0);
+    let result = mix(u.base.rgb, shade, clamp(glow * u.settings.y, 0.0, 1.0));
+    return vec4<f32>(dither(result, position.xy, u.base.w), 1.0);
 }

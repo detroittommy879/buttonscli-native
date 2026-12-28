@@ -238,7 +238,7 @@ fn ease(t: f32) -> f32 {
 impl ButtonsApp {
     /// The themes Shuffle picks from.
     pub(super) fn shuffle_pool(&self) -> Vec<String> {
-        let themes = self.themes.all().iter();
+        let themes = self.themes.all().iter().filter(|theme| !theme.is_edit());
         match self.preferences.shuffle.pool {
             ShufflePool::Favorites => self
                 .preferences
@@ -393,17 +393,16 @@ impl ButtonsApp {
         let shuffle = &mut self.preferences.shuffle;
         ui.horizontal(|ui| {
             ui.spaced_label(crate::i18n::literal(&self.locale, "From"));
-            egui::ComboBox::from_id_salt("shuffle-pool")
-                .selected_text(crate::i18n::literal(&self.locale, shuffle.pool.label()))
-                .show_ui(ui, |ui| {
-                    for pool in ShufflePool::ALL {
-                        ui.selectable_value(
-                            &mut shuffle.pool,
-                            pool,
-                            crate::i18n::literal(&self.locale, pool.label()),
-                        );
-                    }
-                });
+            let selected = crate::i18n::literal(&self.locale, shuffle.pool.label());
+            crate::ui_text::drop_down(ui, "shuffle-pool", selected, None, |ui| {
+                for pool in ShufflePool::ALL {
+                    ui.selectable_value(
+                        &mut shuffle.pool,
+                        pool,
+                        crate::i18n::literal(&self.locale, pool.label()),
+                    );
+                }
+            });
         });
         ui.add(
             egui::Slider::new(&mut shuffle.fade_seconds, crate::settings::Shuffle::FADE)

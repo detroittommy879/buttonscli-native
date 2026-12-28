@@ -31,6 +31,8 @@ and the release workflow reads them:
 - `feat!: …`, `fix!: …`, or a body line `BREAKING CHANGE: …` → the run **stops** and
   asks you to choose `major` (or `minor`/`patch` if it does not really break).
 
+For the Microsoft Store package see [WINDOWS-STORE.md](WINDOWS-STORE.md).
+
 ## Making a release
 
 1. Start *Release builds* from the Actions tab, or:

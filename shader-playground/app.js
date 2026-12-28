@@ -32,7 +32,9 @@ function source(shader) {
   const fn = `fn custom_pattern(p: vec2<f32>, t: f32, knobs: vec4<f32>, c1: vec3<f32>, c2: vec3<f32>, c3: vec3<f32>, c4: vec3<f32>, c5: vec3<f32>, strength: f32, bg: vec3<f32>) -> vec3<f32> {\n${shader.variables.map((v, i) => `let ${v.name} = knobs[${i}];`).join('\n')}\n${body}\n}`;
   let result = template.replace('let color = mix(mix(u.first.rgb, u.second.rgb, field), u.third.rgb, (1.0 - field) * 0.3);', `let color = clamp(custom_pattern(${shader.y_up ? 'vec2<f32>(p.x, -p.y)' : 'p'}, t, u.knobs, u.first.rgb, u.second.rgb, u.third.rgb, u.fourth.rgb, u.fifth.rgb, u.settings.y, u.base.rgb), vec3<f32>(0.0), vec3<f32>(1.0));\n glow = 1.0; vivid = vec3<f32>(-1.0);`);
   if (/\bstrength\b/.test(code)) result = result.replace('clamp(glow * u.settings.y, 0.0, 1.0)', 'clamp(glow, 0.0, 1.0)');
-  return `${helpers}\n${result}\n${fn}`;
+  // The page has no terminal: nothing is typed or printed, no pointer.
+  const quiet = 'fn mouse() -> vec2<f32> { return vec2<f32>(9.0); }\nfn typing() -> f32 { return 0.0; }\nfn output() -> f32 { return 0.0; }';
+  return `${helpers}\n${quiet}\n${result}\n${fn}`;
 }
 
 function pipeline(index) {

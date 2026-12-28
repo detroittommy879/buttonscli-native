@@ -3,29 +3,29 @@
 use super::*;
 
 /// Built-in bundle the "Showoff" look applies.
-pub(super) const SHOWOFF_BUNDLE: &str = "summer-storm-winter-autumn";
-/// Built-in bundle the "Moderate" look applies: calm dark pane colors.
-pub(super) const MODERATE_BUNDLE: &str = "Pane Focus / Spectrum Steps";
-/// Plain near-black theme for the "Minimal" look.
-const MINIMAL_THEME: &str = "basic2";
+pub(super) const SHOWOFF_BUNDLE: &str = "Everyday / Four Seasons";
+/// Built-in bundle the "Moderate" look applies: quiet weather and sky scenes.
+pub(super) const MODERATE_BUNDLE: &str = "Everyday / Calm";
+/// Plain dark grey theme for the "Minimal" look.
+const MINIMAL_THEME: &str = "everyday-charcoal";
 /// Plain black, high-contrast theme for the "Basic" look.
 pub(super) const BASIC_THEME: &str = "readable-black";
 /// Auto contrast floor the "Basic" look turns on (7:1, WCAG AAA).
 const BASIC_MIN_CONTRAST: u8 = 70;
-/// Moderate motion: half of each theme's own speed.
-const MODERATE_MOTION: f32 = 0.5;
+/// Moderate motion: a little under each theme's own speed.
+const MODERATE_MOTION: f32 = 0.75;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum LookPreset {
     /// Everything plain and still: black panes, no shaders, Motion 0%,
     /// the bundled Recursive fonts everywhere and auto contrast on.
     Basic,
-    /// Hidden left panel, plain black, no shaders or motion.
+    /// Hidden left panel, plain dark grey, no shaders or motion.
     Minimal,
-    /// Mild shader backgrounds and a different color per pane.
+    /// Calm, slow scenery and theme accents instead of one color per pane.
     #[default]
     Moderate,
-    /// A five-pane seasonal bundle with GPU shaders at full speed.
+    /// Five seasonal scenes at full speed, with a color per pane.
     Showoff,
 }
 
@@ -48,13 +48,13 @@ impl LookPreset {
                 "Every pane plain black and still: no shaders or motion, Recursive fonts across the app, and text kept at 7:1 contrast.",
             ),
             Self::Minimal => {
-                crate::i18n::key("Plain black panes, left panel hidden, no shader backgrounds or motion.")
+                crate::i18n::key("Plain dark grey panes, left panel hidden, no shader backgrounds or motion.")
             }
             Self::Moderate => {
-                crate::i18n::key("Mild GPU shader backgrounds and a different color for each pane, moving slowly.")
+                crate::i18n::key("Calm scenery behind each pane: soft snow, morning mist, an evening sky and light rain, moving slowly.")
             }
             Self::Showoff => {
-                crate::i18n::key("The summer-storm-winter-autumn bundle: five seasonal panes with GPU shaders at full speed.")
+                crate::i18n::key("The Four Seasons bundle: a snowy village, spring rain, a distant storm, autumn leaves and northern lights.")
             }
         }
     }
@@ -126,6 +126,7 @@ pub(super) fn motion_speed_drag(locale: &str, ui: &mut egui::Ui, speed: &mut f32
                 .suffix("%")
                 .prefix(crate::i18n::literal(locale, "Motion ")),
         )
+        .help_topic("motion")
         .on_hover_text(crate::i18n::literal(
             locale,
             "Drag to speed up or slow down shader and gradient motion in every pane. \
@@ -204,7 +205,7 @@ impl ButtonsApp {
             LookPreset::Moderate => {
                 prefs.show_sidebar = true;
                 prefs.shader_backgrounds_enabled = true;
-                prefs.pane_colors_distinct = true;
+                prefs.pane_colors_distinct = false;
                 prefs.calm_mode = false;
                 prefs.motion_speed = MODERATE_MOTION;
                 self.set_preset_bundle(ctx, MODERATE_BUNDLE);
@@ -289,7 +290,7 @@ impl ButtonsApp {
             ),
             None => crate::i18n::literal(&self.locale, "No look change to undo yet.").to_string(),
         };
-        if button.on_hover_text(hint).clicked() {
+        if button.help_topic("undo-look").on_hover_text(hint).clicked() {
             if let Some(label) = self.undo_look_change() {
                 self.notice = Some(crate::i18n::formatted_literal(
                     &self.locale,
@@ -322,6 +323,111 @@ impl ButtonsApp {
             }
             changed |= response.drag_stopped() || (response.changed() && !response.dragged());
         });
+        changed
+    }
+
+    /// Whether any pane on screen would show static, scanlines or a moving
+    /// gradient with Classic effects on. Mirrors what `terminal_surface` and
+    /// `paint_terminal_effects` draw.
+    fn classic_effects_on_screen(&self) -> bool {
+        let prefs = &self.preferences;
+        self.visible_panes
+            .iter()
+            .filter_map(|index| self.tabs.get(*index))
+            .any(|tab| {
+                let effects = &self.pane_theme_before_switches(tab.id).0.effects;
+                let shader = prefs.shader_backgrounds_enabled
+                    && prefs.row_banding_brightness == 0
+                    && effects
+                        .shader_background
+                        .as_ref()
+                        .is_some_and(|shader| shader.strength > 0.0);
+                let overlay = !effects.master_disabled
+                    && (effects.scanlines_strength > 0.0
+                        || (effects.static_opacity > 0.0 && effects.static_intensity > 0.0));
+                overlay || (effects.gradient_animation && effects.gradient.is_some() && !shader)
+            })
+    }
+
+    /// Under the Classic effects switch: why it changes nothing right now.
+    /// Few themes have these effects, so the switch looked broken.
+    pub(super) fn classic_effects_note(&self, ui: &mut egui::Ui) {
+        let note = if self.preferences.calm_mode {
+            crate::i18n::key("Calm is on, so these stay off either way.")
+        } else if !self.classic_effects_on_screen() {
+            crate::i18n::key("No theme on screen has these, so this changes nothing right now.")
+        } else {
+            return;
+        };
+        ui.spaced_weak(RichText::new(crate::i18n::literal(&self.locale, note)).small());
+    }
+
+    /// The trails to draw now: none while off, or while Calm or a Motion of
+    /// 0% keeps the screen still.
+    pub(super) fn text_trails_now(&self) -> Option<crate::settings::TextTrails> {
+        let prefs = &self.preferences;
+        (prefs.text_trails.style != crate::settings::TrailStyle::Off
+            && prefs.text_trails.strength > 0
+            && !prefs.calm_mode
+            && prefs.motion_speed > 0.0)
+            .then(|| prefs.text_trails.clone())
+    }
+
+    /// Look → Text trails: a style, and two sliders once one is on. True when
+    /// it should be saved.
+    fn text_trails_rows(&mut self, ui: &mut egui::Ui) -> bool {
+        use crate::settings::{TextTrails, TrailStyle};
+        let still = self.preferences.calm_mode || self.preferences.motion_speed == 0.0;
+        let trails = &mut self.preferences.text_trails;
+        let mut changed = false;
+        wrapping_row(ui, |ui| {
+            ui.spaced_label(crate::i18n::literal(&self.locale, "Text trails"))
+                .on_hover_text(crate::i18n::literal(&self.locale, "Text that scrolls away or is cleared fades out slowly behind the live text, in every pane. Nothing is drawn while the text stands still."));
+            for (style, label) in [
+                (TrailStyle::Off, crate::i18n::key("Off")),
+                (TrailStyle::Fade, crate::i18n::key("Fade")),
+                (TrailStyle::Smoke, crate::i18n::key("Smoke")),
+                (TrailStyle::Trippy, crate::i18n::key("Trippy")),
+                (TrailStyle::Drip, crate::i18n::key("Drip")),
+            ] {
+                changed |= ui
+                    .selectable_value(
+                        &mut trails.style,
+                        style,
+                        crate::i18n::literal(&self.locale, label),
+                    )
+                    .changed();
+            }
+        });
+        if trails.style == TrailStyle::Off {
+            return changed;
+        }
+        let mut seconds = f32::from(trails.length) / 10.0;
+        let range = TextTrails::LENGTH;
+        let length = ui.add(
+            egui::Slider::new(
+                &mut seconds,
+                f32::from(*range.start()) / 10.0..=f32::from(*range.end()) / 10.0,
+            )
+            .step_by(0.1)
+            .suffix(" s")
+            .text(crate::i18n::literal(&self.locale, "Trail length")),
+        );
+        trails.length = (seconds * 10.0).round() as u8;
+        let strength = ui.add(
+            egui::Slider::new(&mut trails.strength, 5..=100)
+                .suffix("%")
+                .text(crate::i18n::literal(&self.locale, "Trail strength")),
+        );
+        for response in [length, strength] {
+            changed |= response.drag_stopped() || (response.changed() && !response.dragged());
+        }
+        if still {
+            ui.spaced_small(crate::i18n::literal(
+                &self.locale,
+                "Trails wait while Calm is on or Motion is 0%.",
+            ));
+        }
         changed
     }
 
@@ -358,9 +464,14 @@ impl ButtonsApp {
         {
             ui.solo_menu_button("status-look", title, |ui| {
                 ui.set_min_width(260.0);
+                // Taller than a small window: scroll instead of running off it.
+                let height = (ui.ctx().screen_rect().height() - 24.0).max(150.0);
+                egui::ScrollArea::vertical().id_salt("look-menu").max_height(height).min_scrolled_height(height).show(ui, |ui| {
                 ui.spaced_strong(crate::i18n::literal(&self.locale, "Look"));
                 let mut look = self.current_look().unwrap_or_default();
-                if look_slider(&self.locale, ui, &mut look) {
+                if crate::ui_help::region(ui, "look-presets", |ui| {
+                    look_slider(&self.locale, ui, &mut look)
+                }) {
                     chosen = Some(look);
                 }
                 ui.spaced_small(crate::i18n::literal(&self.locale, look.description()));
@@ -387,6 +498,7 @@ impl ButtonsApp {
                     )
                     .on_hover_text(crate::i18n::literal(&self.locale, "TV static, scanlines and moving gradients from themes. Off: no pane shows them, and applying a theme never turns them back on. Shaders are not affected."))
                     .changed();
+                self.classic_effects_note(ui);
                 ui.horizontal(|ui| {
                     if motion_speed_drag(&self.locale, ui, &mut self.preferences.motion_speed) {
                         changed = true;
@@ -397,13 +509,16 @@ impl ButtonsApp {
                     }
                 });
                 ui.separator();
-                changed |= self.strength_override_row(ui);
+                changed |= crate::ui_help::region(ui, "strength-override", |ui| self.strength_override_row(ui));
                 ui.separator();
-                changed |= self.shuffle_menu(ui);
+                changed |= crate::ui_help::region(ui, "text-trails", |ui| self.text_trails_rows(ui));
                 ui.separator();
-                changed |= self.idle_glow_menu(ui);
+                changed |= crate::ui_help::region(ui, "shuffle", |ui| self.shuffle_menu(ui));
                 ui.separator();
-                changed |= self.look_display_section(ui, ctx);
+                changed |= crate::ui_help::region(ui, "idle-glow", |ui| self.idle_glow_menu(ui));
+                ui.separator();
+                changed |= crate::ui_help::region(ui, "look-display", |ui| self.look_display_section(ui, ctx));
+                });
             })
             .response
             .on_hover_text(
@@ -553,6 +668,23 @@ mod tests {
         assert!(!app.section_open("shader-style"));
         app.toggle_section("shader-style", true);
         assert!(app.section_open("shader-style"));
+    }
+
+    #[test]
+    fn button_colors_follow_a_look_applied_outside_settings() {
+        let ctx = egui::Context::default();
+        let mut app = ButtonsApp::empty(Preferences::default());
+        fonts::install(&ctx, &app.font_catalog);
+        app.apply_style(&ctx);
+        app.open_tab_with_profile(ctx.clone(), crate::assistant::virtual_terminal::PROFILE_ID);
+        app.apply_look_preset(&ctx, LookPreset::Moderate);
+        app.refresh_style(&ctx);
+        let colors = app.app_theme_colors();
+        assert_eq!(ctx.style().visuals.panel_fill, colors.panel);
+        assert_eq!(
+            ctx.style().visuals.widgets.hovered.weak_bg_fill,
+            colors.accent_hover
+        );
     }
 
     #[test]

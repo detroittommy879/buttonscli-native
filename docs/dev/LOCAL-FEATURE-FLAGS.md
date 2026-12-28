@@ -34,8 +34,8 @@ from next to the executable. It applies to every native profile and does not
 modify the original Tauri app's settings.
 
 Shader **Feedback** (`prev(q)`) is an optional switch under **Shaders → Create
-with AI → Options** in every native build. It stays off until enabled in the
-profile and does not require debug tools. Judge mode, picture check, loops and
+with AI → Options** in every native build. It is on in new profiles
+and does not require debug tools. Judge mode, picture check, loops and
 work limit are ordinary options there too. Debug only contains diagnostics and
 the power-saving test toggle.
 

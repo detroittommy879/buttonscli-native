@@ -19,7 +19,7 @@ pub(crate) const RESERVED: [&str; 10] = [
 /// The helper functions custom code may call. Sliders the AI adds cannot
 /// take these names.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) const HELPER_NAMES: [&str; 22] = [
+pub(crate) const HELPER_NAMES: [&str; 25] = [
     "hash",
     "hash2",
     "noise",
@@ -43,6 +43,10 @@ pub(crate) const HELPER_NAMES: [&str; 22] = [
     "tonemap",
     // Not in the helpers file: added with the previous frame (see `PREV_FRAME`).
     "prev",
+    // What happens in the terminal (see `EVENTS`).
+    "mouse",
+    "typing",
+    "output",
 ];
 
 /// Rough work per pixel for one helper call, in `hash` lookups. Helpers that
@@ -136,6 +140,24 @@ pub(crate) fn uses_feedback(code: &str) -> bool {
     }
     false
 }
+
+/// Stand-ins for [`EVENTS`] while code is checked on its own, one per line.
+const EVENT_STUBS: &str = "fn mouse() -> vec2<f32> { return vec2<f32>(9.0); }
+fn typing() -> f32 { return 0.0; }
+fn output() -> f32 { return 0.0; }
+";
+const EVENT_COUNT: usize = 3;
+
+/// What the terminal is doing, for code that reacts to it. The values travel
+/// in the unused fourth parts of the color uniforms. `{Y}` as in
+/// [`PREV_FRAME`].
+const EVENTS: &str = "fn mouse() -> vec2<f32> {
+    let uv = vec2<f32>(u.first.w, u.second.w) - 0.5;
+    return vec2<f32>(uv.x, {Y}uv.y) * vec2<f32>(u.geometry.z / u.geometry.w, 1.0) * u.settings.z;
+}
+fn typing() -> f32 { return u.third.w; }
+fn output() -> f32 { return u.fourth.w; }
+";
 
 /// Stands in for `prev` while code is checked on its own; the real one, which
 /// reads a texture, is added by [`combine`].
@@ -437,7 +459,7 @@ pub(crate) fn program(custom: &CustomShader) -> Result<String, String> {
     Ok(combine(&function(custom)?, custom.y_up))
 }
 
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(test)]
 pub(crate) fn program_with(custom: &CustomShader, rules: Rules) -> Result<String, String> {
     Ok(combine(&function_with(custom, rules)?, custom.y_up))
 }
@@ -466,9 +488,11 @@ fn combine(source: &str, y_up: bool) -> String {
     if uses(code, "strength") {
         full = full.replace(HOST_FADE, "clamp(glow, 0.0, 1.0)");
     }
+    let y = if y_up { "-" } else { "" };
+    full.push('\n');
+    full.push_str(&EVENTS.replace("{Y}", y));
     if uses_feedback(code) {
-        full.push('\n');
-        full.push_str(&PREV_FRAME.replace("{Y}", if y_up { "-" } else { "" }));
+        full.push_str(&PREV_FRAME.replace("{Y}", y));
     }
     format!("{full}\n{source}")
 }
@@ -516,14 +540,17 @@ fn validate(source: &str, rules: Rules) -> Result<(), String> {
     let helper_count = naga::front::wgsl::parse_str(HELPERS)
         .map(|module| module.functions.len())
         .unwrap_or(0)
+        + EVENT_COUNT
         + usize::from(rules.feedback);
     let stub = if rules.feedback { PREV_STUB } else { "" };
-    let standalone = format!("{HELPERS}{stub}{source}");
+    let standalone = format!("{HELPERS}{EVENT_STUBS}{stub}{source}");
     let module = naga::front::wgsl::parse_str(&standalone).map_err(|error| {
         error
             .emit_to_string(&standalone)
             .lines()
-            .map(|line| shift_line_numbers(line, helper_lines() + stub.lines().count()))
+            .map(|line| {
+                shift_line_numbers(line, helper_lines() + EVENT_COUNT + stub.lines().count())
+            })
             .collect::<Vec<_>>()
             .join("\n")
     })?;
@@ -608,6 +635,31 @@ fn validate(source: &str, rules: Rules) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn code_can_react_to_the_terminal_and_the_mouse() {
+        let check = |code: &str, y_up: bool| {
+            function(&CustomShader {
+                expression: code.into(),
+                variables: Vec::new(),
+                y_up,
+                ..Default::default()
+            })
+        };
+        let reacts = "let near = halo(length(p - mouse()) - 0.1, 0.2);
+return mix(bg, c1 * (near + typing()) + c2 * output(), strength);";
+        for y_up in [true, false] {
+            check(reacts, y_up).unwrap();
+        }
+        // Older code that uses these words as its own names still works.
+        let own = "let output = c1 * 0.5; let mouse = p; let typing = mouse.x;
+return output * typing;";
+        check(own, true).unwrap();
+        // Line numbers still count from the code's own first line.
+        let error = check("let a = 1.0;\nreturn nonsense;", true).unwrap_err();
+        assert!(error.contains("expression:3"), "{error}");
+    }
+
     #[test]
     fn expression_accepts_color_math_and_rejects_source_injection() {
         let mut custom = CustomShader::default();
@@ -722,8 +774,9 @@ mod tests {
                 "{name} is missing from HELPER_NAMES"
             );
         }
-        // `prev` comes with the previous frame, not the helpers file.
-        assert_eq!(names.len() + 1, HELPER_NAMES.len());
+        // `prev` comes with the previous frame and the events with the
+        // uniforms, not from the helpers file.
+        assert_eq!(names.len() + 1 + EVENT_COUNT, HELPER_NAMES.len());
         for (name, _) in HELPER_COSTS {
             assert!(
                 names.contains(&name) || name == "prev",

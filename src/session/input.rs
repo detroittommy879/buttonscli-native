@@ -132,6 +132,35 @@ pub(crate) fn command_bytes(command: &str, press_enter: bool) -> Result<Vec<u8>,
     Ok(bytes)
 }
 
+/// A multi-line block as one paste. Without bracketed paste a shell runs each
+/// line as it arrives, so that is refused unless the user chose to run it.
+pub(crate) fn script_bytes(
+    text: &str,
+    bracketed: bool,
+    press_enter: bool,
+) -> Result<Vec<u8>, &'static str> {
+    if !bracketed && !press_enter {
+        return Err("this terminal would run each pasted line at once");
+    }
+    // An escape sequence could end the paste early or switch terminal modes.
+    let text: String = text
+        .replace("\r\n", "\n")
+        .trim_end()
+        .chars()
+        .filter(|&ch| matches!(ch, '\t' | '\n') || !ch.is_control())
+        .collect();
+    if text.is_empty() {
+        return Err("the block is empty");
+    }
+    let (payload, mode) = if bracketed {
+        (text, DeliveryMode::Bracketed)
+    } else {
+        (text.replace('\n', "\r"), DeliveryMode::Raw)
+    };
+    let prepared = prepare_delivery(payload.as_bytes(), press_enter, mode, None)?;
+    Ok(prepared.chunks.concat())
+}
+
 pub(crate) fn literal_bytes(text: &str) -> Result<Vec<u8>, &'static str> {
     if text.len() > MAX_INPUT_BYTES || text.contains('\0') {
         return Err("terminal input exceeds the 64 KiB limit or contains NUL");
@@ -151,5 +180,21 @@ pub(crate) fn key_bytes(key: TerminalKey) -> &'static [u8] {
         TerminalKey::Down => b"\x1b[B",
         TerminalKey::Right => b"\x1b[C",
         TerminalKey::Left => b"\x1b[D",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scripts_paste_as_one_block_and_never_run_by_accident() {
+        assert_eq!(
+            script_bytes("if x\r\n\u{1b}[201~fi\n", true, false).unwrap(),
+            b"\x1b[200~if x\n[201~fi\x1b[201~"
+        );
+        assert_eq!(script_bytes("a\nb\n", false, true).unwrap(), b"a\rb\r");
+        assert!(script_bytes("a\nb", false, false).is_err());
+        assert!(script_bytes("\n", true, true).is_err());
     }
 }

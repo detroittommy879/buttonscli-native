@@ -8,7 +8,7 @@ use crate::settings::{PaneLook, ThemeBundle, MAX_PANE_LOOKS};
 /// Looks waiting for terminals: slots already given out are skipped, and each
 /// terminal takes at most one.
 pub(super) struct PendingPaneLooks {
-    looks: Vec<PaneLook>,
+    pub(super) looks: Vec<PaneLook>,
     used_slots: std::collections::BTreeSet<usize>,
     used_tabs: std::collections::BTreeSet<u64>,
 }

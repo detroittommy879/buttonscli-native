@@ -298,7 +298,9 @@ impl ButtonsApp {
             let Some(mut document) = self.themes.personal_document(id).cloned() else {
                 continue;
             };
-            let base = crate::theme_files::suggested_file_name(&self.themes.get(id).name)
+            crate::theme_files::clear_edit_mark(&mut document);
+            let name = crate::theme_files::theme_name_without_edit(&document);
+            let base = crate::theme_files::suggested_file_name(&name)
                 .trim_end_matches(".json")
                 .to_owned();
             // A copy of a built-in that was never changed is not copied

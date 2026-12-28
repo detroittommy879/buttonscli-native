@@ -30,6 +30,10 @@ pub fn init() {
         tracing_subscriber::EnvFilter::try_from_default_env()
             .unwrap_or_else(|_| "warn,buttonscli=info".into())
     };
+    // First, so nothing is written to the data folder while others can read it.
+    let private = crate::storage::paths::production_roots()
+        .map(|(root, _)| root.make_private())
+        .unwrap_or(Ok(()));
     let file = logs_dir().and_then(|dir| open_log(&dir).ok());
     // A failed write must never reach `eprintln!`: when the app was started
     // with a stderr pipe that has since closed (a script or agent that
@@ -48,6 +52,9 @@ pub fn init() {
             .compact()
             .log_internal_errors(false)
             .init(),
+    }
+    if let Err(error) = private {
+        tracing::warn!("could not make the data folder private: {error}");
     }
     if let Some(dir) = logs_dir() {
         prune_crash_reports(&dir, KEEP_CRASH_REPORTS);

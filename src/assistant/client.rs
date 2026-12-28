@@ -44,7 +44,7 @@ impl std::fmt::Display for ClientError {
             Self::Cancelled => f.write_str("provider request was cancelled"),
             Self::RequestTooLarge => f.write_str("provider request exceeded 1 MiB"),
             Self::Quota => f.write_str("provider quota exhausted; check billing or configure a fallback"),
-            Self::Credential => f.write_str("provider credential could not be loaded"),
+            Self::Credential => f.write_str("the saved API key or sign-in could not be used; check it in Settings → AI providers"),
         }
     }
 }
@@ -252,6 +252,9 @@ fn http_error(status: u16, body: &[u8], key: Option<&str>) -> ClientError {
     };
     let message = value["error"]["message"]
         .as_str()
+        // Ollama sends the text itself, Google wraps the object in a list.
+        .or_else(|| value["error"].as_str())
+        .or_else(|| value[0]["error"]["message"].as_str())
         .or_else(|| value["message"].as_str())
         .or_else(|| value["detail"].as_str());
     let Some(message) = message else {
@@ -1660,6 +1663,18 @@ mod protocol_tests {
         )
         .to_string();
         assert!(!error.contains("fixture-key"));
+        for (body, expected) in [
+            (r#"{"error":"model 'x' not found"}"#, "model 'x' not found"),
+            (
+                r#"[{"error":{"message":"no such model"}}]"#,
+                "no such model",
+            ),
+        ] {
+            assert_eq!(
+                http_error(404, body.as_bytes(), None),
+                ClientError::HttpDetail(404, expected.into())
+            );
+        }
     }
 
     #[test]

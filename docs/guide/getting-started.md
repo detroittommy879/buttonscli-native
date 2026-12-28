@@ -62,9 +62,20 @@ Run the same command again to update. Linux needs a few system packages; see
 | **Panes** (middle) | The terminals on screen, arranged as columns, rows or a grid. |
 | **Command dock** | Your buttons. Click one to type its command. |
 | **SSH dock** | Buttons for servers you connect to. |
-| **Status bar** (bottom) | Favorite themes, random theme, **✦ Shader** and **◆ Bundles** quick menus, profile, layout and Settings. |
+| **Status bar** (bottom) | Favorite themes, random theme, **Shuffle**, **✦ Shader** and **◆ Bundles** quick menus, profile, layout and Settings. |
 
 Right-click almost anything — a tab, a pane, a button — for its menu.
+
+## Find out what something does
+
+- **The tour** runs the first time you start ButtonsCLI. It lights up the main
+  parts of the window one by one: **Next**, **Back** or **Skip** (or the arrow
+  keys and Esc). See it again with **Help → Take the tour**.
+- **Help mode** explains whatever you point at. Click **? Help mode** at the
+  top right, then move the mouse over buttons, panels and panes. Menus such as
+  **◐ Look** open by themselves so you can point at what is inside. Clicks are
+  off, so you can't change anything by accident; only **Settings** still opens,
+  and works as usual. Press **Esc** or click **? Help mode** again to leave.
 
 ## First five minutes
 

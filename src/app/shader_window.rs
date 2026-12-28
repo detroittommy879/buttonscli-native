@@ -212,6 +212,7 @@ fn draw(child: &egui::Context, state: &mut ShaderWindowState) {
                 &shader,
                 SHADER_WINDOW_ID,
                 time,
+                ShaderEvents::preview(ui, rect, time),
                 *palette,
             ) {
                 ui.painter().add(egui::Shape::Callback(callback));

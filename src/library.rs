@@ -89,7 +89,7 @@ mod tests {
         // new Pane Focus body, including the copy embedded in each theme.
         for (id, json) in crate::theme::BUNDLED_THEME_JSON
             .iter()
-            .filter(|(id, _)| id.starts_with("pane-focus-"))
+            .filter(|(id, _)| id.starts_with("pane-focus-") || id.starts_with("everyday-"))
         {
             let theme = crate::theme::parse_bundled_theme(id, json).unwrap();
             if let Some(custom) = theme.effects.shader_background.and_then(|s| s.custom) {
@@ -97,5 +97,75 @@ mod tests {
                     .unwrap_or_else(|error| panic!("{id}: {error}"));
             }
         }
+    }
+
+    /// The Everyday looks are the first thing people see: every label, button
+    /// state and terminal color must read well in all of them.
+    #[test]
+    fn everyday_themes_keep_text_readable() {
+        use crate::app::contrast_ratio;
+        use crate::theme::{parse_bundled_theme, parse_color, BUNDLED_THEME_JSON};
+        let mut seen = 0;
+        for (id, json) in BUNDLED_THEME_JSON
+            .iter()
+            .filter(|(id, _)| id.starts_with("everyday-"))
+        {
+            seen += 1;
+            let theme = parse_bundled_theme(id, json).unwrap();
+            assert_eq!(&theme.id, id);
+            let c = &theme.colors;
+            for (what, text, fill) in [
+                ("text on panels", c.text, c.panel),
+                ("text on the window", c.text, c.canvas),
+                ("text on buttons", c.text, c.raised),
+                ("text on hovered buttons", c.text, c.accent_hover),
+                ("text in settings", c.text, c.settings_background),
+                ("dim text", c.muted, c.panel),
+                ("left button text", c.dock_button_text, c.dock_button),
+                (
+                    "hovered left button",
+                    c.dock_button_text,
+                    c.dock_button_hover,
+                ),
+                ("status text", c.status_text, c.status_background),
+                ("accent on the status bar", c.accent, c.status_background),
+                ("warning on the status bar", c.warning, c.status_background),
+                ("left panel title", c.accent_alt, c.dock_background),
+            ] {
+                let ratio = contrast_ratio(text, fill);
+                assert!(ratio >= 4.5, "{id}: {what} is {ratio:.2}:1");
+            }
+            // The gradient shows when shaders are off or there is no GPU.
+            let terminal = &theme.terminal_colors;
+            let mut backgrounds = vec![parse_color(&terminal.background).unwrap()];
+            backgrounds.extend(theme.effects.gradient.into_iter().flatten());
+            for hex in [
+                &terminal.red,
+                &terminal.green,
+                &terminal.yellow,
+                &terminal.blue,
+                &terminal.magenta,
+                &terminal.cyan,
+                &terminal.white,
+                &terminal.bright_black,
+                &terminal.bright_red,
+                &terminal.bright_green,
+                &terminal.bright_yellow,
+                &terminal.bright_blue,
+                &terminal.bright_magenta,
+                &terminal.bright_cyan,
+                &terminal.bright_white,
+                &terminal.foreground,
+            ] {
+                for background in &backgrounds {
+                    let ratio = contrast_ratio(parse_color(hex).unwrap(), *background);
+                    assert!(
+                        ratio >= 4.5,
+                        "{id}: {hex} on {background:?} is {ratio:.2}:1"
+                    );
+                }
+            }
+        }
+        assert_eq!(seen, 10);
     }
 }

@@ -11,11 +11,11 @@ use crate::assistant::provider::{
 use crate::control::ControlServer;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display::{self, GuideTab};
-#[cfg(not(target_arch = "wasm32"))]
-use crate::feedback::{self, FeedbackCategory};
 use crate::fonts::{self, FontZone};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::layout::{self, Bounds, LayoutMode};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::plugins::effects::shader_background::Events as ShaderEvents;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::session::actions::{
     self, Action, ActionError, Dispatcher, Inbox, SessionInfo, Snapshot, Target,
@@ -42,6 +42,7 @@ use crate::theme::PaneDividerTheme;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::theme::TerminalEffects;
 use crate::theme::{AppColors, ThemeCatalog, ThemeDefinition};
+use crate::ui_help::HelpTopic;
 use crate::ui_text::SpacedUi;
 use egui::{Align, Color32, FontId, Layout, RichText, Stroke, TextStyle, Vec2};
 #[cfg(not(target_arch = "wasm32"))]
@@ -310,6 +311,11 @@ fn custom_fonts_available() -> bool {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn cool_stuff_available() -> bool {
+    // The Store refuses apps with parts that need an administrator, and these
+    // scripts install other software.
+    if crate::msix::is_packaged() {
+        return false;
+    }
     crate::features::access::resolve(
         crate::features::catalog::FeatureKey::CoolStuffInstallers,
         &crate::features::access::RuntimeAccess::default(),
@@ -353,20 +359,21 @@ fn read_only_guides_available() -> bool {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn user_feedback_available() -> bool {
-    crate::account::LEGACY_METRICS_ENABLED
-        && crate::features::access::resolve(
-            crate::features::catalog::FeatureKey::UserFeedback,
-            &crate::features::access::RuntimeAccess::default(),
-            &None,
-            0,
-        )
-        .available
+    crate::features::access::resolve(
+        crate::features::catalog::FeatureKey::UserFeedback,
+        &crate::features::access::RuntimeAccess::default(),
+        &None,
+        0,
+    )
+    .available
 }
 
 pub struct ButtonsApp {
     preferences: Preferences,
     locale: String,
     show_localization_onboarding: bool,
+    /// Help mode and the guided tour (`help_mode.rs`).
+    help: help_mode::HelpMode,
     themes: ThemeCatalog,
     #[cfg(not(target_arch = "wasm32"))]
     theme_load_warnings: Vec<String>,
@@ -420,6 +427,13 @@ pub struct ButtonsApp {
     appearance_save_status: Option<String>,
     #[cfg(not(target_arch = "wasm32"))]
     theme_rename: String,
+    /// "Save as new theme" field: the theme it was filled in for, the name.
+    #[cfg(not(target_arch = "wasm32"))]
+    new_theme_name: Option<(String, String)>,
+    #[cfg(not(target_arch = "wasm32"))]
+    theme_shelf: theme_shelf::ThemeShelf,
+    /// Library: themes whose numbered versions are shown one by one.
+    open_theme_versions: std::collections::BTreeSet<String>,
     shortcut_capture: Option<ShortcutAction>,
     shortcut_feedback: Option<ShortcutFeedback>,
     show_settings: bool,
@@ -441,23 +455,7 @@ pub struct ButtonsApp {
     #[cfg(not(target_arch = "wasm32"))]
     guide_rx: Receiver<display::GuideEvent>,
     #[cfg(not(target_arch = "wasm32"))]
-    show_feedback: bool,
-    #[cfg(not(target_arch = "wasm32"))]
-    feedback_category: FeedbackCategory,
-    #[cfg(not(target_arch = "wasm32"))]
-    feedback_message: String,
-    #[cfg(not(target_arch = "wasm32"))]
-    feedback_contact: String,
-    #[cfg(not(target_arch = "wasm32"))]
-    feedback_busy: bool,
-    #[cfg(not(target_arch = "wasm32"))]
-    feedback_generation: u64,
-    #[cfg(not(target_arch = "wasm32"))]
-    feedback_status: Option<FeedbackStatus>,
-    #[cfg(not(target_arch = "wasm32"))]
-    feedback_tx: Sender<feedback::FeedbackEvent>,
-    #[cfg(not(target_arch = "wasm32"))]
-    feedback_rx: Receiver<feedback::FeedbackEvent>,
+    feedback: feedback_form::FeedbackForm,
     #[cfg(not(target_arch = "wasm32"))]
     show_terminal_search: bool,
     #[cfg(not(target_arch = "wasm32"))]
@@ -706,6 +704,9 @@ pub struct ButtonsApp {
     theme_overrides: std::collections::BTreeMap<u64, String>,
     #[cfg(not(target_arch = "wasm32"))]
     pane_fonts: std::collections::BTreeMap<u64, fonts::PaneFont>,
+    /// Set by `set_pane_font`; saved once the mouse button is up.
+    #[cfg(not(target_arch = "wasm32"))]
+    pane_fonts_unsaved: bool,
     #[cfg(not(target_arch = "wasm32"))]
     detected_shells: Vec<DetectedShell>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -853,13 +854,6 @@ enum ShortcutFeedback {
     UnsafeInterrupt,
     ModifierRequired,
     Invalid,
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum FeedbackStatus {
-    Sent,
-    Failed,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1067,9 +1061,17 @@ enum AiHelpCommand {
         action: crate::assistant::reply::SuggestedAction,
         press_enter: bool,
     },
+    /// Paste a whole multi-line block from an answer.
+    PasteScript {
+        target_id: u64,
+        text: String,
+        press_enter: bool,
+    },
     OpenSettings,
     /// Add these entries (buttons, separators) to the end of the left panel.
     AddToDock(Vec<CommandPreset>),
+    /// Open the report form with this answer.
+    Report(crate::feedback::AiReport),
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1122,9 +1124,22 @@ fn preferred_locale(preferences: &Preferences) -> &'static str {
     }
 }
 
-fn prepare_fresh_install_language(preferences: &mut Preferences) {
+#[derive(Clone, PartialEq)]
+struct StyleKey {
+    colors: AppColors,
+    typography: crate::fonts::Typography,
+    corner_radius: u8,
+}
+
+fn style_key_id() -> egui::Id {
+    egui::Id::new("buttonscli-style-key")
+}
+
+fn prepare_fresh_install(preferences: &mut Preferences) {
     preferences.localization.mode = LocalizationMode::System;
     preferences.localization.first_run_language_confirmed = false;
+    // What shows behind the first-run dialog, until a look is chosen there.
+    preferences.theme_id = "everyday-charcoal".into();
 }
 
 fn locale_selector(ui: &mut egui::Ui, id: &'static str, locale: &mut String) {
@@ -1331,6 +1346,10 @@ impl ButtonsApp {
                 &cc.egui_ctx,
                 render_state.target_format,
             );
+            crate::plugins::effects::text_trails::register(
+                &cc.egui_ctx,
+                render_state.target_format,
+            );
         }
         #[cfg(not(target_arch = "wasm32"))]
         crate::account::refresh_runtime_config(cc.egui_ctx.clone());
@@ -1358,7 +1377,7 @@ impl ButtonsApp {
         #[cfg(target_arch = "wasm32")]
         let first_run_language_setup = cc.storage.is_some() && !has_eframe_preferences;
         if first_run_language_setup {
-            prepare_fresh_install_language(&mut preferences);
+            prepare_fresh_install(&mut preferences);
         }
         preferences.normalize_theme_sources();
         #[allow(unused_mut)]
@@ -1386,6 +1405,12 @@ impl ButtonsApp {
             app.import_offer = app.native_revision.is_none()
                 && production_roots().is_ok_and(|(_, legacy)| legacy.0.exists());
             if let Some(store) = &app.native_store {
+                let dropped = store.drop_unused_edits(theme_edits::KEEP_UNUSED_EDITS);
+                if dropped > 0 {
+                    log::info!(
+                        "removed {dropped} old unused theme edits (copies are in debug/backups)"
+                    );
+                }
                 app.theme_load_warnings = app
                     .themes
                     .load_personal(store.profile_name(), &store.profile_dir());
@@ -1470,12 +1495,11 @@ impl ButtonsApp {
         let (quick_secrets_tx, quick_secrets_rx) = mpsc::channel();
         #[cfg(not(target_arch = "wasm32"))]
         let (guide_tx, guide_rx) = mpsc::channel();
-        #[cfg(not(target_arch = "wasm32"))]
-        let (feedback_tx, feedback_rx) = mpsc::channel();
         Self {
             preferences,
             locale,
             show_localization_onboarding,
+            help: Default::default(),
             themes: ThemeCatalog::load(),
             #[cfg(not(target_arch = "wasm32"))]
             theme_load_warnings: Vec::new(),
@@ -1522,6 +1546,11 @@ impl ButtonsApp {
             appearance_save_status: None,
             #[cfg(not(target_arch = "wasm32"))]
             theme_rename: String::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            new_theme_name: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            theme_shelf: Default::default(),
+            open_theme_versions: Default::default(),
             shortcut_capture: None,
             shortcut_feedback: None,
             show_settings: false,
@@ -1543,23 +1572,7 @@ impl ButtonsApp {
             #[cfg(not(target_arch = "wasm32"))]
             guide_rx,
             #[cfg(not(target_arch = "wasm32"))]
-            show_feedback: false,
-            #[cfg(not(target_arch = "wasm32"))]
-            feedback_category: FeedbackCategory::FeatureRequest,
-            #[cfg(not(target_arch = "wasm32"))]
-            feedback_message: String::new(),
-            #[cfg(not(target_arch = "wasm32"))]
-            feedback_contact: String::new(),
-            #[cfg(not(target_arch = "wasm32"))]
-            feedback_busy: false,
-            #[cfg(not(target_arch = "wasm32"))]
-            feedback_generation: 0,
-            #[cfg(not(target_arch = "wasm32"))]
-            feedback_status: None,
-            #[cfg(not(target_arch = "wasm32"))]
-            feedback_tx,
-            #[cfg(not(target_arch = "wasm32"))]
-            feedback_rx,
+            feedback: feedback_form::FeedbackForm::default(),
             #[cfg(not(target_arch = "wasm32"))]
             show_terminal_search: false,
             #[cfg(not(target_arch = "wasm32"))]
@@ -1788,6 +1801,8 @@ impl ButtonsApp {
             #[cfg(not(target_arch = "wasm32"))]
             pane_fonts: std::collections::BTreeMap::new(),
             #[cfg(not(target_arch = "wasm32"))]
+            pane_fonts_unsaved: false,
+            #[cfg(not(target_arch = "wasm32"))]
             detected_shells: crate::terminal::detected_shells(),
             #[cfg(not(target_arch = "wasm32"))]
             recently_closed: Vec::new(),
@@ -1860,7 +1875,34 @@ impl ButtonsApp {
         }
     }
 
+    /// What the egui style is built from.
+    fn style_key(&self) -> StyleKey {
+        StyleKey {
+            #[cfg(not(target_arch = "wasm32"))]
+            colors: self.app_theme_colors(),
+            #[cfg(target_arch = "wasm32")]
+            colors: self.active_app_theme().colors.clone(),
+            typography: self.preferences.typography.clone(),
+            corner_radius: self.shown_setting(
+                "chrome_corner_radius",
+                self.preferences.chrome_corner_radius,
+            ),
+        }
+    }
+
+    /// Rebuilds the style when the look changed since it was last built.
+    /// Bundles, presets and theme picks outside Settings used to leave the
+    /// previous theme's button colors on screen.
+    fn refresh_style(&self, ctx: &egui::Context) {
+        let built = ctx.data(|data| data.get_temp::<StyleKey>(style_key_id()));
+        if built.as_ref() != Some(&self.style_key()) {
+            self.apply_style(ctx);
+            ctx.request_repaint();
+        }
+    }
+
     fn apply_style(&self, ctx: &egui::Context) {
+        ctx.data_mut(|data| data.insert_temp(style_key_id(), self.style_key()));
         // Native palettes define their own colors. Keep that style selected
         // when Windows reports a different system theme after initialization.
         ctx.set_theme(egui::Theme::Dark);
@@ -1876,10 +1918,26 @@ impl ButtonsApp {
         visuals.faint_bg_color = colors.raised;
         visuals.widgets.noninteractive.bg_fill = colors.panel;
         visuals.widgets.noninteractive.fg_stroke.color = colors.text;
+        // Separators and panel edges; egui's stock grey ignored the theme.
+        let hairline = separated(colors.border, colors.panel, 1.25);
+        visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, hairline);
+        visuals.window_stroke = Stroke::new(1.0_f32, hairline);
+        // Disabled controls fade toward this color.
+        visuals.widgets.noninteractive.weak_bg_fill = colors.panel;
+        visuals.text_cursor.stroke.color = colors.accent;
         // Idle buttons must read as boxes on the panel, even when a theme's
         // raised and panel colors are nearly equal; the outline then needs to
         // stand out from the button.
-        let button_fill = separated(colors.raised, colors.panel, 1.3);
+        // On light panels a button lighter than the panel already reads as
+        // one with its outline; darkening it made every button look disabled.
+        let light = relative_luminance(colors.panel) > 0.179;
+        let lifted =
+            light && relative_luminance(colors.raised) > relative_luminance(colors.panel) + 0.02;
+        let button_fill = if lifted {
+            colors.raised
+        } else {
+            separated(colors.raised, colors.panel, 1.3)
+        };
         let button_outline = separated(colors.border, button_fill, 1.6);
         visuals.widgets.inactive.bg_fill = button_fill;
         visuals.widgets.inactive.weak_bg_fill = button_fill;
@@ -1893,6 +1951,15 @@ impl ButtonsApp {
         visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, colors.accent);
         visuals.widgets.active.bg_fill = colors.accent;
         visuals.widgets.active.weak_bg_fill = colors.accent;
+        // egui uses this for strong text: white vanished on light themes.
+        if light {
+            visuals.widgets.active.fg_stroke.color = colors.text;
+        }
+        // The button of an open menu.
+        visuals.widgets.open.bg_fill = button_fill;
+        visuals.widgets.open.weak_bg_fill = button_fill;
+        visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, colors.accent);
+        visuals.widgets.open.fg_stroke.color = colors.text;
         visuals.selection.bg_fill = colors.accent.linear_multiply(0.45);
         visuals.selection.stroke = Stroke::new(1.0_f32, colors.accent);
         visuals.hyperlink_color = colors.accent;
@@ -2062,7 +2129,7 @@ impl ButtonsApp {
             let id = tab.id;
             let mut font = self.font_for_pane(id);
             font.zone.size = crate::dock::next_terminal_font_size(font.zone.size, action);
-            self.pane_fonts.insert(id, font);
+            self.set_pane_font(id, Some(font));
         }
     }
 
@@ -2084,7 +2151,7 @@ impl ButtonsApp {
             .themes
             .all()
             .iter()
-            .filter(|theme| theme.id != current)
+            .filter(|theme| theme.id != current && !theme.is_edit())
             .collect();
         (!candidates.is_empty()).then(|| candidates[fastrand::usize(..candidates.len())].id.clone())
     }
@@ -2120,10 +2187,20 @@ impl ButtonsApp {
             log::warn!("personal theme: {warning}");
         }
         self.preferences = preferences;
+        // Read once at startup otherwise: new tabs kept the old profile's choice.
+        crate::shell_integration::set_enabled(self.preferences.shell_integration.enabled);
+        self.apply_shader_lab();
         self.announcements = Default::default();
         self.refresh_locale();
+        // The look of each pane belongs to the profile too: the old one's
+        // pane fonts and undo history must not be saved into this one.
         self.theme_overrides.clear();
+        self.pane_fonts.clear();
         self.pending_pane_looks = None;
+        self.look_history = Default::default();
+        self.theme_shelf = Default::default();
+        self.new_theme_name = None;
+        self.restore_pane_looks();
         self.history_writer.take();
         self.history_last_tick = None;
         self.native_store = Some(store);
@@ -2272,7 +2349,7 @@ impl ButtonsApp {
                 ui.close_menu();
             }
         });
-        if response.response.clicked() {
+        if response.response.help_topic("profile").clicked() {
             // Re-read on every open so new or imported profiles show up.
             self.native_profiles = None;
         }
@@ -2360,12 +2437,8 @@ impl ButtonsApp {
         };
         match action {
             PaneAction::Theme(theme) => self.set_theme_for_tab(index, &theme),
-            PaneAction::Font(font) => {
-                self.pane_fonts.insert(id, font);
-            }
-            PaneAction::UseThemeFont => {
-                self.pane_fonts.remove(&id);
-            }
+            PaneAction::Font(font) => self.set_pane_font(id, Some(font)),
+            PaneAction::UseThemeFont => self.set_pane_font(id, None),
             PaneAction::RandomTheme => {
                 if let Some(theme) = self.random_theme_id(self.theme_for_tab(index)) {
                     self.set_theme_for_tab(index, &theme);
@@ -3599,7 +3672,8 @@ impl ButtonsApp {
             || self.show_preset_editor
             || self.show_tab_rename
             || self.show_group_save
-            || self.show_localization_onboarding;
+            || self.show_localization_onboarding
+            || self.help.touring();
         let mut clicked = None;
         let mut pane_action = None;
         let favorites: Vec<_> = self
@@ -3689,6 +3763,7 @@ impl ButtonsApp {
         let animation_fps = self.effective_animation_fps();
         let animation_delay = self.animation_delay(ui.input(|input| input.time));
         let glowing_panes = self.idle_glow_ids();
+        let text_trails = self.text_trails_now();
         let mut render_state = PaneRenderState {
             saved_shaders: &self.preferences.saved_shaders,
             strength_override: self.preferences.strength_override.active(),
@@ -3723,6 +3798,7 @@ impl ButtonsApp {
             scroll_lines: self.preferences.terminal_scroll_lines,
             row_brightness,
             text_backing: self.preferences.text_backing.clone(),
+            text_trails,
             animation_fps,
             animation_delay,
             motion: (self.motion_time, self.preferences.motion_speed),
@@ -3736,6 +3812,11 @@ impl ButtonsApp {
         }
         if let Some((id, action)) = pane_action {
             self.perform_pane_action(id, action, context);
+        }
+        // A slider drag changes the font every frame: save when it ends.
+        if self.pane_fonts_unsaved && !ui.input(|input| input.pointer.any_down()) {
+            self.pane_fonts_unsaved = false;
+            self.persist_native_preferences();
         }
     }
 
@@ -4170,8 +4251,12 @@ impl ButtonsApp {
                     if response.changed() {
                         action = Some(true);
                     }
-                    if response.has_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter))
+                    // Enter ends a one-line editor, so it has already lost focus
+                    // here; keep it for the next Enter.
+                    if response.lost_focus()
+                        && ui.input(|input| input.key_pressed(egui::Key::Enter))
                     {
+                        response.request_focus();
                         action = Some(!ui.input(|input| input.modifiers.shift));
                     }
                     if ui
@@ -4392,7 +4477,8 @@ impl ButtonsApp {
 
     fn top_menu(&mut self, ctx: &egui::Context) {
         let colors = self.colors();
-        egui::TopBottomPanel::top("menu")
+        let mut background = None;
+        let panel = egui::TopBottomPanel::top("menu")
             .min_height(31.0)
             .frame(
                 egui::Frame::new()
@@ -4400,6 +4486,8 @@ impl ButtonsApp {
                     .inner_margin(egui::Margin::symmetric(8, 3)),
             )
             .show(ctx, |ui| {
+                panel_shade(ui, colors.panel, egui::Margin::symmetric(8, 3));
+                background = Some(panel_background::reserve(ui));
                 apply_zone_style(ui, &self.font_catalog, &self.preferences.typography.shell);
                 ui.horizontal(|ui| {
                     ui.spaced_label(RichText::new("B").strong().color(colors.accent).size(12.0));
@@ -4473,6 +4561,7 @@ impl ButtonsApp {
                                     ),
                                 ),
                             )
+                            .help_topic("reopen-closed")
                             .clicked()
                         {
                             self.dispatch_ui_or_notice(None, Action::Reopen, ctx);
@@ -4572,6 +4661,7 @@ impl ButtonsApp {
                                     ),
                                 ),
                             )
+                            .help_topic("find")
                             .clicked()
                         {
                             self.show_terminal_search = true;
@@ -4587,6 +4677,7 @@ impl ButtonsApp {
                                     crate::i18n::literal(&self.locale, "Read terminal text…"),
                                 ),
                             )
+                            .help_topic("read-text")
                             .clicked()
                         {
                             self.open_terminal_reader();
@@ -4605,6 +4696,7 @@ impl ButtonsApp {
                                     ),
                                 ),
                             )
+                            .help_topic("select-all")
                             .clicked()
                         {
                             self.select_all_active_terminal();
@@ -4623,6 +4715,7 @@ impl ButtonsApp {
                                     ),
                                 ),
                             )
+                            .help_topic("clear-screen")
                             .clicked()
                         {
                             self.clear_active_terminal_screen();
@@ -4637,6 +4730,7 @@ impl ButtonsApp {
                         }
                     });
                     ui.spaced_menu_button(crate::i18n::literal(&self.locale, "Help"), |ui| {
+                        self.tour_menu_item(ui, ctx);
                         #[cfg(not(target_arch = "wasm32"))]
                         if read_only_guides_available()
                             && ui
@@ -4655,8 +4749,19 @@ impl ButtonsApp {
                                 .spaced_button(crate::i18n::literal(&self.locale, "Send Feedback"))
                                 .clicked()
                         {
-                            self.show_feedback = true;
-                            self.feedback_status = None;
+                            self.feedback.open();
+                            ui.close_menu();
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if user_feedback_available()
+                            && ui
+                                .spaced_button(crate::i18n::literal(
+                                    &self.locale,
+                                    "Report a bad AI answer",
+                                ))
+                                .clicked()
+                        {
+                            self.feedback.report_ai(None);
                             ui.close_menu();
                         }
                         #[cfg(not(target_arch = "wasm32"))]
@@ -4689,9 +4794,17 @@ impl ButtonsApp {
                             .small()
                             .color(colors.muted),
                         );
+                        self.help_mode_button(ui, ctx);
                     });
                 });
             });
+        self.fill_panel_background(
+            &panel.response,
+            background,
+            panel_background::PanelArea::Bars,
+            colors.panel,
+            0.0,
+        );
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -4974,13 +5087,15 @@ impl ButtonsApp {
             .position(|index| *index == self.focused)
             .unwrap_or(0)
             + 1;
-        egui::TopBottomPanel::top("tabs")
+        let mut background = None;
+        let panel = egui::TopBottomPanel::top("tabs")
             .frame(
                 egui::Frame::new()
                     .fill(colors.tabs_background)
                     .inner_margin(egui::Margin::symmetric(8, 5)),
             )
             .show(ctx, |ui| {
+                background = Some(panel_background::reserve(ui));
                 apply_zone_style(ui, &self.font_catalog, &self.preferences.typography.tabs);
                 let window_focused = ui.input(|input| input.viewport().focused.unwrap_or(true));
                 let button_font = egui::TextStyle::Button.resolve(ui.style());
@@ -5064,27 +5179,30 @@ impl ButtonsApp {
                                     colors.border
                                 },
                             ));
-                        let response = ui.add_sized([150.0, 28.0], button).on_hover_text(format!(
-                            "{}\n{}",
-                            match pane_number {
-                                Some(number) => format!(
-                                    "Pane {number}{}",
-                                    if active {
-                                        " · keyboard focus"
-                                    } else {
-                                        " · click to focus"
-                                    }
-                                ),
-                                None if !self.auto_tile.includes(tab.id) =>
-                                    "Click to show this terminal alone".into(),
-                                None => format!("Click to replace Pane {focused_pane}"),
-                            },
-                            crate::i18n::text(
-                                &self.locale,
-                                crate::i18n::MessageKey::TabThemeTooltip,
-                                &[("name", &self.themes.get(self.theme_for_tab(index)).name)],
-                            )
-                        ));
+                        let response = ui
+                            .add_sized([150.0, 28.0], button)
+                            .help_topic("tab")
+                            .on_hover_text(format!(
+                                "{}\n{}",
+                                match pane_number {
+                                    Some(number) => format!(
+                                        "Pane {number}{}",
+                                        if active {
+                                            " · keyboard focus"
+                                        } else {
+                                            " · click to focus"
+                                        }
+                                    ),
+                                    None if !self.auto_tile.includes(tab.id) =>
+                                        "Click to show this terminal alone".into(),
+                                    None => format!("Click to replace Pane {focused_pane}"),
+                                },
+                                crate::i18n::text(
+                                    &self.locale,
+                                    crate::i18n::MessageKey::TabThemeTooltip,
+                                    &[("name", &self.themes.get(self.theme_for_tab(index)).name)],
+                                )
+                            ));
                         if response.hovered() {
                             self.hovered_tab = Some(tab.id);
                         }
@@ -5114,7 +5232,9 @@ impl ButtonsApp {
                                     included,
                                     &mut action,
                                 );
-                            });
+                            })
+                            .response
+                            .help_topic("tab-menu");
                         }
                     }
                     let options = self.shell_menu_options();
@@ -5127,6 +5247,7 @@ impl ButtonsApp {
                         }
                     })
                     .response
+                    .help_topic("new-tab")
                     .on_hover_text(crate::i18n::literal(
                         &self.locale,
                         "New terminal with a shell profile",
@@ -5153,6 +5274,13 @@ impl ButtonsApp {
                     self.dispatch_ui_or_notice(None, Action::Reopen, ctx);
                 }
             });
+        self.fill_panel_background(
+            &panel.response,
+            background,
+            panel_background::PanelArea::Bars,
+            colors.tabs_background,
+            0.0,
+        );
     }
 
     fn preset_bar(&mut self, ctx: &egui::Context) {
@@ -5160,7 +5288,8 @@ impl ButtonsApp {
             return;
         }
         let colors = self.colors();
-        egui::TopBottomPanel::top("presets")
+        let mut background = None;
+        let panel = egui::TopBottomPanel::top("presets")
             .min_height(38.0)
             .frame(
                 egui::Frame::new()
@@ -5168,6 +5297,7 @@ impl ButtonsApp {
                     .inner_margin(egui::Margin::symmetric(8, 4)),
             )
             .show(ctx, |ui| {
+                background = Some(panel_background::reserve(ui));
                 apply_zone_style(
                     ui,
                     &self.font_catalog,
@@ -5181,6 +5311,7 @@ impl ButtonsApp {
                         for (index, preset) in presets.iter().enumerate() {
                             let response = ui
                                 .spaced_button(&preset.label)
+                                .help_topic("command-button")
                                 .on_hover_text(preset_hover_text(&self.locale, preset));
                             if response.clicked() {
                                 action = Some(PresetAction::Run(PresetCollection::Commands, index));
@@ -5197,6 +5328,7 @@ impl ButtonsApp {
                         }
                         if ui
                             .spaced_button(crate::i18n::literal(&self.locale, "+"))
+                            .help_topic("add-command")
                             .on_hover_text(crate::i18n::literal(&self.locale, "Add a preset"))
                             .clicked()
                         {
@@ -5211,6 +5343,13 @@ impl ButtonsApp {
                     self.open_add_preset_editor(PresetCollection::Commands);
                 }
             });
+        self.fill_panel_background(
+            &panel.response,
+            background,
+            panel_background::PanelArea::Bars,
+            colors.canvas,
+            0.0,
+        );
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -5251,6 +5390,7 @@ impl ButtonsApp {
                     })
                     .inner_margin(if auto_hide { 1.0 } else { 10.0 }),
             );
+        let mut background = None;
         let panel_output = panel.show(ctx, |ui| {
             if auto_hide {
                 if ui
@@ -5268,12 +5408,21 @@ impl ButtonsApp {
                     self.dock_auto_hide_state.reveal();
                 }
             } else {
+                panel_shade(ui, colors.dock_background, egui::Margin::same(10));
+                background = Some(panel_background::reserve(ui));
                 egui::ScrollArea::vertical()
                     .id_salt("left-command-scroll")
                     .auto_shrink([false, false])
                     .show(ui, |ui| self.command_dock_contents(ui, controls_available));
             }
         });
+        self.fill_panel_background(
+            &panel_output.response,
+            background,
+            panel_background::PanelArea::Left,
+            colors.dock_background,
+            0.0,
+        );
         let rail_rect = panel_output.response.rect;
         if !self.preferences.show_sidebar {
             self.dock_overlay_rect = None;
@@ -5313,6 +5462,7 @@ impl ButtonsApp {
                 screen.right() - rail_rect.left(),
             )
             .unwrap_or(1.0);
+            let mut background = None;
             let response = egui::Area::new(egui::Id::new("command_dock_overlay"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(rail_rect.left_top())
@@ -5324,6 +5474,7 @@ impl ButtonsApp {
                         .stroke(Stroke::new(1.0_f32, colors.border))
                         .inner_margin(10.0)
                         .show(ui, |ui| {
+                            background = Some(panel_background::reserve(ui));
                             egui::ScrollArea::vertical()
                                 .max_height((screen.height() - 24.0).max(80.0))
                                 .show(ui, |ui| {
@@ -5331,6 +5482,13 @@ impl ButtonsApp {
                                 });
                         });
                 });
+            self.fill_panel_background(
+                &response.response,
+                background,
+                panel_background::PanelArea::Left,
+                colors.dock_background,
+                1.0,
+            );
             self.dock_overlay_rect = Some(response.response.rect);
         } else {
             self.dock_overlay_rect = None;
@@ -5341,28 +5499,17 @@ impl ButtonsApp {
     fn command_dock_contents(&mut self, ui: &mut egui::Ui, controls_available: bool) {
         self.appearance_background_menu(ui, true);
         let colors = self.colors();
-        ui.visuals_mut().widgets.inactive.bg_fill = colors.dock_button;
-        ui.visuals_mut().widgets.inactive.weak_bg_fill = colors.dock_button;
-        ui.visuals_mut().widgets.hovered.bg_fill = colors.dock_button_hover;
-        ui.visuals_mut().widgets.hovered.weak_bg_fill = colors.dock_button_hover;
-        ui.visuals_mut().widgets.inactive.fg_stroke.color = colors.dock_button_text;
-        ui.visuals_mut().widgets.hovered.fg_stroke.color = colors.dock_button_text;
-        ui.visuals_mut().override_text_color = Some(colors.dock_button_text);
+        dock_style::dock_visuals(ui, &colors);
         apply_zone_style(
             ui,
             &self.font_catalog,
             &self.preferences.typography.preset_dock,
         );
         ui.horizontal(|ui| {
-            ui.spaced_label(
-                RichText::new(if self.preferences.dock_title == "Left commands" {
-                    crate::i18n::literal(&self.locale, "Left commands")
-                } else {
-                    self.preferences.dock_title.clone()
-                })
-                .strong()
-                .color(colors.accent_alt),
-            );
+            // Buttons first: the title gets what is left and is cut short
+            // instead of running under them.
+            let padding = ui.spacing().button_padding;
+            ui.spacing_mut().button_padding.x = 5.0;
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui
                     .spaced_small_button(crate::i18n::literal(&self.locale, "‹"))
@@ -5380,6 +5527,7 @@ impl ButtonsApp {
                                     .small()
                                     .selected(arranging),
                             )
+                            .help_topic("arrange")
                             .on_hover_text(crate::i18n::literal(
                                 &self.locale,
                                 "Arrange: drag buttons into a new order",
@@ -5389,6 +5537,16 @@ impl ButtonsApp {
                         dock_arrange::set_arranging(ui.ctx(), !arranging);
                     }
                 }
+                let title = if self.preferences.dock_title == "Left commands" {
+                    crate::i18n::literal(&self.locale, "Left commands")
+                } else {
+                    self.preferences.dock_title.clone()
+                };
+                ui.spacing_mut().button_padding = padding;
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    let title = RichText::new(title).strong().color(colors.accent_alt);
+                    ui.add(egui::Label::new(crate::ui_text::spaced_text(ui, title)).truncate());
+                });
             });
         });
         #[cfg(not(target_arch = "wasm32"))]
@@ -5434,11 +5592,8 @@ impl ButtonsApp {
             ui.add_space(4.0);
         }
         self.dock_preset_list(ui, &presets, &mut action);
-        if ui
-            .add_sized(
-                [ui.available_width(), 28.0],
-                crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "Add left command")),
-            )
+        if dock_style::dock_wide_button(ui, &crate::i18n::literal(&self.locale, "Add left command"))
+            .help_topic("add-command")
             .clicked()
         {
             self.open_add_preset_editor(PresetCollection::Ssh);
@@ -5456,18 +5611,20 @@ impl ButtonsApp {
                 .strong()
                 .color(colors.muted),
         );
-        let response = ui.add(
-            egui::TextEdit::singleline(&mut self.command)
-                .hint_text(crate::i18n::literal(&self.locale, "command…"))
-                .desired_width(f32::INFINITY),
-        );
-        let run = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-        if (ui
-            .add_sized(
-                [ui.available_width(), 30.0],
-                crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "Run in terminal")),
+        let response = ui
+            .add(
+                egui::TextEdit::singleline(&mut self.command)
+                    .hint_text(crate::i18n::literal(&self.locale, "command…"))
+                    .desired_width(f32::INFINITY),
             )
-            .clicked()
+            .help_topic("run-command");
+        let run = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+        if (dock_style::dock_wide_button(
+            ui,
+            &crate::i18n::literal(&self.locale, "Run in terminal"),
+        )
+        .help_topic("run-command")
+        .clicked()
             || run)
             && !self.command.trim().is_empty()
         {
@@ -5490,7 +5647,8 @@ impl ButtonsApp {
             .get(self.focused)
             .map(|tab| self.font_for_pane(tab.id).zone.size)
             .unwrap_or(terminal_size);
-        egui::TopBottomPanel::bottom("status")
+        let mut background = None;
+        let panel = egui::TopBottomPanel::bottom("status")
             // Let egui size the panel from its tallest control and selected
             // font; the fixed height clipped controls after frame margins.
             .min_height(31.0)
@@ -5501,6 +5659,8 @@ impl ButtonsApp {
                     .inner_margin(egui::Margin::symmetric(9, 4)),
             )
             .show(ctx, |ui| {
+                panel_shade(ui, colors.status_background, egui::Margin::symmetric(9, 4));
+                background = Some(panel_background::reserve(ui));
                 apply_zone_style(ui, &self.font_catalog, &self.preferences.typography.status_bar);
                 #[cfg(not(target_arch = "wasm32"))]
                 self.appearance_background_menu(ui, false);
@@ -5521,7 +5681,7 @@ impl ButtonsApp {
                     let status_label = crate::i18n::literal(&self.locale, "SHELL READY");
                     #[cfg(target_arch = "wasm32")]
                     let status_label = crate::i18n::literal(&self.locale, if self.browser_simulator.busy() { "THINKING" } else { "READY" });
-                    let status = ui.spaced_label(RichText::new(status_label).small().color(colors.accent));
+                    let status = ui.spaced_label(RichText::new(status_label).small().color(colors.accent)).help_topic("shell-ready");
                     if let Some(last) = self.notice.as_ref().or(self.last_notice.as_ref()) {
                         status.on_hover_text(crate::i18n::formatted_literal(&self.locale, "Last message: {last}", &[("last", &(last).to_string())]));
                     }
@@ -5568,9 +5728,15 @@ impl ButtonsApp {
                             ui.solo_menu_button("status-favorites", crate::i18n::literal(&self.locale, "★ Favorites"), |ui| {
                                 favorite_theme_menu(ui, &self.locale, &current, &favorites, &mut action);
                             });
-                            if ui.spaced_button(crate::i18n::literal(&self.locale, "Random theme"))
+                            if ui.spaced_button(crate::i18n::literal(&self.locale, "Random theme")).help_topic("random-theme")
                                 .on_hover_text(crate::i18n::literal(&self.locale, "Apply a random theme to the whole app and every terminal")).clicked() {
                                 action = Some(PaneAction::RandomTheme);
+                            }
+                            // The same step as Look → Shuffle → Next, with its settings.
+                            if ui.spaced_button(crate::i18n::literal(&self.locale, "Shuffle")).help_topic("shuffle-next")
+                                .on_hover_text(crate::i18n::literal(&self.locale, "Change to the next theme now")).clicked() {
+                                let now = ui.input(|input| input.time);
+                                self.shuffle_now(now);
                             }
                             let shader_button = ui.solo_menu_button("status-shader", crate::i18n::literal(&self.locale, "✦ Shader"), |ui| {
                                 ui.set_max_width(340.0);
@@ -5599,8 +5765,8 @@ impl ButtonsApp {
                         self.profile_menu(ui, ctx);
                         ui.separator();
                         self.text_backing_controls(ui);
-                        ui.spaced_label(crate::i18n::literal(&self.locale, "Row banding"));
-                        let banding = ui.add(egui::DragValue::new(&mut self.preferences.row_banding_brightness).range(0..=64).prefix("± ").speed(0.25)).on_hover_text(crate::i18n::literal(&self.locale, "For readability: alternate row brightness above and below the theme background in every pane, replacing shaders while it is on. 0 turns it off and brings the shaders back."));
+                        ui.spaced_label(crate::i18n::literal(&self.locale, "Row banding")).help_topic("row-banding");
+                        let banding = ui.add(egui::DragValue::new(&mut self.preferences.row_banding_brightness).range(0..=64).prefix("± ").speed(0.25)).help_topic("row-banding").on_hover_text(crate::i18n::literal(&self.locale, "For readability: alternate row brightness above and below the theme background in every pane, replacing shaders while it is on. 0 turns it off and brings the shaders back."));
                         // Save when a drag ends or a typed value lands, like Motion.
                         if banding.drag_stopped() || (banding.changed() && !banding.dragged()) {
                             self.persist_native_preferences();
@@ -5641,6 +5807,7 @@ impl ButtonsApp {
                                 pane_count > 1 && !self.preferences.pane_split_ratios.is_empty(),
                                 crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "↺")),
                             )
+                            .help_topic("reset-dividers")
                             .on_hover_text(crate::i18n::literal(&self.locale, "Reset draggable pane dividers"))
                             .clicked()
                         {
@@ -5648,6 +5815,7 @@ impl ButtonsApp {
                         }
                         if ui
                             .add_enabled(pane_count > 1, crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "−")))
+                            .help_topic("pane-count")
                             .on_hover_text(crate::i18n::literal(&self.locale, "Show one fewer terminal"))
                             .clicked()
                         {
@@ -5657,9 +5825,10 @@ impl ButtonsApp {
                             RichText::new(if !self.rendered_panes.is_empty() && self.rendered_panes.len() < pane_count { format!("{}/{pane_count}", self.rendered_panes.len()) } else { pane_count.to_string() })
                                 .small()
                                 .color(colors.status_text),
-                        ).on_hover_text(crate::i18n::literal(&self.locale, "Visible / requested panes. Use the tab strip to reach panes hidden by window size."));
+                        ).help_topic("pane-count").on_hover_text(crate::i18n::literal(&self.locale, "Visible / requested panes. Use the tab strip to reach panes hidden by window size."));
                         if ui
                             .add_enabled(pane_count < crate::settings::MAX_PANES, crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "+")))
+                            .help_topic("pane-count")
                             .on_hover_text(crate::i18n::literal(&self.locale, "Show one more terminal"))
                             .clicked()
                         {
@@ -5669,6 +5838,7 @@ impl ButtonsApp {
                     #[cfg(not(target_arch = "wasm32"))]
                     if ui.add_enabled(self.auto_tile.eligible_count(&self.tab_ids()) > 0,
                         crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "All")))
+                        .help_topic("show-all")
                         .on_hover_text(crate::i18n::literal(&self.locale, "Auto-tile all included terminals. No new terminals are opened."))
                         .clicked() {
                         self.show_all_auto_tiles();
@@ -5676,7 +5846,7 @@ impl ButtonsApp {
                         #[cfg(not(target_arch = "wasm32"))]
                         if self.control_server.is_some()
                             && ui
-                                .spaced_small_button(crate::i18n::text(&self.locale,
+                                .spaced_button(crate::i18n::text(&self.locale,
                                     crate::i18n::MessageKey::AgentInst,
                                     &[],
                                 ))
@@ -5695,11 +5865,12 @@ impl ButtonsApp {
                             }
                         }
                         #[cfg(not(target_arch = "wasm32"))]
-                        if ui.spaced_small_button(crate::i18n::text(&self.locale, crate::i18n::MessageKey::AiHelp, &[])).clicked() {
+                        if ui.spaced_button(crate::i18n::text(&self.locale, crate::i18n::MessageKey::AiHelp, &[])).clicked() {
                             self.open_ai_help();
                         }
                         if ui.add(crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "Settings"))
-                            .small().selected(self.show_settings))
+                            .selected(self.show_settings))
+                            .help_topic("settings")
                             .on_hover_text(if self.show_settings { crate::i18n::literal(&self.locale, "Settings is open. Click to bring it to the front.") } else { crate::i18n::literal(&self.locale, "Open Settings") })
                             .clicked() {
                             self.open_settings(ctx);
@@ -5710,6 +5881,7 @@ impl ButtonsApp {
                             self.motion_status_controls(ui, ctx, controls_enabled);
                             let zoom_in = ui
                                 .add_enabled(controls_enabled, crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "+")))
+                                .help_topic("zoom")
                                 .on_hover_text(crate::i18n::text(&self.locale,
                                     crate::i18n::MessageKey::TerminalZoomIn,
                                     &[],
@@ -5719,6 +5891,7 @@ impl ButtonsApp {
                             }
                             let zoom_out = ui
                                 .add_enabled(controls_enabled, crate::ui_text::button(ui, crate::i18n::literal(&self.locale, "−")))
+                                .help_topic("zoom")
                                 .on_hover_text(crate::i18n::text(&self.locale,
                                     crate::i18n::MessageKey::TerminalZoomOut,
                                     &[],
@@ -5731,10 +5904,11 @@ impl ButtonsApp {
                                     .unwrap_or(self.preferences.typography.terminal.size),
                             );
                             let zoom_reset = if controls_enabled {
-                                ui.spaced_small_button(format!("{zoom}%"))
+                                ui.spaced_button(format!("{zoom}%"))
                             } else {
                                 ui.spaced_label(format!("{zoom}%"))
                             }
+                                .help_topic("zoom")
                                 .on_hover_text(crate::i18n::text(&self.locale,
                                     crate::i18n::MessageKey::TerminalZoomReset,
                                     &[],
@@ -5746,6 +5920,13 @@ impl ButtonsApp {
                 });
                 });
             });
+        self.fill_panel_background(
+            &panel.response,
+            background,
+            panel_background::PanelArea::Bars,
+            colors.status_background,
+            1.0,
+        );
         // The panel reuses last frame's height before measuring this one. When
         // the wrap changes (resize, font, restore), draw again right away so a
         // stale tall or short bar is never left on screen while idle.
@@ -5982,6 +6163,9 @@ impl ButtonsApp {
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 self.text_editor_window(child_ctx);
+                if class != egui::ViewportClass::Embedded {
+                    self.hover_card(child_ctx, help_topics::Place::Settings);
+                }
                 if close_action.is_some() && class != egui::ViewportClass::Embedded {
                     child_ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
@@ -5992,7 +6176,7 @@ impl ButtonsApp {
             if let Some(session) = &mut self.theme_editor.session {
                 session.preview_due = None;
             }
-            // Keep saves what the editor shows (numbered if new); Revert drops it.
+            // Keep saves what the editor shows; Revert drops it.
             #[cfg(not(target_arch = "wasm32"))]
             if action == SettingsCloseAction::Keep {
                 if let Err(error) = self.autosave_theme_draft() {
@@ -6299,24 +6483,14 @@ impl ButtonsApp {
                 // Forking a theme only makes sense next to the theme and font controls.
                 #[cfg(not(target_arch = "wasm32"))]
                 if matches!(self.settings_tab, SettingsTab::Themes | SettingsTab::Fonts) {
-                    // Editing one pane: a copy is that pane's own new theme, never the shared one.
-                    let pane = self.theme_editor.pane.is_some_and(|tab| self.tabs.iter().any(|t| t.id == tab));
-                    let dirty = if pane { self.theme_draft_edited() } else { self.appearance_is_dirty() };
+                    let dirty = self.theme_has_changes();
                     let color = if dirty { Color32::from_rgb(100, 245, 175) } else { ui.visuals().weak_text_color() };
-                    let response = ui.add_enabled(dirty && self.native_store.is_some(), egui::Button::new(RichText::new(crate::i18n::literal(&self.locale, "● Save copy")).color(color)));
-                    let hover = if pane {
-                        crate::i18n::key("Save this pane's look as the next numbered theme. Other panes keep theirs.")
-                    } else {
-                        crate::i18n::key("Save current shared appearance and pending editor changes as the next numbered version. Individual terminal overrides stay in place.")
-                    };
-                    if response.on_hover_text(crate::i18n::literal(&self.locale, hover)).clicked() {
-                        if pane {
-                            self.save_pane_theme_copy();
-                        } else {
-                            self.save_appearance_copy();
-                        }
-                        ctx.request_repaint();
-                    }
+                    let label = RichText::new(crate::i18n::literal(&self.locale, "● Save theme")).color(color);
+                    ui.add_enabled_ui(dirty && self.native_store.is_some(), |ui| {
+                        ui.solo_menu_button("footer-save-theme", label, |ui| self.save_theme_menu(ui))
+                            .response
+                            .on_hover_text(crate::i18n::literal(&self.locale, "Your changes are already in use. Save them into the theme, or as a new one, to use them elsewhere."));
+                    });
                     if let Some(status) = &self.appearance_save_status {
                         ui.label(if status.contains("failed:") { crate::i18n::literal(&self.locale, "Save failed") } else { crate::i18n::literal(&self.locale, "Saved") }).on_hover_text(status);
                     }
@@ -6375,6 +6549,15 @@ impl ButtonsApp {
         ));
     }
 
+    /// First run, Continue: use the chosen look, then show the window around.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn finish_first_run(&mut self, ctx: &egui::Context, look: looks::LookPreset) {
+        self.preferences.localization.first_run_language_confirmed = true;
+        self.show_localization_onboarding = false;
+        self.apply_look_preset(ctx, look);
+        self.start_tour(ctx);
+    }
+
     fn localization_onboarding(&mut self, ctx: &egui::Context) {
         if !self.show_localization_onboarding {
             return;
@@ -6395,6 +6578,7 @@ impl ButtonsApp {
                 }
             });
         egui::Modal::new(egui::Id::new("localization-first-run"))
+            .frame(egui::Frame::popup(&ctx.style()).inner_margin(18.0))
             .show(ctx, |ui| {
                 ui.set_max_width(440.0);
                 ui.spaced_heading(crate::i18n::literal(&self.locale, "Choose your app language"));
@@ -6446,10 +6630,10 @@ impl ButtonsApp {
         #[cfg(not(target_arch = "wasm32"))]
         ctx.data_mut(|data| data.insert_temp(look_id, first_run_look));
         if confirmed {
-            self.preferences.localization.first_run_language_confirmed = true;
-            self.show_localization_onboarding = false;
             #[cfg(not(target_arch = "wasm32"))]
-            self.apply_look_preset(ctx, first_run_look);
+            self.finish_first_run(ctx, first_run_look);
+            #[cfg(target_arch = "wasm32")]
+            self.skip_browser_onboarding();
         }
         self.refresh_locale();
     }
@@ -8423,21 +8607,23 @@ impl ButtonsApp {
                     ui.spinner();
                     ui.spaced_label(crate::i18n::literal(&self.locale, "Working…"));
                 } else if self.quick_secrets_session.is_none() {
-                    ui.add(
+                    let enter = ui.input(|input| input.key_pressed(egui::Key::Enter));
+                    let mut submitted = ui.add(
                         egui::TextEdit::singleline(&mut *self.quick_secrets_passphrase_draft)
                             .password(true)
                             .hint_text(crate::i18n::literal(&self.locale, "Unlock code")),
-                    );
+                    ).lost_focus() && enter;
                     let create = !self.quick_secrets_vault_exists;
                     if create {
-                        ui.add(
+                        // Enter in the first field still leaves the code to confirm.
+                        submitted = ui.add(
                             egui::TextEdit::singleline(&mut *self.quick_secrets_confirm_draft)
                                 .password(true)
                                 .hint_text(crate::i18n::literal(
                                     &self.locale,
                                     "Confirm unlock code",
                                 )),
-                        );
+                        ).lost_focus() && enter;
                     }
                     if ui
                         .add_enabled(
@@ -8448,6 +8634,7 @@ impl ButtonsApp {
                             )),
                         )
                         .clicked()
+                        || submitted
                     {
                         self.begin_quick_secrets_unlock(create, ctx);
                     }
@@ -8748,7 +8935,9 @@ impl ButtonsApp {
         #[cfg(not(target_arch = "wasm32"))]
         if self.themes.personal_document(&target_id).is_some() {
             ui.horizontal(|ui| {
-                let name = self.themes.get(&target_id).name.clone();
+                let theme = self.themes.get(&target_id);
+                let is_edit = theme.is_edit();
+                let name = theme.name.clone();
                 ui.label(match target_pane {
                     Some(number) => crate::i18n::formatted_literal(
                         &self.locale,
@@ -8761,6 +8950,10 @@ impl ButtonsApp {
                         &[("name", &name)],
                     ),
                 });
+                // Unsaved edits get their name when they are saved.
+                if is_edit {
+                    return;
+                }
                 ui.menu_button(crate::i18n::literal(&self.locale, "Rename theme…"), |ui| {
                     if self.theme_rename.is_empty() {
                         self.theme_rename = name.clone();
@@ -8801,7 +8994,8 @@ impl ButtonsApp {
             ui.spaced_checkbox(
                 &mut self.preferences.theme_apply.fonts,
                 crate::i18n::literal(&self.locale, "Fonts"),
-            );
+            )
+            .help_topic("set-apply-scopes");
             ui.spaced_checkbox(
                 &mut self.preferences.theme_apply.gradient,
                 crate::i18n::literal(&self.locale, "Gradients"),
@@ -8816,18 +9010,13 @@ impl ButtonsApp {
     fn theme_library_settings(&mut self, ui: &mut egui::Ui) {
         let colors = self.colors();
         ui.spaced_heading(crate::i18n::literal(&self.locale, "Theme Library"));
-        ui.spaced_label(
-            RichText::new(crate::i18n::formatted_literal(&self.locale, "{all} themes available · {legacy_count} legacy selections · {bundle_count} original theme files loaded", &[("all", &(self.themes.all().len()).to_string()), ("legacy_count", &(self.themes.legacy_count()).to_string()), ("bundle_count", &(self.themes.bundle_count()).to_string())]))
-            .color(colors.muted),
-        );
         self.theme_apply_controls(ui);
         #[cfg(not(target_arch = "wasm32"))]
-        if ui.spaced_button(crate::i18n::literal(&self.locale, "New from current appearance")).on_hover_text(crate::i18n::literal(&self.locale, "Capture the current shared UI, terminal default, fonts and effects. Individual tab themes stay separate.")).clicked() {
-            self.start_current_appearance_draft();
-            self.theme_settings_tab = ThemeSettingsTab::Edit;
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        self.theme_bundle_settings(ui);
+        ui.solo_menu_button(
+            "library-save-theme",
+            crate::i18n::literal(&self.locale, "Save current look as a theme"),
+            |ui| self.save_theme_menu(ui),
+        );
         #[cfg(not(target_arch = "wasm32"))]
         {
             use crate::i18n::{text, MessageKey};
@@ -8884,8 +9073,6 @@ impl ButtonsApp {
                 }
             }
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        self.divider_settings(ui);
         ui.separator();
         ui.spaced_heading(crate::i18n::literal(&self.locale, "Favorite themes"));
         let favorites: Vec<_> = self
@@ -8968,17 +9155,46 @@ impl ButtonsApp {
             self.set_theme_for_tab(self.focused, &id);
         }
         ui.separator();
-        ui.spaced_label(crate::i18n::text(
-            &self.locale,
-            crate::i18n::MessageKey::ChromeCornerRadius,
-            &[],
-        ));
-        ui.add(egui::Slider::new(&mut self.preferences.chrome_corner_radius, 0..=16).text("pt"))
+        // Side topics stay folded so the themes are close to the top.
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let count = self.preferences.theme_bundles.len();
+            let problems = !self.held_bundles().is_empty();
+            egui::CollapsingHeader::new(crate::ui_text::spaced_text(
+                ui,
+                crate::i18n::formatted_literal(
+                    &self.locale,
+                    "Theme bundles: every pane's look together ({count})",
+                    &[("count", &count.to_string())],
+                ),
+            ))
+            .id_salt("library-bundles")
+            .default_open(problems)
+            .show(ui, |ui| self.theme_bundle_settings(ui));
+        }
+        egui::CollapsingHeader::new(crate::ui_text::spaced_text(
+            ui,
+            crate::i18n::literal(&self.locale, "Pane dividers and corners"),
+        ))
+        .id_salt("library-dividers")
+        .default_open(false)
+        .show(ui, |ui| {
+            #[cfg(not(target_arch = "wasm32"))]
+            self.divider_settings(ui);
+            ui.spaced_label(crate::i18n::text(
+                &self.locale,
+                crate::i18n::MessageKey::ChromeCornerRadius,
+                &[],
+            ));
+            ui.add(
+                egui::Slider::new(&mut self.preferences.chrome_corner_radius, 0..=16).text("pt"),
+            )
             .on_hover_text(crate::i18n::text(
                 &self.locale,
                 crate::i18n::MessageKey::ChromeCornerRadiusHelp,
                 &[],
             ));
+        });
         ui.add_space(6.0);
         ui.add(
             egui::TextEdit::singleline(&mut self.theme_search)
@@ -9123,30 +9339,54 @@ impl ButtonsApp {
                 });
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.theme_shelf_section(ui);
         let mut apply = None;
         let mut toggle_favorite = None;
+        let mut toggle_versions = None;
         #[cfg(not(target_arch = "wasm32"))]
         let mut per_tab_theme = None;
         #[cfg(not(target_arch = "wasm32"))]
         let mut all_theme = None;
         ui.scope(|ui| {
-                for (native, label) in [(true, crate::i18n::key("Native themes")), (false, crate::i18n::key("Legacy themes"))] {
-                let group: Vec<_> = matches.iter().copied().filter(|&index| self.themes.all()[index].native_version.is_some() == native).collect();
+                for (section, label) in [("mine", crate::i18n::key("My themes")), ("native", crate::i18n::key("Native themes")), ("legacy", crate::i18n::key("Legacy themes"))] {
+                let group: Vec<_> = matches.iter().copied().filter(|&index| {
+                    let theme = &self.themes.all()[index];
+                    section == match (theme.source, theme.native_version) {
+                        (crate::theme::ThemeSource::Personal, _) => "mine",
+                        (_, Some(_)) => "native",
+                        (_, None) => "legacy",
+                    }
+                }).collect();
                 if group.is_empty() { continue; }
+                // Numbered versions of the user's own themes show as one
+                // entry; a search lists each of them.
+                let entries = if section == "mine" && self.theme_search.trim().is_empty() {
+                    crate::theme_browser::fold_versions(self.themes.all(), &group, &self.preferences.theme_id, &self.open_theme_versions)
+                } else {
+                    group.iter().map(|&index| crate::theme_browser::Entry { index, folded: 0 }).collect()
+                };
                 egui::CollapsingHeader::new(crate::ui_text::spaced_text(ui, crate::i18n::formatted_literal(&self.locale, "{label} ({count})", &[("label", &crate::i18n::literal(&self.locale, label)), ("count", &group.len().to_string())])))
-                    .id_salt(("theme-collection", native))
+                    .id_salt(("theme-collection", section))
                     .default_open(true)
                     .show(ui, |ui| {
                 let compact = self.preferences.theme_browser_compact;
                 let columns = if compact { 1 } else { (ui.available_width() / 284.0).floor().clamp(1.0, 3.0) as usize };
                 let card_width = ((ui.available_width() - 8.0 * (columns - 1) as f32) / columns as f32)
                     .clamp(140.0, 276.0);
-                egui::Grid::new(("theme-card-grid", native))
+                egui::Grid::new(("theme-card-grid", section))
                     .num_columns(columns)
                     .spacing([8.0, 8.0])
                     .show(ui, |ui| {
-                        for (position, index) in group.into_iter().enumerate() {
+                        for (position, crate::theme_browser::Entry { index, folded }) in entries.into_iter().enumerate() {
                             let theme = &self.themes.all()[index];
+                            let family = crate::theme_browser::split_version(&theme.name).0;
+                            let unfolded = self.open_theme_versions.contains(family);
+                            let versions_label = (folded > 0).then(|| crate::i18n::formatted_literal(
+                                &self.locale,
+                                if unfolded { crate::i18n::key("Fold {count} versions") } else { crate::i18n::key("+{count} versions") },
+                                &[("count", &folded.to_string())],
+                            ));
                             let selected = theme.id == self.preferences.theme_id;
                             if compact {
                                 ui.push_id(&theme.id, |ui| {
@@ -9163,6 +9403,11 @@ impl ButtonsApp {
                                             }
                                             if ui.spaced_selectable_label(selected, &theme.name).on_hover_text(&theme.description).clicked() {
                                                 apply = Some((index, false));
+                                            }
+                                            if let Some(label) = &versions_label {
+                                                if ui.spaced_small_button(label).clicked() {
+                                                    toggle_versions = Some(family.to_owned());
+                                                }
                                             }
                                             for swatch in [theme.colors.canvas, theme.colors.panel, theme.colors.accent,
                                                 parse_terminal_swatch(&theme.terminal_colors.red), parse_terminal_swatch(&theme.terminal_colors.green),
@@ -9210,6 +9455,11 @@ impl ButtonsApp {
                                                 .strong()
                                                 .color(theme.colors.text),
                                         );
+                                        if let Some(label) = &versions_label {
+                                            if ui.spaced_small_button(label).clicked() {
+                                                toggle_versions = Some(family.to_owned());
+                                            }
+                                        }
                                         ui.spaced_label(
                                             RichText::new(&theme.description)
                                                 .small()
@@ -9315,6 +9565,11 @@ impl ButtonsApp {
         if let Some(id) = toggle_favorite {
             self.preferences.toggle_favorite_theme(&id);
         }
+        if let Some(family) = toggle_versions {
+            if !self.open_theme_versions.remove(&family) {
+                self.open_theme_versions.insert(family);
+            }
+        }
         if let Some((index, calm)) = apply {
             self.apply_theme(index, calm);
         }
@@ -9378,17 +9633,8 @@ impl ButtonsApp {
                     ui.spaced_label(
                         RichText::new(crate::i18n::formatted_literal(
                             &self.locale,
-                            if self.theme_editor.file_exists() {
-                                "Editing: {draft}"
-                            } else {
-                                "Editing: {draft} (new theme, not saved yet)"
-                            },
-                            &[(
-                                "draft",
-                                document["metadata"]["name"]
-                                    .as_str()
-                                    .unwrap_or("Theme draft"),
-                            )],
+                            "Editing: {draft}",
+                            &[("draft", &self.edited_theme_name())],
                         ))
                         .strong(),
                     );
@@ -10424,7 +10670,9 @@ impl ButtonsApp {
                 &mut document["effects"]["shaderBackground"],
                 &json!(shader),
             );
-        } else {
+        } else if !document["effects"]["shaderBackground"].is_null() {
+            // A theme without the field is left alone: opening this page is
+            // not an edit.
             set_theme_document_value(&mut document, "/effects/shaderBackground", Value::Null);
         }
         if document != before {
@@ -10444,13 +10692,7 @@ impl ButtonsApp {
             |ui| {
                 use_everywhere |= self.look_target_hint(ui);
                 self.theme_apply_controls(ui);
-                // The draft's display name: the file name and id stay as they are,
-                // so renaming here never breaks a reference to the theme.
                 if let Some(document) = self.theme_editor.draft_mut() {
-                    let mut name = document["metadata"]["name"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .to_owned();
                     // The shader's name is the same value as the Style section's
                     // Name box; the shader is re-read from the draft each frame.
                     let has_shader = document["effects"]["shaderBackground"]["custom"].is_object();
@@ -10459,17 +10701,6 @@ impl ButtonsApp {
                         .unwrap_or_default()
                         .to_owned();
                     wrapping_row(ui, |ui| {
-                        ui.spaced_label(crate::i18n::literal(&self.locale, "Theme name"));
-                        let response = ui.add(
-                            egui::TextEdit::singleline(&mut name)
-                                .hint_text(crate::i18n::literal(&self.locale, "theme name"))
-                                .desired_width(200.0)
-                                .char_limit(80),
-                        );
-                        // An empty name would save as nothing, so keep the last one.
-                        if response.changed() && !name.trim().is_empty() {
-                            document["metadata"]["name"] = json!(name);
-                        }
                         if has_shader {
                             ui.spaced_label(crate::i18n::literal(&self.locale, "Shader name"));
                             let response = ui.add(
@@ -10494,33 +10725,13 @@ impl ButtonsApp {
                         self.preview_personal_theme_draft();
                     }
                     if ui
-                        .spaced_button(if self.theme_editor.file_exists() {
-                            crate::i18n::literal(&self.locale, "Save theme")
-                        } else {
-                            crate::i18n::literal(&self.locale, "Save as new theme")
-                        })
-                        .clicked()
-                    {
-                        self.save_personal_theme_draft();
-                    }
-                    if crate::ui_text::safe_button(
-                        ui,
-                        crate::i18n::literal(&self.locale, "Discard changes"),
-                    )
-                    .clicked()
-                    {
-                        self.cancel_personal_theme_draft();
-                    }
-                    if ui
                         .spaced_button(crate::i18n::literal(&self.locale, "Edit raw theme file…"))
                         .clicked()
                     {
                         self.open_raw_theme_editor();
                     }
                 });
-                if let Some(status) = &self.theme_editor.status {
-                    ui.spaced_label(status);
-                }
+                self.theme_save_row(ui);
             },
         );
         self.toggle_section("shader-keep", section_toggled);
@@ -10560,6 +10771,7 @@ impl ButtonsApp {
             &shader,
             id,
             time,
+            ShaderEvents::preview(ui, rect, time),
             shader_palette(theme),
         ) {
             ui.painter().add(egui::Shape::Callback(callback));
@@ -10886,7 +11098,6 @@ impl ButtonsApp {
             return;
         }
         self.theme_editor_target_row(ui);
-        self.theme_editor_bundle_row(ui);
         self.sync_theme_editor_to_current();
         let locale = self.locale.clone();
         let mut selected_profile = None;
@@ -10894,32 +11105,21 @@ impl ButtonsApp {
             .themes
             .all()
             .iter()
-            .filter(|theme| theme.source == crate::theme::ThemeSource::Personal)
+            .filter(|theme| theme.source == crate::theme::ThemeSource::Personal && !theme.is_edit())
             .filter(|theme| self.themes.personal_document(&theme.id).is_some())
             .map(|theme| (theme.id.clone(), theme.name.clone()))
             .collect();
 
         ui.separator();
-        ui.spaced_heading(crate::i18n::literal(&locale, "Custom Theme Library"));
+        ui.spaced_heading(crate::i18n::literal(&locale, "Edit theme"));
         ui.spaced_label(
             RichText::new(crate::i18n::literal(
                 &locale,
-                "Save a shared UI and terminal default. Preview and save use the Library Apply sections; individual tab themes are kept. A theme JSON does not store the mixed-tab arrangement.",
+                "Your changes are kept as you work. A theme only changes when you save.",
             ))
             .small()
             .color(self.colors().muted),
         );
-        #[cfg(not(target_arch = "wasm32"))]
-        if ui
-            .spaced_button(crate::i18n::literal(&self.locale, "Edit raw theme file…"))
-            .on_hover_text(crate::i18n::literal(
-                &self.locale,
-                "Open the whole theme as JSON: colors, fonts, effects and shader code.",
-            ))
-            .clicked()
-        {
-            self.open_raw_theme_editor();
-        }
         self.theme_apply_controls(ui);
         if ui
             .spaced_checkbox(
@@ -10972,38 +11172,20 @@ impl ButtonsApp {
             self.queue_theme_editor_preview(ui.ctx());
         }
 
-        wrapping_row(ui, |ui| {
-            if ui
-                .spaced_button(crate::i18n::literal(&locale, "New variant"))
-                .clicked()
-            {
-                self.start_personal_theme_draft();
-            }
-            ui.spaced_label(
-                RichText::new(crate::i18n::literal(
-                    &locale,
-                    "Copy the current shared appearance (UI, default terminal, fonts and effects)",
-                ))
-                .small()
-                .color(self.colors().muted),
-            );
-        });
-
-        if theme_path_action(
-            ui,
-            &mut self.theme_editor.import_path,
-            &crate::i18n::literal(&locale, "Path to a theme JSON file"),
-            &crate::i18n::literal(&locale, "Import theme JSON"),
-        ) {
-            self.import_personal_theme_draft();
-        }
-
         // Say who the edits reach (one pane, or only panes without a theme
         // of their own), as the Shaders and AI tabs do; otherwise sliders
         // look broken after a bundle gives every pane its own theme.
         if self.look_target_hint(ui) {
             self.use_look_everywhere();
             return;
+        }
+        self.theme_save_row(ui);
+        if !self.preferences.theme_editor_live_preview
+            && ui
+                .spaced_button(crate::i18n::literal(&locale, "Preview"))
+                .clicked()
+        {
+            self.preview_personal_theme_draft();
         }
         let pane_mode = self
             .theme_editor
@@ -11017,7 +11199,6 @@ impl ButtonsApp {
         };
 
         let before_edits = document.clone();
-        edit_theme_metadata(ui, &locale, &mut document);
         let resolved_document = color_adjust::editor_resolved_document(&document);
         color_adjust::quick_adjust_section(
             ui,
@@ -11503,54 +11684,78 @@ impl ButtonsApp {
             );
         });
 
+        egui::CollapsingHeader::new(crate::ui_text::spaced_text(
+            ui,
+            crate::i18n::literal(&locale, "Description and collection"),
+        ))
+        .id_salt("theme-details")
+        .default_open(false)
+        .show(ui, |ui| edit_theme_metadata(ui, &locale, &mut document));
+
         let changed = document != before_edits;
         self.theme_editor.set_draft(document);
         if changed {
             self.queue_theme_editor_preview(ui.ctx());
         }
-        wrapping_row(ui, |ui| {
+        egui::CollapsingHeader::new(crate::ui_text::spaced_text(
+            ui,
+            crate::i18n::literal(&locale, "Import, export, delete"),
+        ))
+        .id_salt("theme-files")
+        .default_open(false)
+        .show(ui, |ui| {
+            #[cfg(not(target_arch = "wasm32"))]
             if ui
-                .spaced_button(crate::i18n::literal(&locale, "Preview"))
+                .spaced_button(crate::i18n::literal(&self.locale, "Edit raw theme file…"))
+                .on_hover_text(crate::i18n::literal(
+                    &self.locale,
+                    "Open the whole theme as JSON: colors, fonts, effects and shader code.",
+                ))
                 .clicked()
             {
-                self.preview_personal_theme_draft();
+                self.open_raw_theme_editor();
             }
-            if ui
-                .spaced_button(crate::i18n::literal(&locale, "Save shared theme"))
-                .clicked()
-            {
-                self.save_personal_theme_draft();
+            if theme_path_action(
+                ui,
+                &mut self.theme_editor.import_path,
+                &crate::i18n::literal(&locale, "Path to a theme JSON file"),
+                &crate::i18n::literal(&locale, "Import theme JSON"),
+            ) {
+                self.import_personal_theme_draft();
             }
-            if crate::ui_text::safe_button(ui, crate::i18n::literal(&locale, "Cancel")).clicked() {
-                self.cancel_personal_theme_draft();
-            }
-            if self.theme_editor.file_exists() {
-                if self.theme_editor.confirm_delete() {
-                    if ui
-                        .spaced_button(crate::i18n::literal(&locale, "Confirm delete"))
+
+            wrapping_row(ui, |ui| {
+                // Kept edits go with Undo changes, not Delete.
+                if self.theme_editor.file_exists()
+                    && self
+                        .theme_editor
+                        .draft()
+                        .is_some_and(|draft| crate::theme_files::edit_of(draft).is_none())
+                {
+                    if self.theme_editor.confirm_delete() {
+                        if ui
+                            .spaced_button(crate::i18n::literal(&locale, "Confirm delete"))
+                            .clicked()
+                        {
+                            self.delete_personal_theme_draft();
+                        }
+                    } else if ui
+                        .spaced_button(crate::i18n::literal(&locale, "Delete theme"))
                         .clicked()
                     {
-                        self.delete_personal_theme_draft();
+                        self.theme_editor.set_confirm_delete(true);
                     }
-                } else if ui
-                    .spaced_button(crate::i18n::literal(&locale, "Delete theme"))
-                    .clicked()
-                {
-                    self.theme_editor.set_confirm_delete(true);
                 }
+            });
+            if theme_path_action(
+                ui,
+                &mut self.theme_editor.export_path,
+                &crate::i18n::literal(&locale, "Export path (choose a new .json file)"),
+                &crate::i18n::literal(&locale, "Export"),
+            ) {
+                self.export_personal_theme_draft();
             }
         });
-        if theme_path_action(
-            ui,
-            &mut self.theme_editor.export_path,
-            &crate::i18n::literal(&locale, "Export path (choose a new .json file)"),
-            &crate::i18n::literal(&locale, "Export"),
-        ) {
-            self.export_personal_theme_draft();
-        }
-        if let Some(status) = &self.theme_editor.status {
-            ui.spaced_label(status);
-        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -12057,7 +12262,7 @@ impl ButtonsApp {
         if !theme_generation_available() {
             return;
         }
-        // Unsaved edits are saved (numbered), like switching panes.
+        // Unsaved edits are kept, like switching panes.
         if let Err(error) = self.autosave_theme_draft() {
             self.theme_generation_message =
                 Some(format!("Could not save the current edit first: {error}"));
@@ -12098,7 +12303,7 @@ impl ButtonsApp {
             self.theme_settings_tab = ThemeSettingsTab::Edit;
             self.theme_generation_message = Some(crate::i18n::literal(
                 &self.locale,
-                "Candidate opened in the custom theme editor. Use Save shared theme to keep it.",
+                "Candidate opened in the custom theme editor. Use Save as new theme to keep it.",
             ));
         }
         if preview {
@@ -12129,6 +12334,7 @@ impl ButtonsApp {
             .personal_document(&self.preferences.theme_id)
             .cloned()
             .unwrap_or_else(|| appearance.clone());
+        crate::theme_files::clear_edit_mark(&mut document);
         if resolved.effects.shader_background.is_none()
             && crate::theme::ShaderBackground::from_value(&document["effects"]["shaderBackground"])
                 .is_none()
@@ -12193,6 +12399,7 @@ impl ButtonsApp {
             } else {
                 &mut self.preferences.status_background_override
             };
+            let mut picked = false;
             // Inline picker: a color button would open a second popup, and clicking in
             // it counted as a click outside this menu, closing both unchanged.
             if egui::color_picker::color_picker_color32(
@@ -12201,6 +12408,7 @@ impl ButtonsApp {
                 egui::color_picker::Alpha::Opaque,
             ) {
                 *target = Some(crate::theme::to_hex(color));
+                picked = true;
                 ui.ctx().request_repaint();
             }
             if ui
@@ -12211,17 +12419,21 @@ impl ButtonsApp {
                 .clicked()
             {
                 *target = None;
+                picked = true;
                 ui.close_menu();
+            }
+            if picked {
+                self.adopt_bar_colors_into_draft(true);
             }
             ui.small(crate::i18n::literal(
                 &self.locale,
-                "Save a copy later in Settings.",
+                "Save it with your theme in Settings → Themes.",
             ));
         });
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    /// What "Save copy" would change in a theme file. Live toggles (Calm, FPS,
+    /// What saving the shared look would change in a theme file. Live toggles (Calm, FPS,
     /// shader on/off) and per-pane overrides are saved with a copy but do not,
     /// on their own, mean the shared theme was edited.
     fn appearance_fingerprint(&self) -> Value {
@@ -12252,47 +12464,6 @@ impl ButtonsApp {
         self.appearance_baseline
             .as_ref()
             .is_some_and(|baseline| baseline != &self.appearance_fingerprint())
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    fn save_appearance_copy(&mut self) {
-        let Some(store) = &self.native_store else {
-            return;
-        };
-        let mut document = self.appearance_copy_document();
-        let source = &self.preferences.theme_id;
-        let name = next_theme_version(
-            &self.themes.get(source).name,
-            self.themes.all().iter().map(|theme| theme.name.as_str()),
-        );
-        document["metadata"]["name"] = json!(name);
-        let file_name =
-            crate::theme_files::unique_file_name(&store.profile_dir().join("themes"), &name);
-        document["metadata"]["createdAt"] = Value::Null;
-        document["metadata"]["updatedAt"] = Value::Null;
-        let profile = store.profile_name().to_owned();
-        let result =
-            crate::theme_files::save_theme_document(store, &file_name, &name, &mut document);
-        match result {
-            Ok(file) => {
-                self.clear_theme_preview();
-                self.reload_personal_themes();
-                let id = format!("personal:{profile}:{}", file.trim_end_matches(".json"));
-                // This snapshot includes every shared section, independently of the
-                // Library's selective Apply controls. Keep per-PTY overrides intact.
-                let theme = self.themes.get(&id).clone();
-                let calm = self.preferences.calm_mode;
-                self.apply_theme_sources_with(theme, &Default::default(), calm, true);
-                // The draft's edits are in the copy just saved: the editor
-                // must not save them again under another number.
-                self.theme_editor.mark_unedited();
-                self.load_personal_theme_draft(&id);
-                self.appearance_baseline = Some(self.appearance_fingerprint());
-                self.appearance_save_status = Some(format!("Saved {name}"));
-                self.persist_native_preferences();
-            }
-            Err(error) => self.appearance_save_status = Some(format!("Save failed: {error}")),
-        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -12339,11 +12510,6 @@ impl ButtonsApp {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn start_current_appearance_draft(&mut self) {
-        self.start_personal_theme_draft_impl(true);
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
     fn start_personal_theme_draft(&mut self) {
         self.start_personal_theme_draft_impl(false);
     }
@@ -12371,8 +12537,16 @@ impl ButtonsApp {
             ));
             return;
         };
-        let name = format!("{} Copy", self.themes.get(&self.preferences.theme_id).name);
         let mut document = source_document.unwrap_or(current_document);
+        crate::theme_files::clear_edit_mark(&mut document);
+        let source = self
+            .themes
+            .personal_document(&self.preferences.theme_id)
+            .map_or_else(
+                || self.themes.get(&self.preferences.theme_id).name.clone(),
+                crate::theme_files::theme_name_without_edit,
+            );
+        let name = format!("{source} Copy");
         document["metadata"]["name"] = Value::String(name.clone());
         document["metadata"]["id"] = Value::String(
             crate::theme_files::suggested_file_name(&name)
@@ -12606,6 +12780,7 @@ impl ButtonsApp {
                     .as_ref()
                     .and_then(|background| background.custom.as_ref())
                     .is_some_and(|custom| custom.same_as(shader))
+                    && !theme.is_edit()
             })
             .map(|theme| theme.name.clone())
             .collect()
@@ -12636,19 +12811,29 @@ impl ButtonsApp {
         self.theme_editor.set_new_file(file_name);
     }
 
-    /// Saves an edited editor draft without asking, so switching panes, closing
-    /// Settings or quitting keeps what is on screen. A draft with no file yet
-    /// gets the next numbered name. Returns the saved name, `Ok(None)` when
-    /// nothing was edited.
+    /// Keeps an edited editor draft without asking, so switching panes, closing
+    /// Settings or quitting keeps what is on screen. The edits go to a kept
+    /// edits file (`theme_edits`), never into the theme they were made to and
+    /// never into the theme lists; the same pane reuses its file. A draft the
+    /// user gave a new name is saved as that theme. Returns the name of the
+    /// theme edited (or saved), `Ok(None)` when nothing was edited.
     #[cfg(not(target_arch = "wasm32"))]
     fn autosave_theme_draft(&mut self) -> Result<Option<String>, String> {
         if !self.theme_draft_edited() || self.native_store.is_none() {
             return Ok(None);
         }
-        if !self.theme_editor.file_exists() {
-            self.name_draft_as_next_version();
+        let name_of = |document: Option<&Value>| {
+            document.map(|document| document["metadata"]["name"].clone())
+        };
+        let renamed = name_of(self.theme_editor.draft()) != name_of(self.theme_editor.original());
+        if renamed {
+            if !self.theme_editor.file_exists() {
+                self.name_draft_as_next_version();
+            }
+            self.save_personal_theme_draft();
+        } else {
+            self.write_theme_draft(theme_edits::DraftWrite::KeptEdit);
         }
-        self.save_personal_theme_draft();
         if self.theme_draft_edited() {
             return Err(self
                 .theme_editor
@@ -12656,31 +12841,10 @@ impl ButtonsApp {
                 .clone()
                 .unwrap_or_else(|| "Theme save failed.".into()));
         }
-        Ok(self.theme_editor.draft().map(|document| {
-            document["metadata"]["name"]
-                .as_str()
-                .unwrap_or("theme")
-                .to_owned()
-        }))
-    }
-
-    /// "Save copy" while editing one pane: a new numbered theme for that pane only.
-    #[cfg(not(target_arch = "wasm32"))]
-    fn save_pane_theme_copy(&mut self) {
-        self.name_draft_as_next_version();
-        self.save_personal_theme_draft();
-        self.appearance_save_status = Some(if self.theme_draft_edited() {
-            format!(
-                "Save failed: {}",
-                self.theme_editor.status.clone().unwrap_or_default()
-            )
-        } else {
-            let name = self
-                .theme_editor
-                .draft()
-                .and_then(|document| document["metadata"]["name"].as_str().map(str::to_owned));
-            format!("Saved {} for this pane", name.unwrap_or_default())
-        });
+        Ok(self
+            .theme_editor
+            .draft()
+            .map(crate::theme_files::theme_name_without_edit))
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -12704,6 +12868,7 @@ impl ButtonsApp {
             return;
         };
         self.theme_load_warnings = self.themes.load_personal(&profile, &profile_dir);
+        self.theme_shelf.reset();
         for warning in &self.theme_load_warnings {
             log::warn!("personal theme: {warning}");
         }
@@ -12812,7 +12977,7 @@ impl ButtonsApp {
                     .filter(|tab| self.tabs.iter().any(|t| t.id == *tab));
                 self.theme_editor.status = Some(if pane.is_some() {
                     // Only this pane changes; the shared theme stays as it was.
-                    "Previewing on this pane only. Save to keep it or discard to restore.".into()
+                    "Showing on this pane only.".into()
                 } else {
                     crate::i18n::literal(
                         &self.locale,
@@ -12848,83 +13013,56 @@ impl ButtonsApp {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn save_personal_theme_draft(&mut self) {
+        self.write_theme_draft(theme_edits::DraftWrite::Theme);
+    }
+
+    /// Writes the open draft and points the edit target at the file: as the
+    /// theme itself (Save), or as kept edits next to it. False when it could
+    /// not be written (the status says why).
+    #[cfg(not(target_arch = "wasm32"))]
+    fn write_theme_draft(&mut self, write: theme_edits::DraftWrite) -> bool {
         self.theme_editor.set_preview_due(None);
         if !personal_theme_editor_available() {
-            return;
+            return false;
         }
         let (Some(store), Some(mut document)) = (
-            self.native_store.as_ref(),
+            self.native_store.clone(),
             self.theme_editor.draft().cloned(),
         ) else {
-            return;
+            return false;
         };
-        let mut name = document["metadata"]["name"]
-            .as_str()
-            .unwrap_or("Custom theme")
-            .to_owned();
-        let mut file_name = self
-            .theme_editor
-            .file_name()
-            .map(str::to_owned)
-            .unwrap_or_else(|| {
-                crate::theme_files::unique_file_name(&store.profile_dir().join("themes"), &name)
-            });
         let profile_name = store.profile_name().to_owned();
-        let existing_id = format!(
-            "personal:{profile_name}:{}",
-            file_name.trim_end_matches(".json")
-        );
-        let scopes = &self.preferences.theme_apply;
-        let pane = self
-            .theme_editor
-            .pane
-            .filter(|tab| self.tabs.iter().any(|t| t.id == *tab));
-        let pane_only = pane.is_some();
-        // Replacing a file in use elsewhere would change those panes too.
-        let keep_existing = self
-            .theme_overrides
-            .iter()
-            .any(|(tab, id)| Some(*tab) != pane && id == &existing_id)
-            || ((pane_only || !scopes.app) && self.preferences.app_theme_id == existing_id)
-            || ((pane_only || !scopes.terminal)
-                && self.preferences.terminal_theme_id == existing_id)
-            || ((pane_only || !scopes.gradient)
-                && self.preferences.gradient_theme_id == existing_id)
-            || ((pane_only || !scopes.effects) && self.preferences.effects_theme_id == existing_id)
-            || (pane_only && self.preferences.theme_id == existing_id)
-            // A saved theme bundle must keep looking the way it was saved.
-            || self.preferences.theme_bundles.iter().any(|bundle| {
-                [&bundle.theme_id, &bundle.app_theme_id, &bundle.terminal_theme_id, &bundle.gradient_theme_id, &bundle.effects_theme_id]
-                    .into_iter()
-                    .any(|id| id == &existing_id)
-                    || bundle.panes.iter().any(|look| look.theme_id.as_ref() == Some(&existing_id))
-            });
-        let replace = self.theme_editor.file_exists() && !keep_existing;
-        if self.theme_editor.file_exists() && keep_existing {
-            // A new file next to the one in use gets its own numbered name.
-            name = next_theme_version(
-                &name,
-                self.themes.all().iter().map(|theme| theme.name.as_str()),
-            );
-            document["metadata"]["name"] = json!(name);
-            file_name =
-                crate::theme_files::unique_file_name(&store.profile_dir().join("themes"), &name);
-        }
+        let pane = self.edited_pane();
         // The saved theme records the shader on/off state the editor shows. Without this,
         // an older copy's stored "off" flag would turn the chosen shader off on apply.
         if document["effects"]["shaderBackground"].is_object() {
             document["nativeAppearance"]["shader_backgrounds_enabled"] =
                 json!(self.preferences.shader_backgrounds_enabled);
         }
-        let expected = replace.then_some(self.theme_editor.file_digest()).flatten();
-        let result = if replace {
-            crate::theme_files::set_file_identity(&mut document, &file_name);
-            crate::theme_files::encoded_theme(&mut document).and_then(|bytes| {
-                crate::theme_files::replace_theme_file(store, &file_name, &bytes, expected)
-            })
-        } else {
-            crate::theme_files::save_theme_document(store, &file_name, &name, &mut document)
-        };
+        let result = self
+            .draft_file(&store, &mut document, write)
+            .and_then(|file| {
+                if !file.replace {
+                    return crate::theme_files::save_theme_document(
+                        &store,
+                        &file.file_name,
+                        &file.name,
+                        &mut document,
+                    );
+                }
+                crate::theme_files::set_file_identity(&mut document, &file.file_name);
+                let bytes = crate::theme_files::encoded_theme(&mut document)?;
+                if write == theme_edits::DraftWrite::Theme {
+                    let stem = file.file_name.trim_end_matches(".json");
+                    self.keep_bundle_looks(&store, &format!("personal:{profile_name}:{stem}"))?;
+                }
+                crate::theme_files::replace_theme_file(
+                    &store,
+                    &file.file_name,
+                    &bytes,
+                    file.expected,
+                )
+            });
         match result {
             Ok(saved_file_name) => {
                 let digest = store.theme_file_digest(&saved_file_name).ok();
@@ -12948,23 +13086,17 @@ impl ButtonsApp {
                     apply_look::LookSource::User("Theme editor save"),
                 );
                 self.appearance_baseline = Some(self.appearance_fingerprint());
-                self.theme_editor.status = Some(if pane.is_some() {
-                    if keep_existing {
-                        "Saved as a new variant and applied to this pane; other panes keep theirs."
-                            .into()
-                    } else {
-                        "Saved and applied to this pane.".into()
-                    }
-                } else {
-                    crate::i18n::literal(
-                        &self.locale,
-                        if keep_existing {
-                            "Shared theme saved as a new variant to preserve individual tabs and unchecked sections."
-                        } else {
-                            "Shared theme saved. Selected Apply sections are active; individual tab themes are kept."
-                        },
-                    )
-                });
+                self.theme_editor.status = Some(crate::i18n::literal(
+                    &self.locale,
+                    match (write, pane.is_some()) {
+                        (theme_edits::DraftWrite::KeptEdit, _) => {
+                            crate::i18n::key("Your changes are kept here. Save them to use them as a theme elsewhere.")
+                        }
+                        (_, true) => crate::i18n::key("Saved and applied to this pane."),
+                        (_, false) => crate::i18n::key("Shared theme saved. Selected Apply sections are active; individual tab themes are kept."),
+                    },
+                ));
+                true
             }
             Err(error) => {
                 self.theme_editor.status = Some(crate::i18n::formatted_literal(
@@ -12972,6 +13104,7 @@ impl ButtonsApp {
                     "Theme save failed: {reason}",
                     &[("reason", &error)],
                 ));
+                false
             }
         }
     }
@@ -13324,7 +13457,7 @@ impl ButtonsApp {
                     true,
                 );
                 if edited != original {
-                    self.pane_fonts.insert(id, edited);
+                    self.set_pane_font(id, Some(edited));
                     ctx.request_repaint_of(egui::ViewportId::ROOT);
                 }
                 if ui
@@ -13334,7 +13467,7 @@ impl ButtonsApp {
                     ))
                     .clicked()
                 {
-                    self.pane_fonts.remove(&id);
+                    self.set_pane_font(id, None);
                     ctx.request_repaint_of(egui::ViewportId::ROOT);
                 }
             }
@@ -13942,6 +14075,7 @@ impl ButtonsApp {
             .unwrap_or_else(|| self.preferences.theme_id.clone());
         // A discarded new draft clears its document but keeps the source; recreate it here.
         if self.theme_editor.source_id() == Some(&id) && self.theme_editor.draft().is_some() {
+            self.adopt_bar_colors_into_draft(false);
             return;
         }
         if self.themes.personal_document(&id).is_some() {
@@ -13952,6 +14086,7 @@ impl ButtonsApp {
             self.start_personal_theme_draft();
         }
         self.adopt_live_fonts_into_draft();
+        self.adopt_bar_colors_into_draft(false);
     }
 
     /// Fonts are owned by Settings → Fonts (shared) and per-pane fonts. A
@@ -13993,7 +14128,7 @@ impl ButtonsApp {
     }
 
     /// Settles the editor before any look change or a pane closing. An
-    /// edited draft is always kept (saved under the next numbered name), for
+    /// edited draft is always kept (see `theme_edits`), for
     /// one pane or the shared theme, even when the edited pane itself gets a
     /// new theme: restoring the preview instead threw the edit away. If
     /// saving fails, the draft goes to the debug backups and the notice says
@@ -14018,7 +14153,7 @@ impl ButtonsApp {
         self.discard_theme_editor_session();
     }
 
-    /// Saves an edited draft (next numbered name) before something replaces
+    /// Keeps an edited draft (see `theme_edits`) before something replaces
     /// it in the editor. On failure the draft goes to the debug backups and
     /// the notice says so.
     #[cfg(not(target_arch = "wasm32"))]
@@ -14052,8 +14187,8 @@ impl ButtonsApp {
     }
 
     /// "Use on the whole app": the look being edited goes to the app colors
-    /// and every pane. From one pane, its edit is saved first (a new numbered
-    /// theme when it came from another file, as switching panes does) and that
+    /// and every pane. From one pane, its edit is kept first,
+    /// as switching panes does, and that
     /// theme is then used everywhere. From All panes, panes with a theme of
     /// their own (a Library pick, Shuffle's per-pane picks) drop it.
     #[cfg(not(target_arch = "wasm32"))]
@@ -14169,7 +14304,7 @@ impl ButtonsApp {
 
     /// Changes one pane's look from a menu. It goes through the same draft as
     /// Settings → "Edit for: Pane N", so only that pane changes, and the edit
-    /// is saved like any pane edit (as a numbered theme when you switch to
+    /// is kept like any pane edit (when you switch to
     /// another pane, close Settings or quit).
     #[cfg(not(target_arch = "wasm32"))]
     fn edit_pane_look(&mut self, index: usize, edit: impl FnOnce(&mut Value)) {
@@ -14294,7 +14429,7 @@ impl ButtonsApp {
             .and_then(|tab| self.tabs.iter().position(|t| t.id == tab))
             .and_then(|index| displayed.iter().position(|slot| *slot == index))
             .map_or("All panes".to_owned(), |slot| format!("Pane {}", slot + 1));
-        // Switching keeps the edits: they are saved under the next numbered name.
+        // Switching keeps the edits (see `theme_edits`).
         let saved = match self.retarget_theme_editor(wanted) {
             Ok(saved) => saved,
             Err(error) => {
@@ -14312,13 +14447,13 @@ impl ButtonsApp {
                 return;
             }
         };
-        if let Some(name) = saved {
-            self.theme_editor.status = Some(format!("{current}'s changes were saved as {name}."));
+        if saved.is_some() {
+            self.theme_editor.status = Some(format!("{current}'s changes are kept."));
         }
     }
 
     /// Points the editor at another pane (`None` = all panes). The current
-    /// draft is saved first (numbered name) and the editor starts fresh from
+    /// draft is kept first and the editor starts fresh from
     /// the new target's theme. The only way the editor target changes, so the
     /// UI and the tests run the same steps.
     #[cfg(not(target_arch = "wasm32"))]
@@ -14383,6 +14518,8 @@ impl ButtonsApp {
                 "Animation FPS (shaders and effects, all panes, any Motion speed)",
             )),
         );
+        #[cfg(not(target_arch = "wasm32"))]
+        self.shader_detail_row(ui);
         ui.add(
             egui::Slider::new(
                 &mut self.preferences.notice_seconds,
@@ -14393,7 +14530,8 @@ impl ButtonsApp {
         )
         .on_hover_text(crate::i18n::literal(&self.locale, "Workspace messages such as \"Applied theme bundle\" float over the terminals, then fade. The last one stays on the status bar's SHELL READY hover."));
         #[cfg(not(target_arch = "wasm32"))]
-        if ui
+        if !crate::msix::is_packaged()
+            && ui
             .spaced_checkbox(
                 &mut self.preferences.check_for_updates,
                 crate::i18n::literal(&self.locale, "Check GitHub for a new release at startup"),
@@ -14479,6 +14617,7 @@ impl ButtonsApp {
                     crate::i18n::literal(&self.locale, "Classic effects (TV static, scanlines, moving gradients)"),
                 )
                 .on_hover_text(crate::i18n::literal(&self.locale, "Off: no pane shows them, whatever its theme says, and applying a theme never turns them back on. Shader backgrounds are not affected. Also in the status bar's Look menu."));
+                self.classic_effects_note(ui);
                 ui.spaced_label(crate::i18n::literal(&self.locale, "Turn off for standard texture-based static. Calm mode disables motion and noise."));
             }
             ui.spaced_checkbox(
@@ -15320,195 +15459,6 @@ impl ButtonsApp {
         }
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    fn process_feedback_events(&mut self, ctx: &egui::Context) {
-        while let Ok(event) = self.feedback_rx.try_recv() {
-            if event.generation != self.feedback_generation {
-                continue;
-            }
-            self.feedback_busy = false;
-            match event.result {
-                Ok(_receipt) => {
-                    self.feedback_message.clear();
-                    self.feedback_contact.clear();
-                    self.feedback_category = FeedbackCategory::FeatureRequest;
-                    self.feedback_status = Some(FeedbackStatus::Sent);
-                }
-                Err(_) => self.feedback_status = Some(FeedbackStatus::Failed),
-            }
-            ctx.request_repaint();
-        }
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    fn submit_feedback(&mut self, ctx: &egui::Context) {
-        if !user_feedback_available() || self.feedback_busy {
-            return;
-        }
-        self.feedback_generation = self.feedback_generation.wrapping_add(1).max(1);
-        let generation = self.feedback_generation;
-        let submission = feedback::FeedbackSubmission {
-            category: self.feedback_category,
-            message: self.feedback_message.clone(),
-            contact: self.feedback_contact.clone(),
-            locale: self.locale.clone(),
-        };
-        let sender = self.feedback_tx.clone();
-        let request_context = ctx.clone();
-        self.feedback_busy = true;
-        self.feedback_status = None;
-        let spawned = std::thread::Builder::new()
-            .name("buttonscli-feedback-submit".into())
-            .spawn(move || {
-                let result = feedback::submit_feedback(&submission);
-                let _ = sender.send(feedback::FeedbackEvent { generation, result });
-                request_context.request_repaint();
-            });
-        if spawned.is_err() {
-            self.feedback_busy = false;
-            self.feedback_status = Some(FeedbackStatus::Failed);
-        }
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    fn feedback_window(&mut self, ctx: &egui::Context) {
-        if !user_feedback_available() || !self.show_feedback {
-            return;
-        }
-        let locale = self.locale.clone();
-        let mut open = self.show_feedback;
-        let mut submit = false;
-        let mut cancel = false;
-        let mut message_changed = false;
-        let busy = self.feedback_busy;
-        let preview = feedback::redacted_message(&self.feedback_message);
-        egui::Window::new(crate::i18n::literal(&locale, "Feedback")).id(egui::Id::new("Feedback"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(true)
-            .default_width(620.0)
-            .show(ctx, |ui| {
-                ui.spaced_label(crate::i18n::literal(
-                    &locale,
-                    "Sending includes this message after best-effort masking, its category, optional email, app version, OS, language, and random IDs used once for this submission. Terminal output, commands, clipboard, files, and diagnostics are never attached.",
-                ));
-                ui.add_space(6.0);
-                ui.spaced_label(crate::i18n::literal(
-                    &locale,
-                    "Keep API keys private. Do not paste them into terminal output, screenshots, feedback, chat messages, or public files. You can revoke a key from the provider if it is ever exposed.",
-                ));
-                ui.add_space(10.0);
-                ui.spaced_label(crate::i18n::literal(&locale, "Category"));
-                egui::ComboBox::from_id_salt("native-feedback-category")
-                    .selected_text(crate::ui_text::spaced_text(ui, crate::i18n::literal(
-                        &locale,
-                        self.feedback_category.label(),
-                    )))
-                    .show_ui(ui, |ui| {
-                        for category in FeedbackCategory::ALL {
-                            ui.spaced_selectable_value(
-                                &mut self.feedback_category,
-                                category,
-                                crate::i18n::literal(&locale, category.label()),
-                            );
-                        }
-                    });
-                ui.add_space(8.0);
-                ui.spaced_label(crate::i18n::literal(&locale, "Message"));
-                let message = ui.add(
-                    egui::TextEdit::multiline(&mut self.feedback_message)
-                        .desired_rows(7)
-                        .char_limit(2_000)
-                        .desired_width(f32::INFINITY),
-                );
-                message_changed = message.changed();
-                ui.add_space(6.0);
-                ui.spaced_label(crate::i18n::literal(
-                    &locale,
-                    "Preview after best-effort secret masking:",
-                ));
-                egui::ScrollArea::vertical()
-                    .max_height(120.0)
-                    .show(ui, |ui| {
-                        ui.group(|ui| {
-                            ui.spaced_label(if preview.is_empty() {
-                                crate::i18n::literal(&locale, "Message")
-                            } else {
-                                preview.clone()
-                            });
-                        });
-                    });
-                ui.add_space(6.0);
-                ui.spaced_label(crate::i18n::literal(&locale, "Optional reply email"));
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.feedback_contact)
-                        .char_limit(160)
-                        .desired_width(f32::INFINITY),
-                );
-                if let Some(status) = self.feedback_status {
-                    ui.add_space(6.0);
-                    let message = match status {
-                        FeedbackStatus::Sent => crate::i18n::literal(
-                            &locale,
-                            "Feedback sent. Thanks for the report or idea.",
-                        ),
-                        FeedbackStatus::Failed => crate::i18n::literal(
-                            &locale,
-                            "Could not send feedback right now.",
-                        ),
-                    };
-                    match status {
-                        FeedbackStatus::Sent => {
-                            ui.spaced_colored_label(ui.visuals().hyperlink_color, message);
-                        }
-                        FeedbackStatus::Failed => {
-                            ui.spaced_colored_label(ui.visuals().error_fg_color, message);
-                        }
-                    }
-                }
-                ui.add_space(10.0);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .add_enabled(
-                            !busy && !preview.trim().is_empty(),
-                            crate::ui_text::button(ui, crate::i18n::literal(&locale, "Send")),
-                        )
-                        .clicked()
-                    {
-                        submit = true;
-                    }
-                    if busy {
-                        ui.spaced_label(crate::i18n::literal(&locale, "Loading..."));
-                    }
-                    if ui
-                        .add_enabled(
-                            !busy,
-                            crate::ui_text::button(ui, crate::i18n::literal(&locale, "Cancel")),
-                        )
-                        .clicked()
-                    {
-                        cancel = true;
-                    }
-                });
-            });
-        self.show_feedback = open;
-        if message_changed {
-            self.feedback_status = None;
-        }
-        if cancel || !open {
-            self.show_feedback = false;
-            if !self.feedback_busy {
-                self.feedback_message.clear();
-                self.feedback_contact.clear();
-                self.feedback_category = FeedbackCategory::FeatureRequest;
-                self.feedback_status = None;
-            }
-        }
-        if submit {
-            self.submit_feedback(ctx);
-        }
-    }
-
     fn about_window(&mut self, ctx: &egui::Context) {
         egui::Window::new(crate::i18n::literal(&self.locale, "About ButtonsCLI"))
             .id(egui::Id::new("About ButtonsCLI"))
@@ -15575,7 +15525,13 @@ impl ButtonsApp {
             // terminal keys when this window is activated again.
             ctx.memory_mut(|memory| memory.close_popup());
         }
+        if ctx.viewport_id() == egui::ViewportId::ROOT {
+            crate::ui_text::close_lost_popup(ctx);
+        }
         if self.show_localization_onboarding {
+            return;
+        }
+        if self.help_keys(ctx) {
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -15811,7 +15767,7 @@ fn relative_luminance(color: Color32) -> f32 {
 }
 
 /// WCAG contrast ratio between two colors (1.0 = identical).
-fn contrast_ratio(a: Color32, b: Color32) -> f32 {
+pub(crate) fn contrast_ratio(a: Color32, b: Color32) -> f32 {
     let (la, lb) = (relative_luminance(a), relative_luminance(b));
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
 }
@@ -15849,6 +15805,31 @@ fn separated(color: Color32, against: Color32, min_ratio: f32) -> Color32 {
         .map(|step| mix(step as f32 / 50.0))
         .find(|candidate| contrast_ratio(*candidate, against) >= min_ratio)
         .unwrap_or(target)
+}
+
+/// A faint top-to-bottom shade over a panel's flat fill, so the bars and the
+/// left panel read as surfaces. Call it first inside the panel; `margin` is
+/// the panel frame's inner margin.
+fn panel_shade(ui: &egui::Ui, fill: Color32, margin: egui::Margin) {
+    let amount = if relative_luminance(fill) > 0.179 {
+        0.4
+    } else {
+        0.045
+    };
+    let lift = |channel: u8| (channel as f32 + (255.0 - channel as f32) * amount).round() as u8;
+    let top = Color32::from_rgb(lift(fill.r()), lift(fill.g()), lift(fill.b()));
+    let rect = ui.max_rect() + margin;
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(rect.left_top(), top);
+    mesh.colored_vertex(rect.right_top(), top);
+    mesh.colored_vertex(rect.right_bottom(), fill);
+    mesh.colored_vertex(rect.left_bottom(), fill);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    // The content's clip rect leaves out the frame's margin.
+    ui.painter()
+        .with_clip_rect(rect.intersect(ui.ctx().screen_rect()))
+        .add(mesh);
 }
 
 fn settings_scroll_style() -> egui::style::ScrollStyle {
@@ -16127,7 +16108,9 @@ fn font_zone_editor(
         .corner_radius(ui.visuals().widgets.inactive.corner_radius)
         .inner_margin(10.0)
         .show(ui, |ui| {
-            ui.set_min_width((ui.available_width() - 24.0).max(420.0));
+            // A menu has its own width; 420 pt pushed this box past its edge.
+            let minimum = if crate::ui_text::in_menu(ui) { 0.0 } else { 420.0 };
+            ui.set_min_width((ui.available_width() - 24.0).max(minimum));
             ui.spaced_label(RichText::new(crate::i18n::literal(locale, label)).strong().font(catalog.font_id(zone, monospace_only)));
             if !catalog.is_available(&zone.family) {
                 ui.spaced_label(crate::i18n::literal(
@@ -16135,13 +16118,18 @@ fn font_zone_editor(
                     "This font is unavailable. A bundled fallback is active until you choose another font.",
                 ));
             }
-            wrapping_row(ui, |ui| {
-                egui::ComboBox::from_id_salt(("font-family", label))
-                    .selected_text(crate::ui_text::spaced_text(ui,
-                        RichText::new(&zone.family)
-                            .font(FontId::new(13.0, catalog.font_family(zone, monospace_only)))))
-                    .width(270.0)
-                    .show_ui(ui, |ui| {
+            let controls = |ui: &mut egui::Ui| {
+                let selected = crate::ui_text::spaced_text(
+                    ui,
+                    RichText::new(&zone.family)
+                        .font(FontId::new(13.0, catalog.font_family(zone, monospace_only))),
+                );
+                crate::ui_text::drop_down(
+                    ui,
+                    ("font-family", label),
+                    selected,
+                    Some(270.0),
+                    |ui| {
                         for family in catalog.family_names(monospace_only) {
                             let mut preview = zone.clone();
                             preview.family.clone_from(&family);
@@ -16165,23 +16153,28 @@ fn font_zone_editor(
                                 }
                             }
                         }
-                    });
+                    },
+                );
 
                 let weights = catalog.weights_for(&zone.family);
-                egui::ComboBox::from_id_salt(("font-weight", label))
-                    .selected_text(crate::ui_text::spaced_text(ui, crate::i18n::formatted_literal(locale, "{weight} weight", &[("weight", &(zone.weight).to_string())])))
-                    .show_ui(ui, |ui| {
-                        for weight in weights {
-                            ui.spaced_selectable_value(&mut zone.weight, weight, weight.to_string());
-                        }
-                    });
+                let selected = crate::ui_text::spaced_text(ui, crate::i18n::formatted_literal(locale, "{weight} weight", &[("weight", &(zone.weight).to_string())]));
+                crate::ui_text::drop_down(ui, ("font-weight", label), selected, None, |ui| {
+                    for weight in weights {
+                        ui.spaced_selectable_value(&mut zone.weight, weight, weight.to_string());
+                    }
+                });
                 ui.add(egui::Slider::new(&mut zone.size, 8.0..=32.0).suffix(" px"));
                 if !monospace_only {
                     ui.add(
                         egui::Slider::new(&mut zone.letter_spacing, -1.0..=4.0).suffix(crate::i18n::literal(locale, " spacing")),
                     );
                 }
-            });
+            };
+            if crate::ui_text::in_menu(ui) {
+                ui.vertical(controls);
+            } else {
+                wrapping_row(ui, controls);
+            }
             let files = catalog.face_files(&zone.family);
             ui.spaced_label(
                 RichText::new(crate::i18n::formatted_literal(locale, "Loaded from {join}", &[("join", &(files.join(", ")).to_string())]))
@@ -16350,6 +16343,8 @@ struct TerminalInteraction {
     scroll_lines: u8,
     row_brightness: u8,
     text_backing: crate::settings::TextBacking,
+    /// `None` while trails are off.
+    text_trails: Option<crate::settings::TextTrails>,
     animation_fps: u32,
     animation_delay: std::time::Duration,
     /// The motion clock and the global speed; speed 0 holds every frame.
@@ -16359,6 +16354,10 @@ struct TerminalInteraction {
     advanced_effects: bool,
     shader_backgrounds_enabled: bool,
 }
+
+/// Space between a pane's border and its text and scrollbar.
+#[cfg(not(target_arch = "wasm32"))]
+const PANE_INSET: Vec2 = Vec2::new(4.0, 2.0);
 
 #[cfg(not(target_arch = "wasm32"))]
 fn terminal_surface(
@@ -16428,10 +16427,12 @@ fn terminal_surface(
         });
     let available = ui.available_size();
     let scrollbar_width = if available.x >= 80.0 { 14.0 } else { 0.0 };
-    let shader_rect = egui::Rect::from_min_size(
-        ui.available_rect_before_wrap().min,
-        egui::vec2((available.x - scrollbar_width).max(1.0), available.y),
-    );
+    // The background fills the pane to its border: behind the scrollbar and
+    // the text inset too, where flat strips used to show.
+    let shader_rect = ui
+        .available_rect_before_wrap()
+        .expand2(PANE_INSET - Vec2::splat(1.0))
+        .intersect(ui.clip_rect());
     // Row banding is a readability override: while it is on, every pane
     // shows plain bands instead of its shader (which comes back at 0).
     let shader = theme.effects.shader_background.as_ref().filter(|shader| {
@@ -16447,6 +16448,18 @@ fn terminal_surface(
             shader,
             tab.id,
             time,
+            {
+                let now = crate::session::output::now_ms();
+                let (input_at, output_at) = tab.output.activity();
+                let since = |at: Option<u64>| at.map(|at| now.saturating_sub(at));
+                ShaderEvents {
+                    mouse: ui
+                        .input(|input| input.pointer.hover_pos())
+                        .filter(|at| shader_rect.contains(*at)),
+                    typing: ShaderEvents::pulse(since(input_at)),
+                    output: ShaderEvents::pulse(since(output_at)),
+                }
+            },
             shader_palette(theme),
         )
     });
@@ -16457,12 +16470,31 @@ fn terminal_surface(
     {
         ui.ctx().request_repaint_after(interaction.animation_delay);
     }
+    let trail_ctx = ui.ctx().clone();
+    let tab_id = tab.id;
+    let text_layer = interaction.text_trails.map(|trails| {
+        move |pane, row, glyphs| {
+            let callback = crate::plugins::effects::text_trails::callback(
+                &trail_ctx, pane, glyphs, row, tab_id, time, &trails,
+            );
+            // Redraw only while something is still fading.
+            if callback.is_some() {
+                trail_ctx.request_repaint_after(interaction.animation_delay);
+            }
+            callback
+        }
+    });
+    if text_layer.is_none() {
+        crate::plugins::effects::text_trails::forget(ui.ctx(), tab.id);
+    }
     let terminal = TerminalView::new(ui, &mut tab.backend)
+        .set_text_layer(text_layer)
         .set_focus(interaction.focused)
         .set_interactive(interaction.enabled)
         .set_font(terminal_font)
         .set_theme(theme.terminal())
         .set_background_gradient(gradient)
+        .set_background_rect(shader_rect)
         .set_background_callback(background_callback)
         .set_scroll_lines(interaction.scroll_lines)
         .set_keyboard_options(
@@ -16586,13 +16618,19 @@ fn paint_terminal_scrollbar(
         3.0,
         theme.colors.border,
     );
-    ui.painter()
-        .rect_filled(thumb_rect, 3.0, theme.colors.accent);
     let response = ui.interact(
         track,
         ui.id().with(("terminal-scrollbar", terminal_id)),
         egui::Sense::click_and_drag(),
     );
+    // Quiet until the pointer is on it; a full accent bar beside every pane
+    // was the brightest thing in the window.
+    let thumb_color = if response.hovered() || response.dragged() {
+        theme.colors.accent
+    } else {
+        theme.colors.accent.gamma_multiply(0.45)
+    };
+    ui.painter().rect_filled(thumb_rect, 3.0, thumb_color);
     let grab_id = ui.id().with(("terminal-scrollbar-grab", terminal_id));
     if let Some(pointer) = response.interact_pointer_pos() {
         if response.drag_started() {
@@ -16900,6 +16938,7 @@ struct PaneRenderState<'a> {
     scroll_lines: u8,
     row_brightness: u8,
     text_backing: crate::settings::TextBacking,
+    text_trails: Option<crate::settings::TextTrails>,
     animation_fps: u32,
     /// Time until the next animation tick.
     animation_delay: std::time::Duration,
@@ -16953,7 +16992,7 @@ fn render_pane_tree(
             let mut pane = ui.new_child(
                 egui::UiBuilder::new()
                     .id_salt(("terminal-pane", tab.id))
-                    .max_rect(rect.shrink2(egui::vec2(4.0, 2.0)))
+                    .max_rect(rect.shrink2(PANE_INSET))
                     .layout(Layout::top_down(Align::Min)),
             );
             pane.set_clip_rect(rect);
@@ -16968,6 +17007,7 @@ fn render_pane_tree(
                     scroll_lines: state.scroll_lines,
                     row_brightness: state.row_brightness,
                     text_backing: state.text_backing.clone(),
+                    text_trails: state.text_trails.clone(),
                     animation_fps: state.animation_fps,
                     animation_delay: state.animation_delay,
                     motion: state.motion,
@@ -17035,14 +17075,23 @@ fn render_pane_tree(
                 if copy_directly && response.secondary_clicked() {
                     ui.ctx().copy_text(tab.backend.selectable_content());
                     egui_term::note_copied(ui.ctx(), None);
+                    // As in Windows Terminal: a selection left behind made
+                    // every later right-click copy again, and the menu never
+                    // opened.
+                    tab.backend.clear_selection();
                 }
                 if !copy_directly {
                     response.context_menu(|ui| {
                         let mut action = None;
                         ui.set_max_width(420.0);
+                        let menu_height = (ui.ctx().screen_rect().height() - 64.0).max(150.0);
                         egui::ScrollArea::vertical()
                             .id_salt(("pane-action-scroll", tab.id))
-                            .max_height((ui.ctx().screen_rect().height() - 64.0).max(150.0))
+                            .max_height(menu_height)
+                            // Without a minimum the menu stayed at the height
+                            // egui first guessed, which hid the entries below
+                            // Close terminal (Shader, Terminal font).
+                            .min_scrolled_height(menu_height)
                             .show(ui, |ui| {
                                 ui.spaced_strong(&tab.title);
                                 ui.spaced_label(&theme.name);
@@ -17778,6 +17827,7 @@ fn tab_action_menu(
             index > 0,
             crate::ui_text::button(ui, crate::i18n::literal(locale, "Move left")),
         )
+        .help_topic("move-tab")
         .clicked()
     {
         *action = Some(TabAction::MoveLeft(index));
@@ -17788,6 +17838,7 @@ fn tab_action_menu(
             index + 1 < tab_count,
             crate::ui_text::button(ui, crate::i18n::literal(locale, "Move right")),
         )
+        .help_topic("move-tab")
         .clicked()
     {
         *action = Some(TabAction::MoveRight(index));
@@ -18186,7 +18237,9 @@ fn preset_button_menu(
     if show_button {
         ui.solo_menu_button(("preset-actions", collection, index), "⋮", |ui| {
             preset_action_menu(ui, locale, collection, index, action)
-        });
+        })
+        .response
+        .help_topic("command-menu");
     }
 }
 
@@ -18366,11 +18419,7 @@ fn saved_shader_index(
 
 #[cfg(not(target_arch = "wasm32"))]
 fn next_theme_version<'a>(name: &str, existing: impl Iterator<Item = &'a str>) -> String {
-    fn split(name: &str) -> (&str, u64) {
-        name.rsplit_once(" v")
-            .and_then(|(base, version)| version.parse().ok().map(|version| (base, version)))
-            .unwrap_or((name, 0))
-    }
+    use crate::theme_browser::split_version as split;
     let (base, initial) = split(name);
     let highest = existing
         .filter_map(|name| {
@@ -18417,19 +18466,6 @@ fn edit_theme_metadata(ui: &mut egui::Ui, locale: &str, document: &mut Value) {
             {
                 set_theme_document_value(document, "/metadata/nativeThemeVersion", json!(version));
             }
-        }
-    });
-    let mut name = document["metadata"]["name"]
-        .as_str()
-        .unwrap_or_default()
-        .to_owned();
-    ui.horizontal(|ui| {
-        ui.spaced_label(crate::i18n::literal(locale, "Theme name"));
-        if ui
-            .add(egui::TextEdit::singleline(&mut name).desired_width(f32::INFINITY))
-            .changed()
-        {
-            set_theme_document_value(document, "/metadata/name", Value::String(name.clone()));
         }
     });
     let mut description = document["metadata"]["description"]
@@ -18783,6 +18819,8 @@ fn set_theme_document_value(document: &mut Value, pointer: &str, value: Value) {
 #[cfg(not(target_arch = "wasm32"))]
 mod ai_help;
 #[cfg(not(target_arch = "wasm32"))]
+mod ai_help_code;
+#[cfg(not(target_arch = "wasm32"))]
 mod announcements;
 #[cfg(not(target_arch = "wasm32"))]
 mod apply_look;
@@ -18803,6 +18841,8 @@ mod dock_style;
 mod docs_capture;
 #[cfg(not(target_arch = "wasm32"))]
 mod editor_session;
+mod help_mode;
+mod help_topics;
 
 /// The web demo has no theme editor, so nothing is previewed.
 #[cfg(target_arch = "wasm32")]
@@ -18813,6 +18853,8 @@ impl ButtonsApp {
 }
 #[cfg(not(target_arch = "wasm32"))]
 mod feature_flags;
+#[cfg(not(target_arch = "wasm32"))]
+mod feedback_form;
 #[cfg(not(target_arch = "wasm32"))]
 mod folder_chips;
 #[cfg(not(target_arch = "wasm32"))]
@@ -18830,9 +18872,12 @@ mod look_api;
 mod look_history;
 #[cfg(not(target_arch = "wasm32"))]
 mod looks;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod menu_tests;
 mod notices;
 #[cfg(not(target_arch = "wasm32"))]
 mod pane_look;
+mod panel_background;
 #[cfg(not(target_arch = "wasm32"))]
 mod power;
 #[cfg(not(target_arch = "wasm32"))]
@@ -18854,7 +18899,11 @@ mod text_backing;
 #[cfg(not(target_arch = "wasm32"))]
 mod theme_bundles;
 #[cfg(not(target_arch = "wasm32"))]
+mod theme_edits;
+#[cfg(not(target_arch = "wasm32"))]
 mod theme_repair;
+#[cfg(not(target_arch = "wasm32"))]
+mod theme_shelf;
 #[cfg(not(target_arch = "wasm32"))]
 mod tmux;
 #[cfg(not(target_arch = "wasm32"))]
@@ -18873,6 +18922,10 @@ impl eframe::App for ButtonsApp {
         self.persist_native_preferences();
     }
 
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        self.filter_help_input(raw_input);
+    }
+
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         #[cfg(target_arch = "wasm32")]
         if self.showcase.config.showcase {
@@ -18886,7 +18939,12 @@ impl eframe::App for ButtonsApp {
             self.power.frame_started = Some(std::time::Instant::now());
         }
         #[cfg(not(target_arch = "wasm32"))]
-        self.advance_motion_clock(ctx.input(|input| input.time));
+        {
+            self.advance_motion_clock(ctx.input(|input| input.time));
+            crate::plugins::effects::shader_background::release_unused_frames(ctx);
+            crate::plugins::effects::text_trails::release_unused(ctx);
+            crate::plugins::effects::shader_background::set_detail(ctx, self.shader_detail_now());
+        }
         #[cfg(target_arch = "wasm32")]
         let _ = frame;
         self.refresh_locale();
@@ -18960,7 +19018,9 @@ impl eframe::App for ButtonsApp {
         self.theme_repair_window(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.maintain_terminal_history(ctx);
+        self.begin_help(ctx);
         self.shortcuts(ctx);
+        self.refresh_style(ctx);
         self.top_menu(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.cool_stuff_window(ctx);
@@ -19066,6 +19126,7 @@ impl eframe::App for ButtonsApp {
         self.localization_onboarding(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.announcement_popup(ctx);
+        self.help_overlay(ctx, notice_area);
         self.refresh_locale();
         #[cfg(not(target_arch = "wasm32"))]
         self.process_simulated_terminals(ctx);
@@ -19171,7 +19232,7 @@ mod tests {
         app.theme_overrides.insert(7, "aurora".into());
         assert!(
             !app.appearance_is_dirty(),
-            "workspace settings, live toggles and per-pane overrides do not light Save copy"
+            "workspace settings, live toggles and per-pane overrides do not light Save theme"
         );
         app.theme_overrides.clear();
         app.start_personal_theme_draft();
@@ -19203,7 +19264,7 @@ mod tests {
             )
         };
         let expected = next(&app);
-        app.save_appearance_copy();
+        app.save_theme(&theme_edits::ThemeSave::New(app.suggested_theme_name()));
         let first = app.preferences.theme_id.clone();
         let saved = app.themes.personal_document(&first).unwrap();
         assert_eq!(saved["metadata"]["name"], expected);
@@ -19228,7 +19289,7 @@ mod tests {
         assert!(!app.appearance_is_dirty());
         app.preferences.typography.shell.size = 22.0;
         let expected = next(&app);
-        app.save_appearance_copy();
+        app.save_theme(&theme_edits::ThemeSave::New(app.suggested_theme_name()));
         assert_eq!(app.themes.get(&app.preferences.theme_id).name, expected);
         assert_eq!(
             app.themes
@@ -19299,7 +19360,7 @@ mod tests {
         app.theme_editor.draft_mut().unwrap()["theme"]["terminal"]["background"] =
             json!("invalid color");
         let before = app.preferences.clone();
-        app.save_appearance_copy();
+        app.save_theme(&theme_edits::ThemeSave::New(app.suggested_theme_name()));
         assert!(app
             .appearance_save_status
             .as_deref()
@@ -19459,7 +19520,7 @@ mod tests {
         };
         render(&mut app, vec![]);
         let output = render(&mut app, vec![]);
-        let pos = text_position(&output, "● Save copy").expect("footer button visible");
+        let pos = text_position(&output, "● Save theme").expect("footer button visible");
         render(
             &mut app,
             pointer_events(pos, egui::PointerButton::Primary, true),
@@ -19478,6 +19539,19 @@ mod tests {
         render(
             &mut app,
             pointer_events(pos, egui::PointerButton::Primary, false),
+        );
+        // The menu it opens offers a new theme (built-in ones can't change).
+        render(&mut app, vec![]);
+        let output = render(&mut app, vec![]);
+        assert!(text_position(&output, "Save changes to basic2").is_none());
+        let save = text_position(&output, "Save as new theme").expect("menu open");
+        render(
+            &mut app,
+            pointer_events(save, egui::PointerButton::Primary, true),
+        );
+        render(
+            &mut app,
+            pointer_events(save, egui::PointerButton::Primary, false),
         );
         assert!(app
             .appearance_save_status
@@ -20610,7 +20684,7 @@ Start-Sleep -Seconds 300
                 app.settings_tab = SettingsTab::Themes;
                 app.theme_settings_tab = ThemeSettingsTab::Shaders;
                 app.ensure_appearance_baseline();
-                app.start_current_appearance_draft();
+                app.start_personal_theme_draft_impl(true);
                 app.theme_editor.draft_mut().unwrap()["effects"]["shaderBackground"] =
                     json!(crate::theme::ShaderBackground {
                         custom: Some(Default::default()),
@@ -20661,7 +20735,7 @@ Start-Sleep -Seconds 300
                 save_probe_screenshots(ctx);
                 let elapsed = self.started.elapsed().as_secs_f32();
                 if self.step == 0 && elapsed > 1.0 {
-                    self.app.start_current_appearance_draft();
+                    self.app.start_personal_theme_draft_impl(true);
                     self.app.theme_editor.draft_mut().unwrap()["theme"]["app"]["shell"]
                         ["background"] = json!("#132332");
                     self.app.preview_personal_theme_draft();
@@ -20944,6 +21018,7 @@ Start-Sleep -Seconds 300
                 },
             );
         };
+        app.preferences.theme_editor_live_preview = false;
         frame(&mut app, 0.0, vec![]);
         app.queue_theme_editor_preview(&ctx);
         assert!(app.theme_editor.preview_due().is_none());
@@ -23515,7 +23590,9 @@ Start-Sleep -Seconds 300
             render();
             let output = render();
             let favorite_top = text_position(&output, "Favorite themes").unwrap().y;
-            let favorite_bottom = text_position(&output, "Chrome corner radius").unwrap().y;
+            let favorite_bottom = text_position(&output, "Pane dividers and corners")
+                .unwrap()
+                .y;
             let stars: Vec<_> = output
                 .shapes
                 .iter()
@@ -24062,7 +24139,7 @@ Start-Sleep -Seconds 300
                         !text.contains("use of") || !text.contains(" ID "),
                         "duplicate widget ID: {text}"
                     );
-                    if text == &revert_label || text == "● Save copy" {
+                    if text == &revert_label || text == "● Save theme" {
                         footer_found = true;
                         let bounds = clipped.shape.visual_bounding_rect();
                         assert!(
@@ -24384,16 +24461,14 @@ Start-Sleep -Seconds 300
         app.preferences.theme_apply.app = true;
         app.preview_personal_theme_draft();
         app.save_personal_theme_draft();
-        assert_ne!(
-            app.preferences.app_theme_id, saved,
-            "save forks a theme still used by a tab"
-        );
+        assert_eq!(app.preferences.app_theme_id, saved, "Save makes no copy");
         assert_eq!(app.preferences.terminal_theme_id, saved);
         assert_eq!(
             app.terminal_presentation_for(42).terminal_colors.background,
-            original
+            "#123456",
+            "every user of the theme shows what was saved"
         );
-        assert_eq!(app.themes.get(&saved).terminal_colors.background, original);
+        assert_ne!(original, "#123456");
         drop(app);
         std::fs::remove_dir_all(base).unwrap();
     }
@@ -24616,6 +24691,51 @@ Start-Sleep -Seconds 300
         );
         assert!(!app.previewing_theme_draft());
         fs::remove_dir_all(base).unwrap();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn enter_in_the_search_bar_moves_between_matches() {
+        let mut app = ButtonsApp::empty(Preferences::default());
+        app.tabs
+            .push(crate::terminal::TerminalTab::test_text(1, "one".into()));
+        app.tabs[0]
+            .backend
+            .feed_virtual_output(b"needle a\r\nneedle b\r\nneedle c\r\n");
+        app.show_terminal_search = true;
+        app.terminal_search_focus = true;
+        let ctx = egui::Context::default();
+        let enter = |shift| egui::Event::Key {
+            key: egui::Key::Enter,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers {
+                shift,
+                ..Default::default()
+            },
+        };
+        let mut current = Vec::new();
+        for event in [
+            None,
+            Some(egui::Event::Text("needle".into())),
+            Some(enter(false)),
+            Some(enter(false)),
+            Some(enter(true)),
+        ] {
+            let modifiers = match &event {
+                Some(egui::Event::Key { modifiers, .. }) => *modifiers,
+                _ => Default::default(),
+            };
+            let input = egui::RawInput {
+                events: event.into_iter().collect(),
+                modifiers,
+                ..Default::default()
+            };
+            let _ = ctx.run(input, |ctx| app.terminal_search_bar(ctx));
+            current.push(app.tabs[0].backend.search_status().1);
+        }
+        assert_eq!(current, [None, Some(1), Some(2), Some(3), Some(2)]);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -25064,24 +25184,19 @@ Start-Sleep -Seconds 300
             app.preview_personal_theme_draft();
         };
 
-        // Editing pane 2, then moving on, saves it under the next number.
-        // Built-in themes may already use "<name> vN"; the save takes the next one.
-        let expected = next_theme_version(
-            &shared_name,
-            app.themes.all().iter().map(|theme| theme.name.as_str()),
-        );
+        // Editing pane 2, then moving on, keeps the edits for that pane.
         app.theme_editor.pane = Some(second);
         edit(&mut app, "#123456");
         let saved = app.autosave_theme_draft().unwrap().unwrap();
-        assert_eq!(saved, expected);
+        assert_eq!(saved, shared_name);
         app.discard_theme_editor_session();
         let second_theme = app.theme_overrides[&second].clone();
         assert!(second_theme.starts_with("personal:"), "{second_theme}");
 
-        // Save copy on pane 1 gives it its own theme; pane 2 and the shared theme stay.
+        // Save as new theme on pane 1 gives it its own theme; pane 2 and the shared theme stay.
         app.theme_editor.pane = Some(first);
         edit(&mut app, "#654321");
-        app.save_pane_theme_copy();
+        app.save_theme(&theme_edits::ThemeSave::New(app.suggested_theme_name()));
         assert!(!app.theme_draft_edited());
         let first_theme = app.theme_overrides[&first].clone();
         assert!(first_theme.starts_with("personal:"), "{first_theme}");
@@ -25605,46 +25720,6 @@ Start-Sleep -Seconds 300
         assert!(app.tabs.is_empty());
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    #[test]
-    fn opening_feedback_never_submits_or_reads_terminal_context() {
-        let mut app = ButtonsApp::empty(Preferences::default());
-        app.show_feedback = true;
-        app.feedback_message = "A local interface issue".into();
-        app.feedback_contact = "person@example.test".into();
-        let ctx = egui::Context::default();
-        let _ = ctx.run(egui::RawInput::default(), |ctx| app.feedback_window(ctx));
-
-        assert!(app.show_feedback);
-        assert!(!app.feedback_busy);
-        assert!(app.feedback_rx.try_recv().is_err());
-        assert!(app.tabs.is_empty());
-        assert_eq!(app.feedback_message, "A local interface issue");
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    #[test]
-    fn feedback_failure_preserves_the_draft_and_does_not_claim_success() {
-        let mut app = ButtonsApp::empty(Preferences::default());
-        app.feedback_generation = 5;
-        app.feedback_busy = true;
-        app.feedback_message = "Please fix the layout".into();
-        app.feedback_contact = "person@example.test".into();
-        app.feedback_tx
-            .send(feedback::FeedbackEvent {
-                generation: 5,
-                result: Err(feedback::FeedbackError::Http(429)),
-            })
-            .unwrap();
-
-        app.process_feedback_events(&egui::Context::default());
-
-        assert!(!app.feedback_busy);
-        assert_eq!(app.feedback_status, Some(FeedbackStatus::Failed));
-        assert_eq!(app.feedback_message, "Please fix the layout");
-        assert_eq!(app.feedback_contact, "person@example.test");
-    }
-
     #[test]
     fn removing_default_custom_shell_falls_back_to_system() {
         let mut preferences = Preferences {
@@ -25669,7 +25744,7 @@ Start-Sleep -Seconds 300
         assert!(existing.localization.first_run_language_confirmed);
         assert_eq!(existing.localization.mode, LocalizationMode::Manual);
 
-        prepare_fresh_install_language(&mut existing);
+        prepare_fresh_install(&mut existing);
         assert!(!existing.localization.first_run_language_confirmed);
         assert_eq!(existing.localization.mode, LocalizationMode::System);
     }

@@ -151,6 +151,7 @@ impl ButtonsApp {
                     crate::i18n::literal(&self.locale, "Save tabs as group…"),
                 ),
             )
+            .help_topic("save-group")
             .on_hover_text(crate::i18n::literal(
                 &self.locale,
                 "Save these terminals, their order, themes and layout under a name",

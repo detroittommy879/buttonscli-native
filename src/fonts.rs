@@ -15,7 +15,6 @@ use std::sync::Arc;
 pub enum FontKind {
     Ui,
     Mono,
-    Novelty,
     Symbols,
     Emoji,
 }
@@ -167,25 +166,11 @@ pub static FONT_FACES: &[FontFace] = &[
     ),
     face!("roboto-100", "Roboto Bundled", "Roboto-Thin.ttf", 100, Ui),
     face!(
-        "serious-shanns",
-        "Serious Shanns Bundled",
-        "SeriousShanns-Light.otf",
-        300,
-        Novelty
-    ),
-    face!(
         "symbols-nerd",
         "Symbols Nerd Font Mono Bundled",
         "SymbolsNerdFontMono-Regular.ttf",
         400,
         Symbols
-    ),
-    face!(
-        "code-new-roman",
-        "Code New Roman Bundled",
-        "cnr.otf",
-        400,
-        Ui
     ),
     face!(
         "ia-writer-mono",
@@ -226,7 +211,24 @@ struct LoadedFace {
     file: String,
     weight: u16,
     kind: FontKind,
+    italic: bool,
+    /// Has letters. Icon fonts do not: a terminal set to one shows the
+    /// fallback font, so picking it looked like nothing happened.
+    letters: bool,
     data: Arc<FontData>,
+}
+
+/// Whether a font is slanted, and whether it has letters.
+fn italic_and_letters(bytes: &[u8]) -> (bool, bool) {
+    let Ok(face) = ttf_parser::Face::parse(bytes, 0) else {
+        return (false, false);
+    };
+    (
+        face.is_italic() || face.is_oblique(),
+        ['a', 'M', '0']
+            .iter()
+            .all(|c| face.glyph_index(*c).is_some()),
+    )
 }
 
 #[derive(Clone, Debug)]
@@ -236,8 +238,7 @@ pub(crate) struct FontCatalog {
 
 /// egui puts a font's whole line gap below the text and trusts its ascent,
 /// so fonts with unusual metrics drew text high or low in buttons and tab
-/// labels (Code New Roman sat 0.17 em high; saxmono's caps reached above
-/// its row and were clipped). Shift glyphs so capital letters sit in the
+/// labels (saxmono's caps reached above its row and were clipped). Shift glyphs so capital letters sit in the
 /// middle of the row, never so far that descenders or capitals leave it.
 /// Well-behaved fonts (Roboto, JetBrains Mono) move less than 0.02 em and
 /// are left alone.
@@ -285,12 +286,15 @@ impl FontCatalog {
         Self {
             faces: FONT_FACES
                 .iter()
-                .map(|face| LoadedFace {
+                .map(|face| (face, italic_and_letters(face.bytes)))
+                .map(|(face, (italic, letters))| LoadedFace {
                     id: face.id.to_owned(),
                     family: face.family.to_owned(),
                     file: face.file.to_owned(),
                     weight: face.weight,
                     kind: face.kind,
+                    italic,
+                    letters,
                     data: Arc::new({
                         let data = FontData::from_static(face.bytes);
                         // Fallback glyphs (★, box drawing) are already
@@ -412,7 +416,8 @@ impl FontCatalog {
             .faces
             .iter()
             .filter(|face| {
-                !monospace_only || matches!(face.kind, FontKind::Mono | FontKind::Symbols)
+                !monospace_only
+                    || (face.letters && matches!(face.kind, FontKind::Mono | FontKind::Symbols))
             })
             .map(|face| face.family.clone())
             .collect::<Vec<_>>();
@@ -566,7 +571,9 @@ impl FontCatalog {
         self.faces
             .iter()
             .filter(|face| face.family == family)
-            .min_by_key(|face| face.weight.abs_diff(weight))
+            // Upright before italic: installed families have both at one
+            // weight, and which came first was down to a hash.
+            .min_by_key(|face| (face.weight.abs_diff(weight), face.italic))
     }
 }
 
@@ -600,6 +607,7 @@ fn load_external_face(path: &Path, source: FontSource) -> Result<LoadedFace, Str
     };
     source_key.hash(&mut hasher);
     let id = format!("installed-font-{:016x}", hasher.finish());
+    let (italic, letters) = italic_and_letters(bytes);
     let display_source = match source {
         FontSource::Custom => "Custom",
         FontSource::System => "System",
@@ -614,6 +622,8 @@ fn load_external_face(path: &Path, source: FontSource) -> Result<LoadedFace, Str
             .to_owned(),
         weight,
         kind,
+        italic,
+        letters,
         data: Arc::new(centered(FontData::from_static(bytes))),
     })
 }
@@ -831,7 +841,9 @@ fn collect_font_paths(
         }
         *remaining_entries -= 1;
         let path = entry.path();
-        let Ok(kind) = entry.file_type() else {
+        // Follows links: NixOS, Homebrew and dotfile managers link fonts.
+        // The depth and entry limits stop link loops.
+        let Ok(kind) = fs::metadata(&path).map(|metadata| metadata.file_type()) else {
             continue;
         };
         if kind.is_dir() {
@@ -889,9 +901,28 @@ pub const DEFAULT_UI_FONT: &str = "Go Noto Current Bundled";
 pub const DEFAULT_DISPLAY_FONT: &str = "Recursive Sans Csl St Bundled";
 pub const DEFAULT_MONO_FONT: &str = "Recursive Mono Csl St Bundled";
 
+/// Today's name for a font family: older spellings, and the closest bundled
+/// face for families that are no longer shipped (see `assets/fonts/NOTICE.md`).
+/// Saved settings, themes and bundles keep loading with the replacement.
+pub fn current_family_name(family: &str) -> &str {
+    match family {
+        "Jet Brains Mono Bundled" => "JetBrains Mono Bundled",
+        "i A Writer Mono S Bundled" => "iA Writer Mono S Bundled",
+        "Serious Shanns Bundled" | "Serious Shanns" => "Recursive Mono Csl St Bundled",
+        "Code New Roman Bundled" | "Code New Roman" => "JetBrains Mono Bundled",
+        other => other,
+    }
+}
+
+fn read_family<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let family = String::deserialize(deserializer)?;
+    Ok(current_family_name(&family).to_owned())
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct FontZone {
+    #[serde(deserialize_with = "read_family")]
     pub family: String,
     pub size: f32,
     pub weight: u16,
@@ -1015,11 +1046,7 @@ pub fn weights_for(family: &str) -> Vec<u16> {
 }
 
 pub fn resolve_bundled_family(requested: &str, monospace_only: bool) -> String {
-    let requested = match requested {
-        "Jet Brains Mono Bundled" => "JetBrains Mono Bundled",
-        "i A Writer Mono S Bundled" => "iA Writer Mono S Bundled",
-        other => other,
-    };
+    let requested = current_family_name(requested);
     let families = family_names(monospace_only);
     if let Some(family) = families.iter().find(|family| **family == requested) {
         return (*family).to_owned();
@@ -1067,6 +1094,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn upright_faces_win_and_terminals_are_offered_only_fonts_with_letters() {
+        let mut catalog = FontCatalog::bundled();
+        let index = catalog.faces.iter().position(|face| face.id == "saxmono");
+        let mut slanted = catalog.faces[index.unwrap()].clone();
+        slanted.id = "slanted".into();
+        slanted.italic = true;
+        catalog.faces.insert(0, slanted);
+        let face = catalog.nearest_face("saxmono Bundled", 400).unwrap();
+        assert_eq!(face.id, "saxmono");
+        let names = catalog.family_names(true);
+        assert!(!names.iter().any(|name| name.starts_with("Symbols Nerd")));
+        assert!(names.iter().any(|name| name == "JetBrains Mono Bundled"));
+    }
+
+    #[test]
     fn odd_font_metrics_are_centered_and_normal_fonts_left_alone() {
         let shift = |id: &str| {
             let face = FONT_FACES.iter().find(|face| face.id == id).unwrap();
@@ -1075,8 +1117,6 @@ mod tests {
         for id in ["roboto-400", "jetbrains-mono-400"] {
             assert!(shift(id).abs() < 0.02, "{id}: {}", shift(id));
         }
-        // Code New Roman puts a 0.17 em line gap under its text.
-        assert!(shift("code-new-roman") > 0.1, "{}", shift("code-new-roman"));
         // saxmono's row is too short to center; it moves only as far as
         // its descenders allow.
         let sax = shift("saxmono");
@@ -1100,14 +1140,54 @@ mod tests {
         path
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn linked_font_files_and_folders_are_found() {
+        let root = test_path("links");
+        let (store, fonts) = (root.join("store"), root.join("fonts"));
+        std::fs::create_dir_all(&store).unwrap();
+        std::fs::create_dir_all(&fonts).unwrap();
+        std::fs::write(store.join("a.ttf"), b"x").unwrap();
+        std::os::unix::fs::symlink(store.join("a.ttf"), fonts.join("b.ttf")).unwrap();
+        std::os::unix::fs::symlink(&store, fonts.join("linked")).unwrap();
+        std::os::unix::fs::symlink(root.join("gone.ttf"), fonts.join("gone.ttf")).unwrap();
+        let mut paths = Vec::new();
+        collect_font_paths(&fonts, 0, &mut paths, &mut 100);
+        paths.sort();
+        assert_eq!(paths, [fonts.join("b.ttf"), fonts.join("linked/a.ttf")]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn bundled_face_catalog_has_expected_families() {
-        assert_eq!(FONT_FACES.len(), 27);
-        assert_eq!(family_names(false).len(), 20);
+        assert_eq!(FONT_FACES.len(), 25);
+        assert_eq!(family_names(false).len(), 18);
         assert_eq!(family_names(true).len(), 12);
         assert!(family_names(false).contains(&"Roboto Bundled"));
         assert!(family_names(false).contains(&"Noto Sans KR Bundled"));
         assert!(!family_names(true).contains(&"Noto Sans KR Bundled"));
+    }
+
+    #[test]
+    fn removed_fonts_load_as_a_bundled_replacement() {
+        for (old, new) in [
+            ("Serious Shanns Bundled", "Recursive Mono Csl St Bundled"),
+            ("Code New Roman Bundled", "JetBrains Mono Bundled"),
+        ] {
+            assert!(!family_names(false).contains(&old));
+            assert!(family_names(true).contains(&new));
+            for monospace_only in [false, true] {
+                assert_eq!(resolve_bundled_family(old, monospace_only), new);
+            }
+            // Saved settings, pane fonts and bundles hold font zones.
+            let zone: FontZone =
+                serde_json::from_value(serde_json::json!({"family": old, "size": 17.0})).unwrap();
+            assert_eq!((zone.family.as_str(), zone.size), (new, 17.0));
+        }
+        // The user's own installed copy is theirs to keep.
+        let own = "Code New Roman (System)";
+        let zone: FontZone = serde_json::from_value(serde_json::json!({"family": own})).unwrap();
+        assert_eq!(zone.family, own);
     }
 
     #[test]

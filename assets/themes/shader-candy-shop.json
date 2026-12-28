@@ -63,7 +63,7 @@
         "fontWeight": 500
       },
       "statusBar": {
-        "fontFamily": "'Serious Shanns Bundled', 'JetBrains Mono Bundled', 'Cascadia Mono', 'Consolas', monospace",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'JetBrains Mono Bundled', 'Cascadia Mono', 'Consolas', monospace",
         "googleFont": "",
         "fontWeight": 600
       }
@@ -73,7 +73,7 @@
       "foreground": "#fff3fb",
       "cursor": "#ff7ac8",
       "selectionBackground": "#6a2460",
-      "fontFamily": "Serious Shanns Bundled",
+      "fontFamily": "Recursive Mono Csl St Bundled",
       "fontSize": 15,
       "fontWeight": 400,
       "useGradient": true,

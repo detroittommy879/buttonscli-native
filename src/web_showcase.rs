@@ -360,6 +360,7 @@ impl Showcase {
                                         shader,
                                         pane as u64 + 9000,
                                         time,
+                                        Default::default(),
                                         colors,
                                     )
                                 {

@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "everyday-northern-lights",
+    "name": "Everyday / Northern Lights",
+    "nativeThemeVersion": 1,
+    "description": "Slow green and violet light above a line of pines."
+  },
+  "theme": {
+    "mode": "dark",
+    "app": {
+      "shell": {
+        "background": "#0f1a20",
+        "backgroundSecondary": "#15242b",
+        "buttonBackground": "#20343c",
+        "border": "#2d4650",
+        "textMain": "#e5eff0",
+        "textDim": "#9db3b8",
+        "accent": "#82d3b0",
+        "accentHover": "#2d4852",
+        "paneDivider": {
+          "color": "#2d4650",
+          "thickness": 2.0
+        }
+      },
+      "tabs": {
+        "background": "#0f1a20",
+        "idleBackground": "#15242b",
+        "activeBackground": "#2d4852",
+        "activeBorder": "#82d3b0"
+      },
+      "presetDock": {
+        "background": "#15242b",
+        "buttonBackground": "#20343c",
+        "buttonHover": "#2d4852",
+        "buttonText": "#e5eff0",
+        "accent": "#82d3b0"
+      },
+      "settings": {
+        "background": "#15242b"
+      },
+      "statusBar": {
+        "background": "#0f1a20",
+        "border": "#2d4650",
+        "text": "#9db3b8",
+        "warning": "#e6cb8c"
+      }
+    },
+    "terminal": {
+      "background": "#101c22",
+      "foreground": "#e5eff0",
+      "ansiColors": {
+        "black": "#5b6472",
+        "red": "#ec9a94",
+        "green": "#a8d19c",
+        "yellow": "#e6cb8c",
+        "blue": "#9cbeee",
+        "magenta": "#cfb2e4",
+        "cyan": "#96d2d0",
+        "white": "#dde2e9",
+        "brightBlack": "#a3acb9",
+        "brightRed": "#ffb8b1",
+        "brightGreen": "#c4e8b9",
+        "brightYellow": "#f6e2ae",
+        "brightBlue": "#bdd6fb",
+        "brightMagenta": "#e2ccf4",
+        "brightCyan": "#b8e8e5",
+        "brightWhite": "#f7f9fc"
+      },
+      "useGradient": true,
+      "gradientType": "linear",
+      "gradientAngle": 180.0,
+      "gradientColors": [
+        "#0b141c",
+        "#11242b",
+        "#173a3b",
+        "#1f3045"
+      ],
+      "gradientAnimation": false
+    }
+  },
+  "effects": {
+    "masterDisabled": false,
+    "staticEnabled": false,
+    "scanlinesEnabled": false,
+    "rowBandingEnabled": false,
+    "simpleNoiseEnabled": false,
+    "shaderBackground": {
+      "version": 1,
+      "preset": "aurora",
+      "strength": 1.0,
+      "speed": 1.0,
+      "scale": 1.0,
+      "animated": true,
+      "colors": [
+        "#0b1420",
+        "#142a36",
+        "#2f9f78",
+        "#7a5fae",
+        "#e6f2f0"
+      ],
+      "theme_colors": false,
+      "custom": {
+        "name": "Everyday / Northern Lights",
+        "expression": "let y = p.y + 0.5;\nvar color = mix(c2, c1, smoothstep(0.0, 0.7, y));\ncolor += c5 * stars(p * 14.0, t * 0.6) * smoothstep(0.25, 0.8, y) * 0.5;\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let sway = noise(vec2<f32>(p.x * 1.5 + t * 0.05 + k * 5.0, t * 0.03 + k)) - 0.5;\n    let base = 0.40 + k * 0.13 + sway * 0.42;\n    let above = y - base;\n    let rays = 0.55 + 0.45 * noise(vec2<f32>(p.x * 13.0 + sway * 9.0 + k * 11.0, t * 0.16));\n    let curtain = smoothstep(-0.035, 0.03, above) * exp(-max(above, 0.0) * (4.6 - k)) * rays;\n    color += mix(c3, c4, clamp(above * 2.6 + k * 0.18, 0.0, 1.0)) * curtain * glow * (0.52 - k * 0.10);\n}\nlet ground = 0.055 + 0.025 * sin(p.x * 2.7 + 1.0);\nlet tx = p.x * 19.0;\nlet tree = hash(vec2<f32>(floor(tx), 3.0));\nlet up = (y - ground) / (0.045 + 0.10 * tree);\nlet tier = 0.46 * (1.0 - up) * (0.72 + 0.28 * (1.0 - fract(up * 3.0)));\nlet pine = step(up, 1.0) * smoothstep(0.04, -0.04, abs(fract(tx) - 0.5) - tier);\ncolor = mix(color, c1 * 0.35, max(pine, smoothstep(ground + 0.004, ground - 0.004, y)));\nreturn mix(bg, color, strength);",
+        "y_up": true,
+        "variables": [
+          {
+            "name": "glow",
+            "min": 0.0,
+            "max": 1.5,
+            "value": 0.85
+          }
+        ]
+      }
+    }
+  }
+}

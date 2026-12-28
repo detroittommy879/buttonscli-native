@@ -158,7 +158,7 @@
     },
     "typography": {
       "assistant": {
-        "fontFamily": "Serious Shanns Bundled",
+        "fontFamily": "Recursive Mono Csl St Bundled",
         "fontSize": 15.0,
         "fontWeight": 300,
         "letterSpacing": 0.5

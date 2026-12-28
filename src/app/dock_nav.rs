@@ -300,8 +300,8 @@ pub(super) fn listed_folders(rows: &[(String, Vec<bool>)]) -> Vec<String> {
     folders
 }
 
-/// `cd` into folder `name` of a listing of `dir`.
-pub(super) fn folder_cd_command(dir: &ListingDir, name: &str) -> String {
+/// `cd` into folder `name` of a listing of `dir`; see [`cd_command`].
+pub(super) fn folder_cd_command(dir: &ListingDir, name: &str) -> Option<String> {
     let ListingDir::Path(dir) = dir else {
         return cd_command(name);
     };
@@ -313,19 +313,30 @@ pub(super) fn folder_cd_command(dir: &ListingDir, name: &str) -> String {
     let joined = format!("{}{separator}{name}", dir.trim_end_matches(['/', '\\']));
     // `~` only expands unquoted.
     match joined.strip_prefix("~/") {
-        Some(rest) => format!("cd ~/{}", cd_command(rest).trim_start_matches("cd ")),
+        Some(rest) => quoted(rest).map(|rest| format!("cd ~/{rest}")),
         None => cd_command(&joined),
     }
 }
 
 /// `cd` into `name`, quoted so bash, PowerShell and cmd all accept it.
-pub(super) fn cd_command(name: &str) -> String {
-    if name.contains(['$', '`', '"']) {
-        // No expansion inside single quotes (bash and PowerShell).
-        format!("cd '{}'", name.replace('\'', "''"))
-    } else {
-        format!("cd \"{name}\"")
+/// `None` when no quoting is safe in all three: a downloaded folder's name
+/// must never run as a command.
+pub(super) fn cd_command(name: &str) -> Option<String> {
+    quoted(name).map(|name| format!("cd {name}"))
+}
+
+fn quoted(name: &str) -> Option<String> {
+    // PowerShell also ends a double-quoted string at a curly double quote.
+    if !name.contains(['$', '`', '"', '\u{201c}', '\u{201d}', '\u{201e}']) {
+        return Some(format!("\"{name}\""));
     }
+    // No expansion inside single quotes (bash and PowerShell). To cmd they
+    // are ordinary letters, so `&` would start a second command, and
+    // PowerShell also ends the string at a curly single quote.
+    let unsafe_in_single = [
+        '&', '|', '<', '>', '^', '\u{2018}', '\u{2019}', '\u{201a}', '\u{201b}',
+    ];
+    (!name.contains(unsafe_in_single)).then(|| format!("'{}'", name.replace('\'', "''")))
 }
 
 impl ButtonsApp {
@@ -337,38 +348,41 @@ impl ButtonsApp {
         }
         let mut run = None;
         if options.buttons {
-            wrapping_row(ui, |ui| {
-                for (label, command, hint) in [
-                    (
-                        crate::i18n::key("↑ Up"),
-                        "cd ..",
-                        crate::i18n::key("cd ..  (the parent folder)"),
+            let entries = [
+                (
+                    crate::i18n::key("↑ Up"),
+                    "cd ..",
+                    crate::i18n::key("cd ..  (the parent folder)"),
+                ),
+                (
+                    crate::i18n::key("← Back"),
+                    "cd -",
+                    crate::i18n::key(
+                        "cd -  (the folder you were in before; bash, zsh and PowerShell 7)",
                     ),
-                    (
-                        crate::i18n::key("← Back"),
-                        "cd -",
-                        crate::i18n::key(
-                            "cd -  (the folder you were in before; bash, zsh and PowerShell 7)",
-                        ),
-                    ),
-                    (
-                        crate::i18n::key("~ Home"),
-                        "cd ~",
-                        crate::i18n::key("cd ~  (your home folder)"),
-                    ),
-                    ("ls", "ls", crate::i18n::key("ls  (list this folder)")),
-                ] {
-                    if ui
-                        .spaced_button(if label == "ls" {
-                            label.to_owned()
-                        } else {
-                            crate::i18n::literal(&self.locale, label)
-                        })
-                        .on_hover_text(crate::i18n::literal(&self.locale, hint))
-                        .clicked()
-                    {
-                        run = Some(command.to_owned());
-                    }
+                ),
+                (
+                    crate::i18n::key("~ Home"),
+                    "cd ~",
+                    crate::i18n::key("cd ~  (your home folder)"),
+                ),
+                ("ls", "ls", crate::i18n::key("ls  (list this folder)")),
+            ];
+            let labels = entries.map(|(label, _, _)| {
+                if label == "ls" {
+                    label.to_owned()
+                } else {
+                    crate::i18n::literal(&self.locale, label)
+                }
+            });
+            let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+            dock_style::dock_button_rows(ui, &labels, 0.0, 0.0, |ui, index, size| {
+                let (_, command, hint) = entries[index];
+                if dock_style::dock_button(ui, size, labels[index])
+                    .on_hover_text(crate::i18n::literal(&self.locale, hint))
+                    .clicked()
+                {
+                    run = Some(command.to_owned());
                 }
             });
         }
@@ -398,16 +412,18 @@ impl ButtonsApp {
                     .color(self.colors().muted),
                 );
             } else {
-                wrapping_row(ui, |ui| {
-                    for name in &folders {
-                        let command = folder_cd_command(&dir, name);
-                        if ui
-                            .spaced_button(format!("▸ {name}"))
-                            .on_hover_text(&command)
-                            .clicked()
-                        {
-                            run = Some(command);
-                        }
+                // A folder without a safe command gets no button.
+                let (labels, commands): (Vec<String>, Vec<String>) = folders
+                    .iter()
+                    .filter_map(|name| Some((format!("▸ {name}"), folder_cd_command(&dir, name)?)))
+                    .unzip();
+                let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+                dock_style::dock_button_rows(ui, &labels, 0.0, 0.0, |ui, index, size| {
+                    if dock_style::dock_button(ui, size, labels[index])
+                        .on_hover_text(&commands[index])
+                        .clicked()
+                    {
+                        run = Some(commands[index].clone());
                     }
                 });
             }
@@ -428,6 +444,8 @@ impl ButtonsApp {
             self.persist_native_preferences();
         }
         self.text_backing_settings(ui);
+        ui.separator();
+        self.panel_background_settings(ui);
         ui.separator();
         ui.spaced_label(
             RichText::new(crate::i18n::literal(
@@ -579,22 +597,44 @@ mod tests {
         assert_eq!(listed_folders(&rows), ["html", "logs"]);
         let dir = listing_dir(&rows);
         assert_eq!(dir, ListingDir::Path("/var/www".into()));
-        assert_eq!(folder_cd_command(&dir, "html"), "cd \"/var/www/html\"");
+        let cd = |dir: &ListingDir, name| folder_cd_command(dir, name).unwrap();
+        assert_eq!(cd(&dir, "html"), "cd \"/var/www/html\"");
         assert_eq!(
-            folder_cd_command(&ListingDir::Path("~/src/".into()), "app"),
+            cd(&ListingDir::Path("~/src/".into()), "app"),
             "cd ~/\"src/app\""
         );
         assert_eq!(
-            folder_cd_command(&ListingDir::Path("C:\\code".into()), "app"),
+            cd(&ListingDir::Path("C:\\code".into()), "app"),
             "cd \"C:\\code\\app\""
         );
-        assert_eq!(folder_cd_command(&ListingDir::Here, "app"), "cd \"app\"");
+        assert_eq!(cd(&ListingDir::Here, "app"), "cd \"app\"");
     }
 
     #[test]
     fn cd_is_quoted_for_every_shell() {
-        assert_eq!(cd_command("my docs"), "cd \"my docs\"");
-        assert_eq!(cd_command("it's"), "cd \"it's\"");
-        assert_eq!(cd_command("cost$5"), "cd 'cost$5'");
+        let cd = |name| cd_command(name).unwrap();
+        assert_eq!(cd("my docs"), "cd \"my docs\"");
+        assert_eq!(cd("it's"), "cd \"it's\"");
+        assert_eq!(cd("R&D"), "cd \"R&D\"");
+        assert_eq!(cd("it\u{2019}s"), "cd \"it\u{2019}s\"");
+        assert_eq!(cd("cost$5"), "cd 'cost$5'");
+        assert_eq!(
+            cd("\u{201c}new\u{201d}; calc"),
+            "cd '\u{201c}new\u{201d}; calc'"
+        );
+    }
+
+    #[test]
+    fn a_folder_name_cannot_run_a_command() {
+        for name in [
+            "a$ & calc",                    // cmd: single quotes do not quote
+            "a` | calc",                    // cmd
+            "$x\u{2019}; calc; \u{2018}",   // PowerShell: curly quotes end it
+            "\u{201d}; calc; $\u{2019}; x", // PowerShell
+        ] {
+            assert_eq!(cd_command(name), None, "{name}");
+            let home = ListingDir::Path("~/src".into());
+            assert_eq!(folder_cd_command(&home, name), None, "{name}");
+        }
     }
 }

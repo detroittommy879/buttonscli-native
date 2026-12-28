@@ -19,6 +19,11 @@ pending-slot behavior live in `src/app/theme_bundles.rs`.
   It replaces every `Pane Focus /` library entry and theme files; unrelated entries
   are preserved. Edit its palettes/bodies first when revising this collection.
 
+- `scripts/generate-everyday-library.py`: the Everyday themes, shaders and two
+  bundles behind the Minimal, Moderate and Showoff looks (`src/app/looks.rs`).
+  Same rules: edit the script, not the JSON. `everyday_themes_keep_text_readable`
+  checks the contrast of every label, button and terminal color.
+
 ## Theme document
 
 Use a generated `assets/themes/pane-focus-*.json` as a compact current example.

@@ -60,18 +60,38 @@ jobs:
       - shell: bash
         run: bash scripts/release-version.sh apply "${{ needs.version.outputs.version }}"
       - run: cargo build --release --locked --bin buttonscli --bin buttonsclictl
+      # The fonts are inside the exe; their licenses must travel with it.
+      - shell: bash
+        run: bash packaging/font-licenses.sh > FONT-LICENSES.txt
       - name: Zip the exe
         shell: pwsh
         run: |
           $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages.Where({ $_.name -eq 'buttonscli' }).version
           $dir = "buttonscli-$version-windows-x64"
           New-Item -ItemType Directory $dir | Out-Null
-          Copy-Item target/release/buttonscli.exe, target/release/buttonsclictl.exe, README.md, LICENSE-MIT, LICENSE-APACHE, THIRD_PARTY.md $dir
+          Copy-Item target/release/buttonscli.exe, target/release/buttonsclictl.exe, README.md, LICENSE-MIT, LICENSE-APACHE, THIRD_PARTY.md, FONT-LICENSES.txt $dir
           Compress-Archive -Path $dir -DestinationPath "$dir.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: buttonscli-*-windows-x64.zip
+      # For Partner Center, not for the GitHub release: it is unsigned, and
+      # Microsoft signs it. The identity comes from repository variables
+      # (docs/dev/WINDOWS-STORE.md); without them there is nothing to upload.
+      - name: Microsoft Store package
+        if: vars.MSIX_IDENTITY_NAME != ''
+        shell: pwsh
+        env:
+          IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          ./scripts/build-msix.ps1 -Version "${{ needs.version.outputs.version }}" -IdentityName $env:IDENTITY_NAME -Publisher $env:PUBLISHER -PublisherDisplayName $env:PUBLISHER_DISPLAY_NAME
+      - if: vars.MSIX_IDENTITY_NAME != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: microsoft-store
+          path: target/msix/*.msix
 
   linux:
     needs: version
@@ -96,13 +116,15 @@ jobs:
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "buttonscli") | .version')
           dir="buttonscli-$version-linux-x86_64"
           mkdir "$dir"
-          cp target/release/buttonscli target/release/buttonsclictl README.md LICENSE-MIT LICENSE-APACHE THIRD_PARTY.md "$dir"/
+          bash packaging/font-licenses.sh > FONT-LICENSES.txt
+          cp target/release/buttonscli target/release/buttonsclictl README.md LICENSE-MIT LICENSE-APACHE THIRD_PARTY.md FONT-LICENSES.txt "$dir"/
           # For packaging/install/install.sh (launcher entry and icon).
           cp packaging/icon-256.png "$dir"/buttonscli.png
           cp packaging/buttonscli.desktop "$dir"/
           tar czf "$dir.tar.gz" "$dir"
 
-          mkdir -p AppDir/usr/bin
+          mkdir -p AppDir/usr/bin AppDir/usr/share/doc/buttonscli
+          cp LICENSE-MIT LICENSE-APACHE THIRD_PARTY.md FONT-LICENSES.txt AppDir/usr/share/doc/buttonscli/
           cp target/release/buttonscli target/release/buttonsclictl AppDir/usr/bin/
           cp packaging/buttonscli.desktop AppDir/
           cp packaging/icon.png AppDir/buttonscli.png
@@ -140,6 +162,8 @@ jobs:
             target/x86_64-apple-darwin/release/buttonscli
           lipo -create -output "$app/Contents/MacOS/buttonsclictl"             target/aarch64-apple-darwin/release/buttonsclictl             target/x86_64-apple-darwin/release/buttonsclictl
           sed "s/@VERSION@/$version/g" packaging/Info.plist > "$app/Contents/Info.plist"
+          bash packaging/font-licenses.sh > "$app/Contents/Resources/FONT-LICENSES.txt"
+          cp LICENSE-MIT LICENSE-APACHE THIRD_PARTY.md "$app/Contents/Resources/"
 
           mkdir icon.iconset
           for size in 16 32 128 256 512; do
@@ -176,6 +200,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: "{windows,linux,macos}"
           merge-multiple: true
       - name: Draft the GitHub release
         env:

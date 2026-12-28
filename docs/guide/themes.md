@@ -32,8 +32,7 @@ Each theme card in the Library has four buttons:
 - **This terminal**: only the active pane.
 - **All terminals**: every pane, but the app's own colors stay as they are.
 
-An unsaved edit of one pane is never lost: it is saved as a new numbered
-theme first.
+Unsaved edits are kept: they stay on their pane until you save or undo them.
 
 - **One pane**: right-click a pane → **Random theme** or a favorite, or use
   **Edit for: Pane N** (below). That pane keeps its look while the shared
@@ -58,11 +57,13 @@ picks one you are not already using.
 **◐ Look → Shuffle** in the status bar changes the theme by itself, with the
 colors fading into the next theme's:
 
-- **Change theme every N min** turns it on; **Next** changes now.
+- **Change theme every N min** turns it on; **Next** changes now. The
+  **Shuffle** button in the status bar does the same as **Next**.
 - **From**: favorite themes, my themes (yours, including saved AI results),
   themes with a shader (the default) or all themes. Each theme comes once, in
   random order, before any repeats.
-- **Fade seconds**: how long the change takes (0 switches at once). Colors
+- **Fade seconds**: how long the change takes (1.5 by default, 0
+  switches at once). Colors
   blend; a different shader fades out and the new one fades in.
 - **A different theme in each pane** gives every pane its own pick. Panes
   keep their last pick when Shuffle stops.
@@ -87,13 +88,12 @@ When two or more panes are on screen, the Edit and Shaders tabs show an
 - **Pane N** edits only that pane. Clicking a terminal also switches which
   pane you are editing.
 
-Switching panes never asks you to save: unfinished edits are saved as a new,
-numbered personal theme (for example *Ember Veil 2*), so nothing is lost and
-no other pane's theme is overwritten.
+Switching panes never asks you to save. Your edits stay on that pane, also
+after a restart, and the theme itself does not change until you save.
 
 When your edits won't reach the whole app (you are editing one pane, or
 panes on screen have a theme of their own), the Shaders tab says so next to
-Create with AI and **Keep it**. **Use on the whole app** then saves the
+Create with AI and **Keep it**. **Use on the whole app** then keeps the
 pane's edit and uses it for the app colors and every pane, or, from **All
 panes**, makes every pane use the shared theme again.
 
@@ -102,11 +102,29 @@ panes**, makes every pane use the shared theme again.
 
 ## Making your own theme
 
-- **New from current appearance** (Library) captures what you see now.
-- In **Edit**, **New variant** starts a copy of the current theme; saving
-  writes a personal theme file.
+Change anything in **Edit** or **Shaders** and you see it right away. Then:
+
+- **Save changes to …** updates the theme everywhere it is used. Theme
+  bundles keep the look they were saved with.
+- **Save as new theme** makes a new theme with the name in the box and leaves
+  the old one alone. For a built-in theme this is the only choice.
+- **Undo changes** goes back to the theme as it was last saved.
+
+The same choices are under **Save theme** at the bottom of Settings, and under
+**Save current look as a theme** in the Library.
+
 - **Edit raw theme file…** opens the JSON if you like editing text.
 - Themes import and export as `.json` files, so you can share them.
+
+### Tidying up
+
+Your own themes come first in the Library. *Pur*, *Pur v2* and *Pur v3* show
+as one theme with a **+2 versions** button.
+
+**Library → Tidy up my themes** lists old versions that nothing uses.
+**Put away** hides them; you can bring them back from the same place. It also
+lists edits you never saved, so you can turn one into a theme. Unsaved edits
+that nothing has used for 30 days are removed.
 
 <!-- IMAGE: theme-editor.png — Edit tab with the ANSI palette and gradient controls. | alt: Settings, Themes, Edit: the Edit for row, the theme picker and the first color groups of the theme editor -->
 ![Settings, Themes, Edit: the Edit for row, the theme picker and the first color groups of the theme editor](images/theme-editor.png)
@@ -130,8 +148,8 @@ to it:
   white** does the opposite (it works even if you dislike light themes: only
   the text panels are light). **Theme colors** goes back to each pane's own
   colors.
-- **Opacity %** and **Feather** (how soft the edges are, up to 30). 100% and
-  20 is a good start.
+- **Opacity %** and **Feather** (how soft the edges are, up to 30). Both
+  start at their highest.
 - **Whole lines** backs each line edge to edge instead of only the words.
 - **Invert text and backing colors** uses the text colors as the panel and
   draws the text dark, for very bright shaders. Selections and TUI
@@ -139,7 +157,9 @@ to it:
 - **Auto contrast** keeps every letter readable on its own: any text that is
   too close in brightness to what is behind it is moved toward white or black
   until it reaches **Minimum contrast** (see below). Text that is already
-  readable is left alone. It works with backing off too.
+  readable is left alone. It works with backing off too. It is on by default
+  at the strongest setting, 15:1; lower it if you want theme colors to show
+  more.
 - **Backing and text colors…** opens a small window. **Own text color** draws
   text on the default background in one color instead of the theme's (tick
   **Colored text too** to also replace colored output such as errors or file
@@ -205,6 +225,17 @@ To check a look, tick **◐ Look → Test text**: it opens a pane with no shell
 that shows the 16 ANSI colors, 256-color and true-color ramps, bold, italic,
 underline, box drawing, wide characters and emoji. Untick it (or close the
 tab) when done.
+
+## Panel backgrounds
+
+**Settings → Experimental → Panel backgrounds** adds a gradient, a pattern and
+grain to the left panel, the top bars and the status bar. Each has its own
+strength, and the gradient and pattern can use any color or follow the theme.
+
+It starts with a soft white light from the left and a little grain, and no
+pattern. It is separate from themes and bundles: applying a theme
+does not change it, and turning it off brings back the plain panels. If the
+text would get hard to read, the background is drawn weaker.
 
 ## Calm
 

@@ -41,7 +41,7 @@ table, the editor): `docs/dev/LOOK-STATE.md`.
    `*_background_override` fields directly; a pane gets a saved look only via
    `put_pane_look`. A new action is a new `look_actions::LookAction`.
 3. **Never lose an edit.** `change_look` calls `settle_pane_draft` first
-   (it saves an edited draft, pane or shared, under the next numbered name). Change the editor target only with
+   (it keeps an edited draft, pane or shared, in a hidden "kept edit" file). Change the editor target only with
    `retarget_theme_editor`. End a draft only with `settle_pane_draft` or
    `discard_theme_editor_session`. Editor state is `theme_editor`
    (`src/app/editor_session.rs`: target, status, `session:
@@ -78,7 +78,10 @@ table, the editor): `docs/dev/LOOK-STATE.md`.
 11. **Look at it.** For anything visual, run an isolated app (a scratch
     `USERPROFILE`, never the user's profile), check it in a screenshot, and say
     in the final message what you did not check.
-12. **Log it.** User-visible changes go in `CHANGELOG.md` under
+12. **Explain it.** A new or renamed button, menu or Settings tab needs its text
+    in `src/app/help_topics.rs` (help mode and the tour). `help_mode` tests name
+    what is missing or stale.
+13. **Log it.** User-visible changes go in `CHANGELOG.md` under
     `## Unreleased`. Failed approaches and validation go in
     `.private/dev-notes/logs/`.
 
@@ -217,9 +220,14 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
 - The theme/shader editor targets `theme_editor.pane` (a PTY ID) in pane mode:
   the preview overlay shows only on that pane, and saving sets only that
   pane's `theme_overrides`, never shared sources.
-  Edits never block: `autosave_theme_draft` saves them under the next numbered
-  name when switching panes, on Keep and close, and on quit. Never overwrite
-  a theme file that another pane, the shared sources or a bundle uses.
+  Edits never block: `autosave_theme_draft` keeps them when switching panes,
+  on Keep and close, and on quit, in one reused file per pane marked
+  `metadata.editOf` (`ThemeDefinition::is_edit()`). Only the Save buttons
+  (`save_theme`, `src/app/theme_edits.rs`) write a real theme. Every new list
+  of themes must skip `is_edit()`; built-ins must never set `editOf`.
+  Rules: "Themes and kept edits" in `docs/dev/LOOK-STATE.md`.
+- Drawing an editor page must not change the draft (a missing field is not
+  `null`): any difference shows as "unsaved changes" and is written on close.
 - Theme bundles and `pane_looks` are keyed by slot (`slot_order`: displayed
   panes, then other tabs), never by PTY ID. `preferences_to_save` fills
   `pane_looks`; unused slots wait in `pending_pane_looks` for new tabs.
@@ -266,6 +274,11 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   (`src/ui_text.rs`): egui 0.31 `menu_button`s in one `Ui` share menubar
   state, so hovering a sibling opened it. Keep `spaced_menu_button` for the
   top File/View menus and for submenus (it detects menu context; solo can't).
+  **Never put a popup in a menu** (`ComboBox`, `color_edit_button_*`): a menu
+  closes on a press outside its own rectangle, so popup items outside it do
+  nothing. Use `ui_text::drop_down` and an inline `color_picker_color32`. A
+  `ScrollArea` in a menu needs `min_scrolled_height`, or it stays at egui's
+  first guess and hides entries. Drive menus with `src/app/menu_tests.rs`.
   egui's menu `inner` is only `Some` on the closing frame: tests record
   what the contents drew instead.
 - UI size is `ctx.set_zoom_factor` (`src/app/ui_scale.rs`, 0 = Auto from
@@ -286,6 +299,8 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   `src/look_format.rs` ("File versions" in `docs/dev/LOOK-STATE.md`).
   Deserialize a bundle only after `look_format::upgrade_bundle`.
   Pane Focus assets regenerate with `python scripts/generate-pane-focus-library.py`.
+  The default looks (`everyday-*`) regenerate with
+  `python scripts/generate-everyday-library.py`; edit the script, not the JSON.
   Bundles queue at most eight looks (no cycling); applying one preserves the
   global shader-enable/Calm/font settings. Include static gradient fallbacks.
 
@@ -299,7 +314,7 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   `theme_apply` scopes, per-PTY overrides, Calm mode and unsupported JSON fields.
 - Editor state lives in `theme_editor.session` (`source_id`, draft, original,
   file, preview); open a new one with `EditorSession::new`, after saving or
-  settling the old draft. **New variant** creates a draft; saving creates a file. Library/Edit/Generate
+  settling the old draft. **Save changes** updates the theme, **Save as new theme** makes one. Library/Edit/Generate
   use ordinary page scrolling, with separate positions, not stacked resize panels.
 - Theme shader strings are inert metadata. Do not claim legacy GLSL effects execute.
 - Custom shader code gets `strength`, `bg` and c1–c5; `CustomShader::y_up` (default on)
@@ -363,6 +378,10 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   `nativeAppearance`; `without_classic_effects` strips static, scanlines and
   gradient motion in both presentation paths. Keep new global switches out of
   `NATIVE_APPEARANCE_FIELDS`.
+- Panel backgrounds (`src/app/panel_background.rs`, Settings → Experimental):
+  a panel calls `reserve(ui)` right after its shade and
+  `fill_panel_background` after `.show()`, when its final size is known. Kept
+  out of themes, bundles and look history on purpose.
 - Foldable Settings sections: `folding_section` + `section_open` /
   `toggle_section` (`settings_layout.folded`). The body does not run while
   folded, so side effects (taking a worker result) must not live only there.
@@ -378,7 +397,12 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   gaps never run and are left out of the control API's preset list.
   `with_tint` swaps the visuals and restores them; a `ui.scope` would make
   a child `Ui` and break the dock's wrapping rows. AI Help adds entries
-  through `AiHelpCommand::AddToDock` (`dock_entries_from_code`).
+  through `AiHelpCommand::AddToDock` (`CodeKind::dock_entries`).
+- Left-panel buttons are drawn by `dock_button` and laid out by
+  `dock_button_rows` (`src/app/dock_style.rs`), also for folder navigation.
+  Never use `ui.horizontal` for a row of buttons taller than
+  `interact_size.y` (18): it re-centers on each taller widget, so every
+  button sits lower than the one before. Fix the row height first.
 - Shell integration (OSC 133/633): vte ignores these, so
   `session::marks::MarkScanner` finds them in `OutputCapture`'s raw observer
   and keeps a `CommandLog` (exit codes, absolute output positions). Scripts:
@@ -411,6 +435,12 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   viewport; detached viewports don't inherit it). Source art is in
   `.private/icons/` (gitignored): never `include_bytes!` from there.
 
+- Microsoft Store package (MSIX): `docs/dev/WINDOWS-STORE.md`. `msix::is_packaged()`
+  is the one check; in a package never hand out `current_exe()` paths (use
+  `msix::alias`). The *MSIX package* workflow installs and starts it on Windows.
+- Bundled fonts: add the license to `assets/fonts/NOTICE.md` and
+  `packaging/font-licenses.sh`. To drop a font, map its name in
+  `fonts::current_family_name` so old themes and settings still load.
 - One-line installers: `packaging/install/install.{sh,ps1,cmd}`, served at
   `https://buttonscli.com/install.*` (copy them to the amp web root after edits).
   They resolve the version from the `releases/latest` redirect and depend on the
@@ -484,6 +514,8 @@ cargo build --locked --release --bin buttonscli
 - Without a GPU, `vendor/egui-wgpu` redraws only changed regions
   (`BUTTONSCLI.md` there; `BUTTONSCLI_FULL_REDRAW=1` compares). A paint callback
   must return a `picture_key` covering everything it draws, or `None`.
+- Windows draws with Vulkan first and falls back to DirectX 12 (`src/main.rs`,
+  `wgpu` feature `dx12`). GitHub's Windows runners have only DirectX 12.
 - Installed fonts are mapped, never read whole or given to egui as owned data
   (egui copies those).
 - Use `wrapping_row` for button rows: egui's centered `horizontal_wrapped` can make
@@ -518,8 +550,17 @@ cargo build --locked --release --bin buttonscli
   with the keychain entry of profile `default`: probes set
   `tab.simulated = None`. `ViewportCommand::InnerSize` is in points at the
   current zoom, so set pixels-per-point first.
+- Terminal key and mouse tests live in the widget: `cargo test --locked -p egui_term
+  --lib` (plain `cargo test` skips them).
+- Enter in a singleline `TextEdit` drops its focus in egui 0.31: test
+  `lost_focus() && key_pressed(Enter)`, never `has_focus()`.
+- Type-check Windows code from Linux: `apt install gcc-mingw-w64-x86-64`, `rustup
+  target add x86_64-pc-windows-gnu`, then `cargo check --locked --target
+  x86_64-pc-windows-gnu` with its own `CARGO_TARGET_DIR`.
 - `scripts/native-smoke.ps1 -SkipBuild -Release` checks isolated startup, not interactive
   acceptance. Do not rebuild a running test executable; Windows locks it.
+- Xvfb checks: `xdotool click` presses and releases inside one frame, which
+  sliders and open egui menus ignore. Use mousedown, a short sleep, mouseup.
 - Real-mouse checks: Win32 `SendInput`/`mouse_event` drags against the isolated
   debug exe, then `Get-Clipboard`. Screenshot first: a miss on the dock looks
   like a failed copy.
@@ -563,6 +604,19 @@ cargo build --locked --release --bin buttonscli
   shader time changes (`drawn_at`): repaints are ~2x the animation FPS. Keep
   the feedback guide text in `shader_ai::FEEDBACK`, not the guide file (its
   examples compile without feedback).
+- Shader frames (`FeedbackPane`) live in ctx data (`frames(ctx)`), not in
+  `Resources`, so `release_unused_frames` can free them when no shader draws.
+  Besides `prev()` shaders, every shader uses one (single, no `prev`) when
+  `set_detail` is below 1. The colors' `.w` parts are not spare: `base.w` is
+  the dither switch, c1–c4 carry `mouse()`, `typing()`, `output()` (`EVENTS`).
+- Text trails (`src/plugins/effects/text_trails.rs`, `Preferences::text_trails`):
+  `TerminalView::set_text_layer` hands over the frame's glyphs; only glyphs
+  that left are stamped, using egui's atlas (`egui_wgpu::FontAtlas`, our
+  patch). A still screen must return no callback, or idle panes keep drawing.
+- GPU tests run on Linux with lavapipe (no GPU needed): `XDG_RUNTIME_DIR=/tmp
+  cargo test --locked --lib native_adapter -- --ignored`. Pictures of built-in
+  shaders: `draw_library_shaders` with `BUTTONSCLI_SHADER_GALLERY_DIR` and
+  optional `BUTTONSCLI_SHADER_GALLERY_NAMES="a,b"`.
 - Theme + shader (`shader_ai::ThemeRequest`, `theme_part`): parse only the
   `<theme>` tag (the shader's braces confuse `extract_json_object`), with the
   editor draft as base; `theme_generation::schema_text` is shared with the
@@ -580,16 +634,35 @@ cargo build --locked --release --bin buttonscli
   --ignored --test-threads=1`.
   Ordinary AI Help uses your own provider; Agent Mode is an explicit execution choice.
   Chat UI/routing: `src/app/ai_help.rs`; tests: `src/app/ai_help_tests.rs`.
+  Paste buttons and left panel entries both come from `code_kind`
+  (`src/app/ai_help_code.rs`) on the answer's code blocks. Never depend on the
+  model's `<commands>` tag for commands: most models skip it. Layout shots on
+  Linux too: `native_ai_help_chat_layout_probe` under `xvfb-run`
+  (`BUTTONSCLI_AI_HELP_CAPTURE_DIR`).
   `selected_target` is for the next question; `target` pins existing suggestions. Never
   fall back to the focused tab for queued requests, previews or delivery. Preview workers
   must match `context_generation` before publishing. Keep keys in OS credentials.
   See `docs/dev/LOCAL-FEATURE-FLAGS.md` for gated-feature testing.
 - `vendor/alacritty_terminal` tests cannot run here (not a workspace member, dev-deps):
   put tests for fork changes in `egui_term` (it calls `selection_to_string` etc.).
+- Text from the terminal or a file name that ends up in a typed command goes
+  through `dock_nav::cd_command`'s rules: cmd does not treat single quotes as
+  quotes, and PowerShell ends strings at curly quotes. No safe form: no button.
+- Known holes in dependencies: `cargo audit` (compatible updates: `cargo update -p`).
 - Cargo Git installation can retain local vendor patches; crates.io publication cannot
   use path-only dependencies. See `docs/dev/CARGO-INSTALL.md`. Do not replace forks with upstream
   releases merely to make packaging pass.
 - A Windows pass does not certify Linux/macOS interaction or a multi-hour soak.
+- Help mode and the first-run tour: `src/app/help_mode.rs`, all texts in
+  `src/app/help_topics.rs`, tests in `help_tests.rs`. The `ui_text` helpers
+  (`spaced_button`, `solo_menu_button`…) note every control by its English
+  label (`src/ui_help.rs`), so most only need a topic. Controls drawn with
+  `ui.add(…)` or with a shared label ("+") call `.help_topic("id")`; a block of
+  sliders goes in `ui_help::region`. Clicks are dropped in
+  `filter_help_input` (`raw_input_hook`), main window only.
+- xdotool checks: `windowfocus` the window first (no window manager), and move
+  the mouse in several small steps: after one click, egui shows no tooltips
+  for a pointer that jumps, because it never sees it move.
 - Release check: `src/update_check.rs` (one GitHub `releases/latest` request
   at startup, `check_for_updates`, `BUTTONSCLI_NO_UPDATE_CHECK=1`) and the
   status bar link in `src/app/updates.rs`. Tests never call `spawn` (smoke runs set the env var); feed
@@ -602,6 +675,12 @@ cargo build --locked --release --bin buttonscli
   requires `--features release-tools`. Feed `app-notices/messages.json.txt` is
   inactive until renamed to `.json`; every edit needs a new signature and higher
   sequence. Tests inject feeds; never enable network checks in tests.
+- Feedback and AI reports: form `src/app/feedback_form.rs`, request
+  `src/feedback.rs`, receiver `feedback-server/` (container on amp, its README
+  has the deploy steps). All three follow
+  `tests/fixtures/feedback-contract.json`. A new place that shows AI text needs
+  a **Report** button (`FeedbackForm::report_ai`): the Microsoft Store requires
+  it. Update `docs/PRIVACY-AND-FEEDBACK.md` when anything more is sent.
 - `self.notice` messages render as a fading overlay (`src/app/notices.rs`,
   `notice_seconds`), never a layout row: rows above terminals resize every PTY.
   Logs/crash reports: `src/diagnostics.rs` (`~/.buttonscli-native/logs`, local only);

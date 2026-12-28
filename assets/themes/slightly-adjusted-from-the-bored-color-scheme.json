@@ -137,7 +137,7 @@
         "textTransform": "none"
       },
       "presetDock": {
-        "fontFamily": "'Serious Shanns Bundled', 'Go Noto Current Bundled', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Go Noto Current Bundled', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif",
         "googleFont": "",
         "fontSize": 18,
         "fontWeight": 300,

@@ -7,6 +7,8 @@ pub(crate) mod shader_background;
 pub mod simple_noise;
 
 pub(crate) mod shader_expression;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod text_trails;
 
 /// Drops the least recently used entry once `map` holds `limit` entries.
 ///

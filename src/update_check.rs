@@ -1,7 +1,8 @@
 //! Looks once at startup for a newer ButtonsCLI release on GitHub. It never
 //! downloads or installs anything: a newer version only shows a green link
 //! to the releases page in the status bar. Settings → Workspace switches it
-//! off, and so does `BUTTONSCLI_NO_UPDATE_CHECK=1`.
+//! off, and so does `BUTTONSCLI_NO_UPDATE_CHECK=1`. MSIX copies never check:
+//! the Microsoft Store updates them.
 use std::sync::mpsc::{channel, Receiver};
 use std::time::Duration;
 
@@ -51,7 +52,9 @@ pub(crate) fn update_from_release(current: &str, release: &serde_json::Value) ->
 /// Starts the check on a background thread. The receiver gets one update
 /// when a newer release exists; failures (offline, rate limits) say nothing.
 pub(crate) fn spawn(ctx: egui::Context) -> Option<Receiver<Update>> {
-    if std::env::var("BUTTONSCLI_NO_UPDATE_CHECK").is_ok_and(|value| value == "1") {
+    if crate::msix::is_packaged()
+        || std::env::var("BUTTONSCLI_NO_UPDATE_CHECK").is_ok_and(|value| value == "1")
+    {
         return None;
     }
     let (sender, receiver) = channel();

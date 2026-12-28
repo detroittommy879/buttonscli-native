@@ -60,6 +60,12 @@ Color:
 - hsv(h, s, v) -> vec3, all 0..1
 - tonemap(vec3) -> vec3, squeezes a sum of bright layers back into 0..1 without flat white patches. Use it whenever you add lights together
 
+What happens in the terminal (use one only when the request asks for a
+background that reacts; it must look good when nothing happens too):
+- typing() -> f32, 1 at a key press, falling to 0 in 1.5 seconds
+- output() -> f32, the same for text the terminal prints
+- mouse() -> vec2, the pointer in the same coordinates as p, far away when it is outside
+
 Plus WGSL built-ins: sin, cos, tan, abs, sign, fract, floor, ceil, round, mix, smoothstep, step, select, length, distance, dot, normalize, atan2, exp, log, pow, sqrt, clamp, saturate, min, max, vec2<f32>(...), vec3<f32>(...).
 
 ## How to make it look good

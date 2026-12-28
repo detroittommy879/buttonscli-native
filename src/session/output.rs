@@ -139,12 +139,42 @@ impl OutputCapture {
             .unwrap_or_default()
     }
 
+    /// When the terminal last got input and last printed, in milliseconds
+    /// since 1970.
+    pub(crate) fn activity(&self) -> (Option<u64>, Option<u64>) {
+        self.state
+            .lock()
+            .map(|state| (state.last_input_at_ms, state.last_output_at_ms))
+            .unwrap_or_default()
+    }
+
     /// Counts output chunks; changes whenever new output arrives.
     pub(crate) fn output_sequence(&self) -> u64 {
         self.state
             .lock()
             .map(|state| state.output_sequence)
             .unwrap_or_default()
+    }
+
+    /// Every output character recorded so far: a position for `read_since`.
+    pub(crate) fn position(&self) -> u64 {
+        self.state
+            .lock()
+            .map(|state| state.total_chars)
+            .unwrap_or_default()
+    }
+
+    /// The raw output after `position`, at most the last `limit` characters.
+    pub(crate) fn read_since(&self, position: u64, limit: usize) -> String {
+        let Ok(state) = self.state.lock() else {
+            return String::new();
+        };
+        let added = state.total_chars.saturating_sub(position);
+        let take = usize::try_from(added)
+            .unwrap_or(usize::MAX)
+            .min(state.tail_chars)
+            .min(limit);
+        state.tail.chars().skip(state.tail_chars - take).collect()
     }
 
     /// How many commands have finished; cheap to poll.
@@ -284,6 +314,23 @@ mod tests {
                 (digit(pair[0]) << 4) | digit(pair[1])
             })
             .collect()
+    }
+
+    #[test]
+    fn read_since_returns_only_later_output() {
+        let capture = OutputCapture::default();
+        capture.record_output_bytes("old ü ready\n".as_bytes());
+        let position = capture.position();
+        assert_eq!(capture.read_since(position, 100), "");
+        capture.record_output_bytes(b"new line");
+        assert_eq!(capture.read_since(position, 100), "new line");
+        assert_eq!(capture.read_since(position, 4), "line");
+        assert_eq!(capture.read_since(0, 100), "old ü ready\nnew line");
+        capture.record_output_bytes("x".repeat(MAX_OUTPUT_CHARS).as_bytes());
+        assert_eq!(
+            capture.read_since(position, usize::MAX).len(),
+            MAX_OUTPUT_CHARS
+        );
     }
 
     #[test]

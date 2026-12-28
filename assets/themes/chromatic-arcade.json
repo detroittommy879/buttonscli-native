@@ -403,7 +403,7 @@
     },
     "typography": {
       "assistant": {
-        "fontFamily": "'Serious Shanns Bundled', 'Go Noto Current Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Go Noto Current Bundled', sans-serif",
         "fontSize": 13,
         "fontWeight": 600,
         "googleFont": "",
@@ -416,7 +416,7 @@
       "fontWeight": "400",
       "letterSpacing": "-0.2px",
       "presetDock": {
-        "fontFamily": "'Serious Shanns Bundled', 'Go Noto Current Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Go Noto Current Bundled', sans-serif",
         "fontSize": 12,
         "fontWeight": 600,
         "googleFont": "",
@@ -424,7 +424,7 @@
         "textTransform": "none"
       },
       "settings": {
-        "fontFamily": "'Serious Shanns Bundled', 'Go Noto Current Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Go Noto Current Bundled', sans-serif",
         "fontSize": 14,
         "fontWeight": 600,
         "googleFont": "",
@@ -432,7 +432,7 @@
         "textTransform": "none"
       },
       "shell": {
-        "fontFamily": "'Serious Shanns Bundled', 'Go Noto Current Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Go Noto Current Bundled', sans-serif",
         "fontSize": 13,
         "fontWeight": 600,
         "googleFont": "",
@@ -441,7 +441,7 @@
         "textTransform": "none"
       },
       "statusBar": {
-        "fontFamily": "'Serious Shanns Bundled', 'Go Noto Current Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Go Noto Current Bundled', sans-serif",
         "fontSize": 12,
         "fontWeight": 600,
         "googleFont": "",
@@ -449,7 +449,7 @@
         "textTransform": "none"
       },
       "tabs": {
-        "fontFamily": "'Serious Shanns Bundled', 'Go Noto Current Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Go Noto Current Bundled', sans-serif",
         "fontSize": 13,
         "fontWeight": 600,
         "googleFont": "",

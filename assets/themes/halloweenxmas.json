@@ -398,7 +398,7 @@
     },
     "typography": {
       "assistant": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "fontSize": 13,
         "fontWeight": 500,
         "googleFont": "",
@@ -411,7 +411,7 @@
       "fontWeight": "400",
       "letterSpacing": "-0.2px",
       "presetDock": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "fontSize": 12,
         "fontWeight": 500,
         "googleFont": "",
@@ -419,7 +419,7 @@
         "textTransform": "none"
       },
       "settings": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "fontSize": 14,
         "fontWeight": 500,
         "googleFont": "",
@@ -427,7 +427,7 @@
         "textTransform": "none"
       },
       "shell": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "fontSize": 13,
         "fontWeight": 500,
         "googleFont": "",
@@ -436,7 +436,7 @@
         "textTransform": "none"
       },
       "statusBar": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "fontSize": 12,
         "fontWeight": 500,
         "googleFont": "",
@@ -444,7 +444,7 @@
         "textTransform": "none"
       },
       "tabs": {
-        "fontFamily": "'Serious Shanns Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
+        "fontFamily": "'Recursive Mono Csl St Bundled', 'Recursive Sans Csl St Bundled', sans-serif",
         "fontSize": 13,
         "fontWeight": 500,
         "googleFont": "",

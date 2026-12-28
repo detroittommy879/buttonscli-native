@@ -9,6 +9,10 @@ if [[ -n "$BUTTONSCLI_SHELL_INTEGRATION" ]]; then
     unset BUTTONSCLI_SHELL_INTEGRATION
     __bcli_home="${BUTTONSCLI_USER_ZDOTDIR:-$HOME}"
     unset BUTTONSCLI_USER_ZDOTDIR
+    # macOS's /etc/zshrc already put the history file in our folder.
+    if [[ -n "$ZDOTDIR" && "$HISTFILE" == "$ZDOTDIR/.zsh_history" ]]; then
+        HISTFILE="$__bcli_home/.zsh_history"
+    fi
     ZDOTDIR="$__bcli_home"
     [[ -r "$__bcli_home/.zshrc" ]] && . "$__bcli_home/.zshrc"
     # Later startup files (.zlogin) and child shells use your own folder.

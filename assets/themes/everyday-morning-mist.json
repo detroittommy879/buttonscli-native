@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "metadata": {
+    "id": "everyday-morning-mist",
+    "name": "Everyday / Morning Mist",
+    "nativeThemeVersion": 1,
+    "description": "Blue-green hills in slow morning fog."
+  },
+  "theme": {
+    "mode": "dark",
+    "app": {
+      "shell": {
+        "background": "#131c20",
+        "backgroundSecondary": "#19252a",
+        "buttonBackground": "#24343a",
+        "border": "#34494f",
+        "textMain": "#e3ebea",
+        "textDim": "#9fb2b3",
+        "accent": "#8fc4bb",
+        "accentHover": "#31474e",
+        "paneDivider": {
+          "color": "#34494f",
+          "thickness": 2.0
+        }
+      },
+      "tabs": {
+        "background": "#131c20",
+        "idleBackground": "#19252a",
+        "activeBackground": "#31474e",
+        "activeBorder": "#8fc4bb"
+      },
+      "presetDock": {
+        "background": "#19252a",
+        "buttonBackground": "#24343a",
+        "buttonHover": "#31474e",
+        "buttonText": "#e3ebea",
+        "accent": "#8fc4bb"
+      },
+      "settings": {
+        "background": "#19252a"
+      },
+      "statusBar": {
+        "background": "#131c20",
+        "border": "#34494f",
+        "text": "#9fb2b3",
+        "warning": "#e6cb8c"
+      }
+    },
+    "terminal": {
+      "background": "#142024",
+      "foreground": "#e3ebea",
+      "ansiColors": {
+        "black": "#5b6472",
+        "red": "#ec9a94",
+        "green": "#a8d19c",
+        "yellow": "#e6cb8c",
+        "blue": "#9cbeee",
+        "magenta": "#cfb2e4",
+        "cyan": "#96d2d0",
+        "white": "#dde2e9",
+        "brightBlack": "#a3acb9",
+        "brightRed": "#ffb8b1",
+        "brightGreen": "#c4e8b9",
+        "brightYellow": "#f6e2ae",
+        "brightBlue": "#bdd6fb",
+        "brightMagenta": "#e2ccf4",
+        "brightCyan": "#b8e8e5",
+        "brightWhite": "#f7f9fc"
+      },
+      "useGradient": true,
+      "gradientType": "linear",
+      "gradientAngle": 180.0,
+      "gradientColors": [
+        "#111b20",
+        "#1a2a2f",
+        "#22363b",
+        "#1c2d32"
+      ],
+      "gradientAnimation": false
+    }
+  },
+  "effects": {
+    "masterDisabled": false,
+    "staticEnabled": false,
+    "scanlinesEnabled": false,
+    "rowBandingEnabled": false,
+    "simpleNoiseEnabled": false,
+    "shaderBackground": {
+      "version": 1,
+      "preset": "aurora",
+      "strength": 1.0,
+      "speed": 1.0,
+      "scale": 1.0,
+      "animated": true,
+      "colors": [
+        "#17252c",
+        "#22363c",
+        "#13201f",
+        "#8fb0ae",
+        "#dfeae6"
+      ],
+      "theme_colors": false,
+      "custom": {
+        "name": "Everyday / Morning Mist",
+        "expression": "let sky = mix(c2, c1, smoothstep(-0.35, 0.55, p.y));\nvar color = sky + c4 * 0.10 * exp(-dot(p - vec2<f32>(0.35, 0.28), p - vec2<f32>(0.35, 0.28)) * 7.0);\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    let x = p.x * (0.9 + k * 0.35) + k * 7.3 + t * (0.012 + k * 0.008);\n    let ridge = 0.12 - k * 0.15 + (noise(vec2<f32>(x * 1.6, k)) - 0.5) * 0.26 + (noise(vec2<f32>(x * 5.0, k + 9.0)) - 0.5) * 0.05;\n    let land = smoothstep(ridge + 0.006, ridge - 0.006, p.y);\n    let body = mix(c2, c3, (k + 1.0) * 0.25);\n    let fog = smoothstep(0.0, 0.24, ridge - p.y) * mist;\n    let drift = 0.7 + 0.3 * noise(vec2<f32>(x * 2.0 - t * 0.05, p.y * 5.0 + k));\n    color = mix(color, mix(body, c4 * 0.55, fog * drift * 0.45), land);\n}\nreturn mix(bg, color, strength);",
+        "y_up": true,
+        "variables": [
+          {
+            "name": "mist",
+            "min": 0.0,
+            "max": 1.5,
+            "value": 1.0
+          }
+        ]
+      }
+    }
+  }
+}
