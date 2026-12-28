@@ -47,9 +47,9 @@ If Cloudflare refuses, the inbox shows why and the messages are tried again.
 ## Privacy and abuse
 
 - No IP address is stored or logged; it is only counted in memory.
-- 10 messages an hour per sender, 300 a day in total. Set
-  `BEHIND_CLOUDFLARE=1` only if Cloudflare proxies the site: otherwise senders
-  could invent their address.
+- 10 messages an hour per sender, 300 a day in total. Keep
+  `BEHIND_CLOUDFLARE=1` while Cloudflare proxies the site; without that proxy
+  use 0, or senders could invent their address.
 - Messages are deleted after `KEEP_DAYS` (365).
 
 ## Test

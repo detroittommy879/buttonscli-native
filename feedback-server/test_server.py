@@ -148,6 +148,12 @@ class Inbox(unittest.TestCase):
         self.assertEqual(self.send(message(), X_Forwarded_For="2.2.2.2")[0], 200)
         self.assertEqual(self.app.store.count(), 11)
 
+    def test_behind_cloudflare_each_visitor_has_a_limit(self):
+        self.app.config.behind_cloudflare = True
+        for index in range(11):
+            status, _ = self.send(message(), X_Forwarded_For="172.64.0.1", CF_Connecting_IP=f"1.1.1.{index}")
+            self.assertEqual(status, 200)
+
     def test_the_inbox_needs_the_password_and_the_page_token(self):
         self.send(message(message="private words"))
         for cookie in ("", "inbox=", "inbox=9999999999.aa.bad", "inbox=x"):
