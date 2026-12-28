@@ -18,7 +18,10 @@ homepage variants and re-activates `--variant` (default `d`, the live Hairline
 design since 2026-11-17). Never upload credentials or native profiles.
 
 `static/robots.txt` and `static/llms.txt` are the source of the live files;
-`activate.sh` installs them. Edit them here, never on amp. The Apache
+`activate.sh` installs them. Edit them here, never on amp. The privacy policy
+(`static/privacy/index.html`, live at `/privacy/`, its address goes to the
+Microsoft Store) works the same way: update it and its date whenever the app
+sends or stores something new, together with `docs/PRIVACY-AND-FEEDBACK.md`. The Apache
 vhosts (http→https, www→apex SEO rules) are not in this public repo: they
 name private services. A local copy is in `.private/server-config/`.
 

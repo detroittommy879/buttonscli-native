@@ -25,7 +25,8 @@ but masking cannot recognize every secret.
 
 Feedback goes over HTTPS to buttonscli.com and is read by the developer, who
 also gets it by email through Cloudflare. The feedback service does not store
-your IP address and deletes messages after a year.
+your IP address and deletes messages after a year; the email copy can be kept
+longer.
 
 Account sign-in and AI provider requests are separate and use their own
 services.

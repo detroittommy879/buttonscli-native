@@ -4,7 +4,7 @@
 # - backs up index.html, classic/index.html and sitemap.xml to ~/backups/
 # - copies new_abcd00/<variant>/index.html to index.html (staging noindex -> canonical)
 # - points /classic/ canonical at itself so it can be indexed
-# - installs static/robots.txt and static/llms.txt
+# - installs static/robots.txt, static/llms.txt and static/privacy/
 # - regenerates sitemap.xml
 # Undo with: ./rollback.sh <backup dir printed below>
 set -euo pipefail
@@ -40,6 +40,13 @@ for f in robots.txt llms.txt; do
   [ -f "$ROOT/$f" ] && cp -p "$ROOT/$f" "$BK/$f"
   cp "$HERE/static/$f" "$ROOT/$f"
 done
+
+if [ -f "$ROOT/privacy/index.html" ]; then
+  mkdir -p "$BK/privacy"
+  cp -p "$ROOT/privacy/index.html" "$BK/privacy/index.html"
+fi
+mkdir -p "$ROOT/privacy"
+cp "$HERE/static/privacy/index.html" "$ROOT/privacy/index.html"
 
 python3 "$HERE/make_sitemap.py"
 echo "live: variant $V is now https://buttonscli.com/ (Classic at /classic/)"
