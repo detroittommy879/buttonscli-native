@@ -223,6 +223,26 @@ fn lists_inside_the_look_menu_can_be_picked_from() {
     }
 }
 
+/// The status bar's Shuffle button takes one step, like Look → Shuffle → Next.
+#[test]
+fn the_shuffle_button_changes_to_a_theme_with_a_shader() {
+    let mut window = Window::new();
+    assert!(!window.app.preferences.shuffle.enabled);
+    assert_eq!(window.app.preferences.shuffle.fade_seconds, 1.5);
+    let before = window.app.preferences.theme_id.clone();
+    window.click("Shuffle");
+    let after = window.app.preferences.theme_id.clone();
+    assert_ne!(before, after);
+    let theme = window.app.themes.all().iter().find(|t| t.id == after);
+    assert!(theme.unwrap().effects.shader_background.is_some());
+    assert!(!window.app.preferences.shuffle.enabled, "only one step");
+    assert_eq!(
+        window.app.undo_look_change().as_deref(),
+        Some(format!("shuffle {after}").as_str())
+    );
+    assert_eq!(window.app.preferences.theme_id, before);
+}
+
 /// A popup whose owner is gone must not keep keys from the terminal.
 #[test]
 fn a_popup_nobody_draws_does_not_block_typing() {

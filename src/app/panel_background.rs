@@ -528,8 +528,16 @@ mod tests {
     }
 
     #[test]
-    fn it_is_off_by_default_and_old_settings_still_load() {
-        assert!(!Preferences::default().panel_background.enabled);
+    fn defaults_are_a_soft_light_from_the_left_and_old_settings_still_load() {
+        let default = Preferences::default().panel_background;
+        assert!(default.enabled && default.left_panel && default.bars);
+        assert_eq!(default.gradient, PanelGradient::Across);
+        assert_eq!(default.pattern, PanelPattern::Off);
+        assert_eq!((default.gradient_strength, default.grain), (25, 15));
+        // Someone who turned it off keeps it off.
+        let off: Preferences =
+            serde_json::from_str(r#"{"panel_background": {"enabled": false}}"#).unwrap();
+        assert!(!off.panel_background.enabled);
         let old: Preferences = serde_json::from_str(r#"{"calm_mode": true}"#).unwrap();
         assert_eq!(old.panel_background, PanelBackground::default());
         let mut wild: Preferences =
@@ -602,7 +610,10 @@ mod tests {
                 .len()
             })
         };
-        let mut options = PanelBackground::default();
+        let mut options = PanelBackground {
+            pattern: PanelPattern::Dots,
+            ..Default::default()
+        };
         assert_eq!(count(&options), 3);
         options.grain = 0;
         assert_eq!(count(&options), 2);

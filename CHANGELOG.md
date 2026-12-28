@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- **Panel backgrounds (experiment, off by default).** Settings → Experimental
+- **Shuffle button** in the status bar: one click fades to the next theme, the
+  same as Look → Shuffle → Next. It uses the settings there.
+- **New defaults.** Auto contrast is on at 15:1, text backing has the softest
+  edges, panels have a soft light from the left with a little grain, and
+  Shuffle fades in 1.5 seconds. Choices you already saved are kept.
+- **Panel backgrounds.** Settings → Experimental
   can draw a gradient, a pattern (dots, grid, stripes, lattice, checks, waves)
   and grain behind the left panel and the bars. It is separate from themes and
   bundles, which stay as they are.
