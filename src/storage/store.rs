@@ -18,6 +18,19 @@ const MAX_NATIVE_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_QUICK_SECRETS_BYTES: u64 = 1024 * 1024;
 const SCHEMA_VERSION: u32 = 1;
 
+/// The settings lock, held until dropped.
+///
+/// Unlocking must be explicit: starting a shell copies every open file into
+/// the new process for a moment, and a lock that is only closed stays held by
+/// that copy. The next save then failed with [`StoreError::Busy`].
+struct RootLock(fs::File);
+
+impl Drop for RootLock {
+    fn drop(&mut self) {
+        let _ = FileExt::unlock(&self.0);
+    }
+}
+
 #[derive(Debug)]
 pub enum StoreError {
     InvalidProfile,
@@ -191,23 +204,7 @@ impl NativeStore {
         if bytes.len() as u64 > MAX_QUICK_SECRETS_BYTES {
             return Err(StoreError::TooLarge);
         }
-        guard_distinct_roots(&self.root.0, &self.legacy_root)?;
-        fs::create_dir_all(&self.root.0)?;
-        let lock_path = self.root.0.join(".native.lock");
-        ensure_native_path(&self.root.0, &lock_path)?;
-        let lock = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(lock_path)?;
-        lock.try_lock_exclusive().map_err(|error| {
-            if error.kind() == io::ErrorKind::WouldBlock {
-                StoreError::Busy
-            } else {
-                StoreError::Io(error)
-            }
-        })?;
+        let _lock = self.acquire_root_lock()?;
         let path = self.profile_dir().join("quick-secrets.vault");
         let current = self.read_quick_secrets()?;
         let current_digest = current
@@ -226,22 +223,7 @@ impl NativeStore {
     /// Delete only the active profile's vault after the caller has confirmed
     /// the destructive reset.
     pub(crate) fn delete_quick_secrets(&self, expected_digest: [u8; 32]) -> Result<(), StoreError> {
-        guard_distinct_roots(&self.root.0, &self.legacy_root)?;
-        let lock_path = self.root.0.join(".native.lock");
-        ensure_native_path(&self.root.0, &lock_path)?;
-        let lock = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(lock_path)?;
-        lock.try_lock_exclusive().map_err(|error| {
-            if error.kind() == io::ErrorKind::WouldBlock {
-                StoreError::Busy
-            } else {
-                StoreError::Io(error)
-            }
-        })?;
+        let _lock = self.acquire_root_lock()?;
         let path = self.profile_dir().join("quick-secrets.vault");
         let Some(current) = self.read_quick_secrets()? else {
             return Err(StoreError::StaleRevision);
@@ -338,24 +320,7 @@ impl NativeStore {
         expected_revision: Option<u64>,
         preferences: &Preferences,
     ) -> Result<u64, StoreError> {
-        guard_distinct_roots(&self.root.0, &self.legacy_root)?;
-        fs::create_dir_all(&self.root.0)?;
-        guard_distinct_roots(&self.root.0, &self.legacy_root)?;
-        let lock_path = self.root.0.join(".native.lock");
-        ensure_native_path(&self.root.0, &lock_path)?;
-        let lock = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(lock_path)?;
-        lock.try_lock_exclusive().map_err(|error| {
-            if error.kind() == io::ErrorKind::WouldBlock {
-                StoreError::Busy
-            } else {
-                StoreError::Io(error)
-            }
-        })?;
+        let _lock = self.acquire_root_lock()?;
         let path = self.native_path();
         ensure_native_path(&self.root.0, &path)?;
         let existing = if path.exists() {
@@ -410,24 +375,7 @@ impl NativeStore {
         verify_source: impl FnOnce() -> bool,
     ) -> Result<Self, StoreError> {
         sanitize_profile_name(profile).map_err(|_| StoreError::InvalidProfile)?;
-        guard_distinct_roots(&self.root.0, &self.legacy_root)?;
-        fs::create_dir_all(&self.root.0)?;
-        guard_distinct_roots(&self.root.0, &self.legacy_root)?;
-        let lock_path = self.root.0.join(".native.lock");
-        ensure_native_path(&self.root.0, &lock_path)?;
-        let lock = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(lock_path)?;
-        lock.try_lock_exclusive().map_err(|error| {
-            if error.kind() == io::ErrorKind::WouldBlock {
-                StoreError::Busy
-            } else {
-                StoreError::Io(error)
-            }
-        })?;
+        let _lock = self.acquire_root_lock()?;
         let profiles = self.root.0.join("profiles");
         ensure_native_path(&self.root.0, &profiles)?;
         fs::create_dir_all(&profiles)?;
@@ -942,7 +890,7 @@ impl NativeStore {
         }
     }
 
-    fn acquire_root_lock(&self) -> Result<fs::File, StoreError> {
+    fn acquire_root_lock(&self) -> Result<RootLock, StoreError> {
         guard_distinct_roots(&self.root.0, &self.legacy_root)?;
         fs::create_dir_all(&self.root.0)?;
         guard_distinct_roots(&self.root.0, &self.legacy_root)?;
@@ -961,7 +909,7 @@ impl NativeStore {
                 StoreError::Io(error)
             }
         })?;
-        Ok(lock)
+        Ok(RootLock(lock))
     }
 
     fn ensure_profile_themes_dir(&self) -> Result<PathBuf, StoreError> {
@@ -1224,6 +1172,25 @@ mod tests {
         ));
         fs::create_dir(&base).unwrap();
         (base.join("native"), base.join("original"))
+    }
+
+    #[test]
+    fn a_shell_started_during_a_save_does_not_keep_the_settings_locked() {
+        let base = std::env::temp_dir().join(format!(
+            "buttonscli-lock-{}-{:x}",
+            std::process::id(),
+            fastrand::u64(..)
+        ));
+        let store =
+            NativeStore::open(NativeDataRoot(base.join("native")), base.join("legacy")).unwrap();
+        let lock = store.acquire_root_lock().unwrap();
+        assert!(matches!(store.acquire_root_lock(), Err(StoreError::Busy)));
+        // What a process being started holds for a moment.
+        let inherited = lock.0.try_clone().unwrap();
+        drop(lock);
+        assert!(store.acquire_root_lock().is_ok());
+        drop(inherited);
+        let _ = fs::remove_dir_all(base);
     }
 
     #[test]
