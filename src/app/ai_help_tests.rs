@@ -816,3 +816,43 @@ fn a_suggested_command_already_in_the_answer_is_not_shown_twice() {
     assert!(text_rect(&output, "Run free -m").is_some());
     assert!(text_rect(&output, "Run df -h").is_none());
 }
+
+#[test]
+fn report_sends_the_clicked_answer_with_its_own_question() {
+    let ctx = egui::Context::default();
+    let commands = RefCell::new(Vec::new());
+    let view = view();
+    let mut state = AiHelpWindowState {
+        messages: vec![
+            (false, "first question".into()),
+            (true, "first answer".into()),
+            (false, "second question".into()),
+            (true, "second answer".into()),
+        ],
+        busy: true,
+        ..Default::default()
+    };
+    let size = Vec2::new(760.0, 720.0);
+    let mut draw =
+        |state: &mut AiHelpWindowState, events| frame(&ctx, state, &view, events, size, &commands);
+    let mut output = draw(&mut state, Vec::new());
+    for _ in 0..3 {
+        output = draw(&mut state, Vec::new());
+    }
+    let reports = output
+        .shapes
+        .iter()
+        .filter(|shape| matches!(&shape.shape, egui::Shape::Text(text) if text.galley.job.text == "Report"))
+        .count();
+    assert_eq!(reports, 1, "an answer that is still arriving has no Report");
+    let pos = text_rect(&output, "Report").unwrap().center();
+    draw(&mut state, click(pos, true));
+    draw(&mut state, click(pos, false));
+    let commands = commands.borrow();
+    let [AiHelpCommand::Report(report)] = commands.as_slice() else {
+        panic!("one report expected, got {}", commands.len());
+    };
+    assert_eq!(report.answer, "first answer");
+    assert_eq!(report.question, "first question");
+    assert!(!report.include_question);
+}
