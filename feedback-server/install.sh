@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build and (re)start the feedback inbox on the web server. Safe to run again:
 # messages (volume) and settings (feedback.env) stay.
-#   ./install.sh            uses podman when present, else docker
+#   ./install.sh            keeps the engine it was installed with; else podman, else docker
 set -eu
 cd "$(dirname "$0")"
 NAME=buttonscli-feedback
@@ -10,6 +10,8 @@ CONFIG_DIR="${CONFIG_DIR:-$HOME/.config/buttonscli-feedback}"
 ENV_FILE="$CONFIG_DIR/feedback.env"
 
 if [ -n "${ENGINE:-}" ]; then :
+elif command -v docker >/dev/null 2>&1 && docker container inspect "$NAME" >/dev/null 2>&1; then
+  ENGINE=docker # already installed with docker: its messages are there
 elif command -v podman >/dev/null 2>&1; then ENGINE=podman
 elif command -v docker >/dev/null 2>&1; then ENGINE=docker
 else echo "Install podman or docker first." >&2; exit 1; fi
