@@ -203,6 +203,7 @@ class NoEmail(Inbox):
     test_failed_email_keeps_the_message_and_is_sent_later = None
     test_a_burst_is_a_few_emails_and_nothing_is_lost = None
     test_senders_are_limited_by_the_address_apache_saw = None
+    test_behind_cloudflare_each_visitor_has_a_limit = None
 
 
 if __name__ == "__main__":
