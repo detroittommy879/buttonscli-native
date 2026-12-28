@@ -1,0 +1,7 @@
+FROM docker.io/library/python:3.13-alpine
+RUN adduser -D -H -u 10001 feedback && mkdir /data && chown feedback /data
+COPY server.py /app/server.py
+USER feedback
+VOLUME /data
+EXPOSE 8080
+CMD ["python3", "-I", "-u", "/app/server.py"]

@@ -8,6 +8,14 @@
   edges, panels have a soft light from the left with a little grain, and
   Shuffle fades in 1.5 seconds. Choices you already saved are kept.
 - **Panel backgrounds.** Settings → Experimental
+- **Report a bad AI answer.** AI Help and the chat window have **Report** on
+  each answer, and the Help menu has it for themes, shaders and anything else.
+  You see everything before it is sent, and your question is left out unless
+  you tick it.
+- **Send Feedback** is back in the Help menu, in its own window.
+- Fixed (Linux, macOS): saving could fail with "another native instance is
+  saving settings" when a shell started at the same moment.
+- **Panel backgrounds (experiment, off by default).** Settings → Experimental
   can draw a gradient, a pattern (dots, grid, stripes, lattice, checks, waves)
   and grain behind the left panel and the bars. It is separate from themes and
   bundles, which stay as they are.

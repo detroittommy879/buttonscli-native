@@ -675,6 +675,12 @@ cargo build --locked --release --bin buttonscli
   requires `--features release-tools`. Feed `app-notices/messages.json.txt` is
   inactive until renamed to `.json`; every edit needs a new signature and higher
   sequence. Tests inject feeds; never enable network checks in tests.
+- Feedback and AI reports: form `src/app/feedback_form.rs`, request
+  `src/feedback.rs`, receiver `feedback-server/` (container on amp, its README
+  has the deploy steps). All three follow
+  `tests/fixtures/feedback-contract.json`. A new place that shows AI text needs
+  a **Report** button (`FeedbackForm::report_ai`): the Microsoft Store requires
+  it. Update `docs/PRIVACY-AND-FEEDBACK.md` when anything more is sent.
 - `self.notice` messages render as a fading overlay (`src/app/notices.rs`,
   `notice_seconds`), never a layout row: rows above terminals resize every PTY.
   Logs/crash reports: `src/diagnostics.rs` (`~/.buttonscli-native/logs`, local only);

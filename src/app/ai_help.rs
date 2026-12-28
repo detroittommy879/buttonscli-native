@@ -441,6 +441,8 @@ impl ChatView {
                 ui.spaced_small(crate::i18n::literal(&self.locale, "Terminal output is shared only when you include a snapshot. Suggested actions wait for your review."));
             }
             for (index, (assistant, message)) in state.messages.iter().enumerate() {
+                let arriving = state.busy
+                    && (state.last_request_agent || index + 1 == state.messages.len());
                 ui.push_id(index, |ui| {
                     let fill = if *assistant { ui.visuals().widgets.inactive.bg_fill.gamma_multiply(0.55) } else { ui.visuals().selection.bg_fill.gamma_multiply(0.24) };
                     egui::Frame::new().fill(fill).corner_radius(8).inner_margin(12).show(ui, |ui| {
@@ -453,13 +455,22 @@ impl ChatView {
                             if !message.is_empty() && ui.spaced_small_button(crate::i18n::literal(&self.locale, "Copy")).clicked() {
                                 ui.ctx().copy_text(message.clone());
                             }
+                            if *assistant && !message.is_empty() && !arriving && user_feedback_available()
+                                && ui.spaced_small_button(crate::i18n::literal(&self.locale, "Report"))
+                                    .on_hover_text(crate::i18n::literal(&self.locale, "Tell the developer about a harmful, dangerous or wrong answer. You see everything before it is sent."))
+                                    .clicked()
+                            {
+                                queue(AiHelpCommand::Report(crate::feedback::AiReport::new(
+                                    message,
+                                    question_before(&state.messages, index),
+                                    self.provider.as_ref().map_or("", |provider| provider.model.as_str()),
+                                )));
+                            }
                         });
                         ui.add_space(4.0);
                         if message.is_empty() && state.busy {
                             ui.spaced_weak(crate::i18n::literal(&self.locale, "Thinking…"));
                         } else if *assistant {
-                            let arriving = state.busy
-                                && (state.last_request_agent || index + 1 == state.messages.len());
                             let target = state.message_targets.get(&index).map(|t| t.0);
                             render_message(ui, message, &self.answer_actions(target, !arriving, queue));
                         } else {
@@ -536,6 +547,15 @@ impl ChatView {
             .show_inside(ui, |ui| self.composer(ui, state, queue));
         self.transcript(ui, state, queue);
     }
+}
+
+/// The person's question that the answer at `index` replies to.
+pub(super) fn question_before(messages: &[(bool, String)], index: usize) -> &str {
+    messages[..index]
+        .iter()
+        .rev()
+        .find(|(assistant, _)| !assistant)
+        .map_or("", |(_, question)| question)
 }
 
 /// Whether `tab`'s program accepts a multi-line paste without running it.
@@ -1073,6 +1093,7 @@ impl ButtonsApp {
                     self.show_settings = true;
                     self.settings_tab = SettingsTab::Providers;
                 }
+                AiHelpCommand::Report(report) => self.feedback.report_ai(Some(report)),
                 AiHelpCommand::AddToDock(entries) => {
                     let added = entries.iter().filter(|entry| entry.is_command()).count();
                     let entries: Vec<_> = entries
