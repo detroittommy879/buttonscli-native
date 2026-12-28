@@ -33,11 +33,12 @@ Rootless podman only restarts containers after a reboot with
 
 ## Email through Cloudflare
 
-1. In the Cloudflare dashboard, **Email Service**: add a sending domain, and add
-   and verify the address that should get the mail (a *destination address*).
-   Sending to verified addresses is free on every plan.
-2. Make an account API token with only the **Email Sending** write permission.
-3. Fill in `CF_ACCOUNT_ID`, `CF_EMAIL_TOKEN`, `MAIL_FROM` (on the sending
+1. In the Cloudflare dashboard, **Email Service**: the domain needs Email Routing
+   or Email Sending, and the address that gets the mail must be a verified
+   *destination address*. Use that address itself as `MAIL_TO`, not an address
+   that is forwarded to it. Sending to it is free on every plan.
+2. Make an account API token with only **Email Sending: Edit**.
+3. Fill in `CF_ACCOUNT_ID`, `CF_EMAIL_TOKEN`, `MAIL_FROM` (on that
    domain) and `MAIL_TO` in `feedback.env`, and run `./install.sh` again.
 4. Open the inbox and press **Send a test email**.
 
