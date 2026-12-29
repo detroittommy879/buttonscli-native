@@ -225,16 +225,16 @@ const DOCK_ROW_HEIGHT: f32 = 30.0;
 
 /// Width of the "⋮" button beside a command, with the gap before it.
 fn actions_width(ui: &egui::Ui) -> f32 {
-    label_size(ui, "⋮", f32::INFINITY).x + 2.0 * DOCK_PADDING + ui.spacing().item_spacing.x
+    label_size(ui, "⋮").x + 2.0 * DOCK_PADDING + ui.spacing().item_spacing.x
 }
 
-/// The size of a button label, wrapped at `width`.
-fn label_size(ui: &egui::Ui, label: &str, width: f32) -> egui::Vec2 {
+/// The size of a whole button label on one line.
+fn label_size(ui: &egui::Ui, label: &str) -> egui::Vec2 {
     crate::ui_text::spaced_text(ui, label)
         .into_galley(
             ui,
-            Some(egui::TextWrapMode::Wrap),
-            width,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
             egui::TextStyle::Button,
         )
         .size()
@@ -255,7 +255,7 @@ fn dock_row<R>(ui: &mut egui::Ui, height: f32, add: impl FnOnce(&mut egui::Ui) -
 
 /// Lays these labels out as rows of left-panel buttons. `extra` is the width
 /// of whatever `add` puts beside each button; `add` gets the button's size.
-/// Rows are at least `min_height` tall, taller when a label wraps.
+/// Rows are at least `min_height` tall. Labels wider than the panel are cut.
 pub(super) fn dock_button_rows(
     ui: &mut egui::Ui,
     labels: &[&str],
@@ -264,14 +264,10 @@ pub(super) fn dock_button_rows(
     mut add: impl FnMut(&mut egui::Ui, usize, egui::Vec2),
 ) {
     let available = ui.available_width();
-    let text_width = (available - extra - 2.0 * DOCK_PADDING).max(1.0);
-    let sizes: Vec<_> = labels
-        .iter()
-        .map(|label| label_size(ui, label, text_width))
-        .collect();
+    let sizes: Vec<_> = labels.iter().map(|label| label_size(ui, label)).collect();
     let widths: Vec<f32> = sizes
         .iter()
-        // A point to spare, so rounding never wraps a label that fits.
+        // A point to spare, so rounding never cuts a label that fits.
         .map(|size| (size.x + 2.0 * DOCK_PADDING + extra + 1.0).ceil())
         .collect();
     let mut index = 0;
@@ -333,13 +329,21 @@ fn shaded_rect(rect: egui::Rect, radius: f32, top: Color32, bottom: Color32) -> 
 
 /// A left-panel button: the theme's button colors with a faint top light and
 /// a small soft shadow, so it reads as something to press. Pressing it takes
-/// the shadow away and turns the light around.
+/// the shadow away and turns the light around. A label that does not fit ends
+/// in "…" and shows whole on hover. It must never make the button wider: egui
+/// then widens the panel, and everything below is cut off at its edge.
 pub(super) fn dock_button(ui: &mut egui::Ui, size: egui::Vec2, label: &str) -> egui::Response {
     let face = ui.painter().add(egui::Shape::Noop);
+    let room = size.x - 2.0 * ui.spacing().button_padding.x;
+    let cut = label_size(ui, label).x > room;
     let button = crate::ui_text::button(ui, label)
+        .truncate()
         .fill(Color32::TRANSPARENT)
         .stroke(Stroke::NONE);
-    let response = ui.add_sized(size, button);
+    let mut response = ui.add_sized(size, button);
+    if cut {
+        response = response.on_hover_text(label);
+    }
     if !ui.is_rect_visible(response.rect) {
         return response;
     }
@@ -565,7 +569,7 @@ impl ButtonsApp {
             } else {
                 self.preset_label_draft.clone()
             };
-            let size = label_size(ui, &label, f32::INFINITY) + 2.0 * ui.spacing().button_padding;
+            let size = (label_size(ui, &label) + 2.0 * ui.spacing().button_padding).ceil();
             let _ = dock_button(ui, size, &label);
             with_tint(ui, self.preset_tint_draft, |ui| {
                 let _ = dock_button(ui, size, &label);
@@ -607,6 +611,9 @@ mod tests {
             "Claude",
             "htop",
             "A much longer command label",
+            "docker commit ubuntu-dev sandbox:name-of-the-image and then some more",
+            "/a/path/without/any/spaces/that/is/far/too/long/for/the/panel/deploy.sh",
+            "tree",
         ];
         for (width, font) in [(104.0, 13.0), (129.0, 13.0), (192.0, 18.0), (340.0, 24.0)] {
             let mut rects = Vec::new();
@@ -616,14 +623,22 @@ mod tests {
                         .text_styles
                         .insert(TextStyle::Button, FontId::proportional(font));
                     ui.spacing_mut().button_padding = Vec2::new(10.0, 5.0);
-                    ui.set_max_width(width);
-                    dock_button_rows(ui, &labels, 0.0, 0.0, |ui, _, size| {
-                        rects.push(dock_button(ui, size, labels[rects.len()]).rect);
+                    // `set_max_width` cannot shrink a central panel.
+                    let panel =
+                        egui::Rect::from_min_size(ui.min_rect().min, Vec2::new(width, 900.0));
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
+                        dock_button_rows(ui, &labels, 0.0, 0.0, |ui, _, size| {
+                            rects.push(dock_button(ui, size, labels[rects.len()]).rect);
+                        });
                     });
                 });
             });
             let (left, right) = (rects[0].left(), rects[0].left() + width);
             assert_eq!(rects.len(), labels.len());
+            for rect in &rects {
+                assert!(rect.right() <= right + 0.1, "{width}: {rect:?}");
+                assert!((rect.height() - rects[0].height()).abs() < 0.1);
+            }
             for pair in rects.windows(2) {
                 if pair[1].left() > pair[0].left() {
                     assert_eq!(pair[0].y_range(), pair[1].y_range(), "{width}: {pair:?}");

@@ -53,6 +53,8 @@
   row is level, reaches both edges, and uses equal columns where the labels
   fit. The buttons also have a soft shadow and a faint top light, and stay
   visible on themes that gave them the panel's own color.
+- Fixed: one left-panel button with a very long name widened the panel and cut
+  off everything below it. Long names now end in "…" and show whole on hover.
 - Light themes: buttons, disabled buttons and strong text are readable.
 - Fixed: a bundle, Look preset or theme picked outside Settings left the
   previous theme's button colors on the menu, status bar and top buttons.
