@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **176 new themes, each with its own shader**, in two Library sections:
+  **Quiet Hours** (105 calm scenes: rain, storms, snow, seasons, shapes) and
+  **Cozy Seasons** (71 for holidays and seasons). 13 new bundles use them.
+- **Folders for themes, shaders and bundles**: Weather, Seasons, Holidays,
+  Nature, Cozy, Shapes, Space, Retro, Neon and classic color schemes. Your own
+  are sorted by name.
+- Themes, shaders and bundles can be listed **newest first**.
 - **Shuffle button** in the status bar: one click fades to the next theme, the
   same as Look → Shuffle → Next. It uses the settings there.
 - **New defaults.** Auto contrast is on at 15:1, text backing has the softest

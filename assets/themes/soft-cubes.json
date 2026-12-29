@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#1c3038",
+        "#2f5560",
+        "#5e8f94",
+        "#c9a98a",
+        "#e9f0ea"
+      ],
+      "custom": {
+        "expression": "let q = p * 4.4;\nlet s = vec2<f32>(1.0, 1.7320508);\nlet a = (fract(q / s) - 0.5) * s;\nlet b = (fract(q / s + 0.5) - 0.5) * s;\nlet use_a = dot(a, a) < dot(b, b);\nlet g = select(b, a, use_a);\nlet id = q - g;\nlet h = hash(floor(id * 1.7 + 0.5));\nlet up = g.y - abs(g.x) * 0.57735;\nlet top_f = step(0.0, up);\nlet left_f = (1.0 - top_f) * step(g.x, 0.0);\nlet e0 = abs(up) * 0.866;\nlet e1 = select(9.0, abs(g.x), up < 0.0);\nlet hexd = 0.5 - max(abs(g.x), dot(abs(g), vec2<f32>(0.5, 0.8660254)));\nlet edge = min(min(e0, e1), hexd);\nlet sweep = noise(id * 0.32 + vec2<f32>(t * 0.05, t * 0.03) * pace);\nlet lift = light * (0.6 * smoothstep(0.25, 0.8, sweep) + 0.2 * h);\nlet tint = mix(c2, mix(c3, c4, step(0.9, h) * 0.65), lift);\nvar col = tint * (top_f * (0.92 + 0.12 * g.y) + left_f * (0.62 - 0.14 * g.y) + (1.0 - top_f) * (1.0 - left_f) * (0.4 - 0.12 * g.y));\ncol = mix(col, c1 * 0.75, 0.35 * (1.0 - smoothstep(0.0, 0.05, hexd)) * (1.0 - top_f));\ncol += c5 * 0.07 * (1.0 - smoothstep(0.0, 0.016, edge)) * (0.4 + lift);\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-ef1111c8a471a2a1",
+        "name": "Soft Cubes",
+        "variables": [
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "light",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "pace",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Isometric cubes in muted teal while light moves slowly across their faces.",
+    "id": "soft-cubes",
+    "name": "Soft Cubes",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#a2cdcb",
+        "background": "#24363e",
+        "buttonBackground": "#364950",
+        "buttonHover": "#475b62",
+        "buttonText": "#eff5f3"
+      },
+      "settings": {
+        "background": "#24363e"
+      },
+      "shell": {
+        "accent": "#a2cdcb",
+        "accentHover": "#b2dddb",
+        "background": "#192b32",
+        "backgroundSecondary": "#24363e",
+        "border": "#575b56",
+        "buttonBackground": "#364950",
+        "paneDivider": {
+          "color": "#6b8c8e",
+          "thickness": 2.0
+        },
+        "textDim": "#aab4b5",
+        "textMain": "#eff5f3"
+      },
+      "statusBar": {
+        "background": "#24363e",
+        "border": "#575b56",
+        "text": "#aab4b5",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#192b32",
+        "activeBorder": "#a2cdcb",
+        "background": "#24363e",
+        "idleBackground": "#24363e"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9ab6c2",
+        "blue": "#b8defe",
+        "brightBlack": "#bcdeeb",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#acf5fe",
+        "brightGreen": "#b7f8d1",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffded7",
+        "brightWhite": "#f5fcfa",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#7cedfb",
+        "green": "#9cefbf",
+        "magenta": "#f5c6fe",
+        "red": "#feccc2",
+        "white": "#eaf0ee",
+        "yellow": "#efd987"
+      },
+      "background": "#192b32",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#eff5f3",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#192b32",
+        "#1c3038",
+        "#24434d",
+        "#192b32"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

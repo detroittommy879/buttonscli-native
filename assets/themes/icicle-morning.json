@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#24416e",
+        "#6fa8cf",
+        "#f6b79a",
+        "#eaf6ff",
+        "#1c2c4d"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c3, c1, 0.42), c1 * 0.72, smoothstep(-0.42, 0.42, p.y));\nlet sun = length((p - vec2<f32>(0.3, -0.22)) * vec2<f32>(0.8, 1.2));\ncol += c3 * exp(-sun * 5.0) * 0.4;\nlet h1 = -0.24 + 0.05 * sin(p.x * 3.1 + 1.0) + 0.02 * sin(p.x * 7.0);\ncol = mix(col, mix(c2, c3, 0.35) * 0.55, saturate(0.5 + (h1 - p.y) * 200.0));\nlet tx = p.x * 13.0;\nlet tw = abs(fract(tx) - 0.5);\nlet th = 0.1 + 0.1 * hash(vec2<f32>(floor(tx), 3.0));\nlet tv = (p.y + 0.35) / th;\nlet tree = saturate(0.5 - (tw - 0.42 * (1.0 - tv) * (0.75 + 0.25 * fract(-tv * 4.0))) * 60.0);\ncol = mix(col, mix(c1, c2, 0.2) * 0.7, tree * step(tv, 1.0));\nlet h2 = -0.34 + 0.03 * sin(p.x * 2.3 + 4.0);\ncol = mix(col, mix(c4, c1, 0.42) * (0.75 + 0.6 * (p.y - h2)), saturate(0.5 + (h2 - p.y) * 400.0));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 17.0 - 4.2 * k;\n    let gx = p.x * s + k * 3.3;\n    let id = floor(gx);\n    let h = hash2(vec2<f32>(id, 8.0 + k * 5.0));\n    let x = fract(gx) - 0.5 + (h.y - 0.5) * 0.15;\n    let len = 0.07 + (0.2 + 0.1 * k) * h.x * h.x + 0.03 * k;\n    let y = 0.47 - p.y + 0.03 * k;\n    let v = y / len;\n    let w = 0.36 * pow(max(1.0 - v, 0.0), 0.75) * (1.0 + 0.07 * sin(y * 120.0 + h.y * 9.0));\n    let d = (abs(x) - w) / s;\n    let mask = saturate(0.5 - d * 600.0) * step(v, 1.0);\n    let e = saturate(abs(x) / max(w, 0.01));\n    let streak = exp(-pow((x + w * 0.35) * 14.0, 2.0));\n    var ice = mix(mix(c2, c4, 0.25), c3, 0.3 * e * step(0.0, x)) * (0.5 + 0.3 * e * e);\n    ice += c4 * streak * 0.32 + c3 * 0.12 * v;\n    col = mix(col, ice, mask * (0.62 + 0.12 * k));\n    let tip = vec2<f32>(x / s, p.y - (0.47 + 0.03 * k - len));\n    let tw2 = pow(0.5 + 0.5 * sin(t * 0.9 + h.x * 40.0), 12.0);\n    col += c4 * (exp(-length(tip) * 150.0) + 0.6 * exp(-abs(tip.x) * 500.0 - abs(tip.y) * 60.0) + 0.6 * exp(-abs(tip.y) * 500.0 - abs(tip.x) * 60.0)) * tw2 * sparkle;\n    let cyc = fract(t * 0.16 + h.y * 7.0);\n    let fall = vec2<f32>(tip.x, tip.y + 1.3 * cyc * cyc);\n    let drop = length(fall * vec2<f32>(1.5, 0.8)) - 0.0045;\n    col = mix(col, c4 * 0.9, saturate(0.5 - drop * 600.0) * step(0.55, h.x) * drip);\n}\nlet eave = 0.44 + 0.022 * sin(p.x * 9.0) + 0.016 * noise(vec2<f32>(p.x * 14.0, 1.0));\ncol = mix(col, mix(mix(c4, c2, 0.5) * 0.62, c4 * 0.8, smoothstep(0.0, 0.07, p.y - eave)), saturate(0.5 + (p.y - eave) * 500.0));\nlet gl = p * 26.0;\nlet gh = hash(floor(gl));\ncol += c4 * step(0.93, gh) * exp(-length(fract(gl) - 0.5) * 11.0) * (0.5 + 0.5 * sin(t * 1.6 + gh * 300.0)) * 0.7 * sparkle;\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-d84fc88c05ca3349",
+        "name": "Icicle Morning",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drip",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "sparkle",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.3
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Icicles on the eaves catch a peach sunrise and drip now and then.",
+    "id": "icicle-morning",
+    "name": "Icicle Morning",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "winter",
+      "snow"
+    ],
+    "releasePickFrom": "personal:tom-1:icicle-morning"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffc4a6",
+        "background": "#1a273f",
+        "buttonBackground": "#2b3952",
+        "buttonHover": "#3c4a64",
+        "buttonText": "#f1f8ff"
+      },
+      "settings": {
+        "background": "#1a273f"
+      },
+      "shell": {
+        "accent": "#ffc4a6",
+        "accentHover": "#ffdbc8",
+        "background": "#101c33",
+        "backgroundSecondary": "#1a273f",
+        "border": "#3e5770",
+        "buttonBackground": "#2b3952",
+        "paneDivider": {
+          "color": "#c39a89",
+          "thickness": 2.0
+        },
+        "textDim": "#a8b1be",
+        "textMain": "#f1f8ff"
+      },
+      "statusBar": {
+        "background": "#1a273f",
+        "border": "#3e5770",
+        "text": "#a8b1be",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#101c33",
+        "activeBorder": "#ffc4a6",
+        "background": "#1a273f",
+        "idleBackground": "#1a273f"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bbc8df",
+        "blue": "#f0f5fe",
+        "brightBlack": "#ebf2fe",
+        "brightBlue": "#f0f5ff",
+        "brightCyan": "#dcfdfe",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fef0f9",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#f6fbff",
+        "brightYellow": "#fff4e1",
+        "cyan": "#dafdfe",
+        "green": "#e5fde3",
+        "magenta": "#fff0f9",
+        "red": "#fff2f0",
+        "white": "#f2f6f9",
+        "yellow": "#fff4e1"
+      },
+      "background": "#101c33",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f1f8ff",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#101c33",
+        "#213e6b",
+        "#18415f",
+        "#101c33"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

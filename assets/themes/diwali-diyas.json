@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#3a1150",
+        "#ff9a2e",
+        "#ffd45c",
+        "#e2367a",
+        "#1fb0a0"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 0.95, c1 * 0.4, smoothstep(0.0, 0.95, length(p - vec2<f32>(0.0, -0.05))));\n// rangoli drawn on the floor, petal ring by petal ring\nlet q = rotate(p - vec2<f32>(0.0, 0.03), 0.03 * t);\nlet r = length(q);\nlet a = atan2(q.y, q.x) / 6.28318;\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i);\n    let n = 8.0 + 4.0 * k;\n    let R = 0.075 + 0.066 * k;\n    let u = (fract(a * n + 0.5 * fract(k * 0.5) * 2.0) - 0.5) * 6.28318 * R / n;\n    let w = 2.6 * R / n;\n    let v = (r - R + 0.03) / 0.07;\n    let pet = abs(u) - w * sqrt(saturate(v * (1.0 - v) * 4.0)) * (1.0 - 0.45 * v);\n    let tint = mix(mix(c4, c2, step(0.5, fract(k * 0.5))), c5, step(0.6, fract(k * 0.34)));\n    let pulse = 0.62 + 0.2 * sin(t * 0.6 - k * 0.9);\n    let on = step(0.0, v) * step(v, 1.0) * rangoli;\n    col = mix(col, tint * pulse * 0.72, saturate(0.5 - pet * 420.0) * on);\n    col = mix(col, c3 * 0.85, saturate(0.5 - (abs(pet) - 0.0016) * 500.0) * on);\n    let dot = length(vec2<f32>((fract(a * n + 0.5 * fract(k * 0.5) * 2.0 + 0.5) - 0.5) * 6.28318 * r / n, r - R - 0.022)) - 0.0055;\n    col = mix(col, vec3<f32>(1.0, 0.95, 0.88) * 0.85, saturate(0.5 - dot * 500.0) * rangoli);\n}\nlet rim = abs(r - 0.385) - 0.003;\ncol = mix(col, c3 * 0.7, saturate(0.5 - rim * 500.0) * rangoli);\n// lamps in two curved rows\nfor (var i = 0; i < 2; i++) {\n    let k = f32(i);\n    let s = 8.6 - 2.6 * k;\n    for (var j = 0; j < 2; j++) {\n        let id = floor(p.x * s - 0.5 + 0.5 * k) + f32(j);\n        let cx = (id + 0.5 - 0.5 * k) / s;\n        let cy = -0.29 - 0.125 * k - 0.07 * cos(cx * 3.0) * (1.0 - 0.4 * k) + 0.05;\n        let h = hash(vec2<f32>(id, 4.0 + k));\n        let d = (p - vec2<f32>(cx, cy)) * s * 1.55;\n        let bowl = max(length(vec2<f32>(d.x, d.y * 1.55)) - 0.46, d.y - 0.02 - 0.16 * d.x * d.x);\n        let near = 0.75 + 0.25 * k;\n        var clay = mix(c2, c4, 0.32) * (0.42 + 0.3 * smoothstep(-0.3, 0.05, d.y));\n        let trim = abs(d.y + 0.075 - 0.13 * d.x * d.x) - 0.018;\n        clay = mix(clay, c3 * 0.9, saturate(0.5 - trim * 42.0));\n        clay = mix(clay, vec3<f32>(0.95, 0.9, 0.8), saturate((0.24 - length(vec2<f32>(fract(d.x * 7.0) - 0.5, (d.y + 0.155) * 7.0))) * 9.0) * 0.8);\n        col = mix(col, clay * near, saturate(0.5 - bowl * 420.0 / (s * 1.55)));\n        let wob = (0.05 * sin(t * 3.7 + h * 40.0) + 0.03 * sin(t * 7.9 + h * 9.0)) * flames;\n        let f = d - vec2<f32>(wob * saturate(d.y * 2.0), 0.24);\n        let fl = length(f * vec2<f32>(1.0 + 1.25 * max(f.y, 0.0) * 2.0, 0.52)) - 0.092;\n        let fk = 0.92 + 0.08 * sin(t * 5.0 + h * 30.0);\n        let win = smoothstep(1.0, 0.4, abs(p.x - cx) * s);\n        col += mix(c2, c3, smoothstep(0.02, -0.06, fl)) * saturate(0.5 - fl * 32.0) * 1.35;\n        col += c2 * (exp(-length(f) * 2.7) * 0.62 + exp(-length(f * vec2<f32>(0.6, 1.0)) * 1.1) * 0.12) * fk * win * near;\n    }\n}\n// marigold garland\nfor (var m = 0; m < 2; m++) {\n    let k = f32(m);\n    let gz = 0.036;\n    let id = floor(p.x / gz) ;\n    let x = (id + 0.5) * gz;\n    let sag = 0.455 - 0.055 * k - 0.045 * (1.0 - abs(cos(x * 6.2 + k * 1.57)));\n    let e = p - vec2<f32>(x, sag);\n    let er = length(e);\n    let ea = atan2(e.y, e.x);\n    let frill = 0.0195 + 0.0014 * cos(ea * 11.0);\n    let ruff = 0.62 + 0.38 * sin(er * 900.0 + 1.4 * cos(ea * 9.0));\n    let tint = mix(c2, c3, step(0.5, fract(id * 0.25 + 0.5 * k)));\n    col = mix(col, tint * (0.5 + 0.35 * ruff) * (1.1 - er * 18.0), saturate(0.5 - (er - frill) * 600.0));\n}\nlet sp = p * 17.0;\nlet sh = hash2(floor(sp));\ncol += c3 * exp(-length(fract(sp) - 0.25 - 0.5 * sh) * 22.0) * step(sh.x, 0.17) * pow(0.5 + 0.5 * sin(t * 1.3 + sh.y * 40.0), 3.0) * 0.9;\nlet final_color = tonemap(col * 1.12);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-8900046c1fd64d76",
+        "name": "Diwali Diyas",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "flames",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "rangoli",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Rows of clay lamps glow around a slowly turning rangoli, under a marigold garland.",
+    "id": "diwali-diyas",
+    "name": "Diwali Diyas",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "world-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:diwali-diyas"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffb347",
+        "background": "#251332",
+        "buttonBackground": "#362444",
+        "buttonHover": "#473456",
+        "buttonText": "#fff3e4"
+      },
+      "settings": {
+        "background": "#251332"
+      },
+      "shell": {
+        "accent": "#ffb347",
+        "accentHover": "#ffca87",
+        "background": "#1a0826",
+        "backgroundSecondary": "#251332",
+        "border": "#632e52",
+        "buttonBackground": "#362444",
+        "paneDivider": {
+          "color": "#c6883f",
+          "thickness": 2.0
+        },
+        "textDim": "#b5a7a7",
+        "textMain": "#fff3e4"
+      },
+      "statusBar": {
+        "background": "#251332",
+        "border": "#632e52",
+        "text": "#b5a7a7",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1a0826",
+        "activeBorder": "#ffb347",
+        "background": "#251332",
+        "idleBackground": "#251332"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#cbbed6",
+        "blue": "#edf7ff",
+        "brightBlack": "#f4e9fe",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d8feff",
+        "brightGreen": "#e2ffdf",
+        "brightMagenta": "#fff0fa",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#fdf9f4",
+        "brightYellow": "#fff4e0",
+        "cyan": "#d8feff",
+        "green": "#e1ffdf",
+        "magenta": "#fff0fa",
+        "red": "#fff2f0",
+        "white": "#faf4ed",
+        "yellow": "#fff4e0"
+      },
+      "background": "#1a0826",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fff3e4",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1a0826",
+        "#3a1150",
+        "#633203",
+        "#1a0826"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

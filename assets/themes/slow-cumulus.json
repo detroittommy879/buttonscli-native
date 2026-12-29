@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#1f4c7a",
+        "#3d7aa8",
+        "#8fb9d3",
+        "#d6c4bd",
+        "#f8f4ec"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c3, 0.3) * 0.85, c1 * 0.72, smoothstep(-0.45, 0.35, p.y));\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i) / 3.0;\n    let s = mix(4.6, 1.9, k);\n    let x = p.x * s + t * (0.008 + 0.014 * k) * drift + f32(i) * 11.0;\n    let y = (p.y + 0.1 + 0.13 * f32(i)) * s;\n    let q = vec2<f32>(x, y * 1.25 + f32(i) * 3.0);\n    let a = cloud(q * 1.3);\n    let b = cloud(q * 1.3 + vec2<f32>(-0.2, 0.3));\n    let hump = 0.75 * noise(vec2<f32>(x * 0.75, f32(i) * 9.0)) + 0.35 * noise(vec2<f32>(x * 2.3, 4.0));\n    let top = hump * (0.6 + 0.5 * clouds) + (a - 0.5) * 0.75;\n    let m = smoothstep(-0.02, 0.05, top - y);\n    let lit = clamp(0.35 + (a - b) * 2.0 + (y - top) * 0.6 + 0.35, 0.0, 1.0);\n    let body = mix(mix(c1, c3, 0.42) * 0.86, mix(c5, c4, 0.4) * 0.92, lit * lit);\n    col = mix(col, mix(body, mix(c2, c3, 0.35) * 0.82, 0.55 * smoothstep(0.1, 0.9, top - y)), m * 0.96);\n}\nlet final_color = (col) * 0.85;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-7213973bba54bcd0",
+        "name": "Slow Cumulus",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drift",
+            "value": 1.0
+          },
+          {
+            "max": 1.4,
+            "min": 0.2,
+            "name": "clouds",
+            "value": 0.9
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Big soft clouds pass across a deep afternoon blue.",
+    "id": "slow-cumulus",
+    "name": "Slow Cumulus",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "summer",
+      "sky"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#b8dcf2",
+        "background": "#234569",
+        "buttonBackground": "#36597e",
+        "buttonHover": "#486b92",
+        "buttonText": "#f6f9fb"
+      },
+      "settings": {
+        "background": "#234569"
+      },
+      "shell": {
+        "accent": "#b8dcf2",
+        "accentHover": "#ccecff",
+        "background": "#17395c",
+        "backgroundSecondary": "#234569",
+        "border": "#5c6a7b",
+        "buttonBackground": "#36597e",
+        "paneDivider": {
+          "color": "#789bb6",
+          "thickness": 2.0
+        },
+        "textDim": "#aebcc9",
+        "textMain": "#f6f9fb"
+      },
+      "statusBar": {
+        "background": "#234569",
+        "border": "#5c6a7b",
+        "text": "#aebcc9",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#17395c",
+        "activeBorder": "#b8dcf2",
+        "background": "#234569",
+        "idleBackground": "#234569"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#abbdd1",
+        "blue": "#beddfd",
+        "brightBlack": "#c6dcf3",
+        "brightBlue": "#d5e9fd",
+        "brightCyan": "#b6f2ff",
+        "brightGreen": "#b4f8d4",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffdddf",
+        "brightWhite": "#f5fbff",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#87ebff",
+        "green": "#98efc3",
+        "magenta": "#f5c6fe",
+        "red": "#fdcace",
+        "white": "#eceff1",
+        "yellow": "#efd987"
+      },
+      "background": "#17395c",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f6f9fb",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#17395c",
+        "#103e6b",
+        "#094169",
+        "#17395c"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

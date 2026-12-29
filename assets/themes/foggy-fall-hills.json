@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2b2420",
+        "#8a4a2c",
+        "#b98a45",
+        "#a7a397",
+        "#ebe3d6"
+      ],
+      "custom": {
+        "expression": "var col = mix(c4 * 0.74, mix(c4, c1, 0.45) * 0.82, smoothstep(0.05, 0.5, p.y));\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i) / 4.0;\n    let x = p.x * (1.0 - 0.3 * k) + f32(i) * 6.1;\n    let s = mix(70.0, 19.0, k);\n    let crown = abs(sin(x * s + 2.0 * noise(vec2<f32>(x * s * 0.2, 1.0)))) * 0.5 + 0.5 * noise(vec2<f32>(x * s * 0.9, f32(i)));\n    let y = 0.17 - 0.135 * f32(i) + 0.19 * (noise(vec2<f32>(x * 1.6, f32(i) * 3.0)) - 0.5) + (0.008 + 0.02 * k) * crown;\n    let d = y - p.y;\n    let g = vec2<f32>(x * s * 2.3, p.y * s * 4.0);\n    let hue = 0.6 * noise(g * 0.55 + 5.0) + 0.4 * noise(vec2<f32>(x * 5.0, p.y * 9.0));\n    let puff = noise(g * 1.7);\n    let leaf = mix(mix(c2, c3, smoothstep(0.35, 0.7, hue)), mix(c1, c3, 0.35), smoothstep(0.55, 0.8, noise(g * 0.4 + 9.0)));\n    var body = leaf * (0.42 + 0.5 * puff) * (0.95 - 0.2 * k);\n    let f = fog * ((0.8 - 0.75 * k) + (0.75 - 0.45 * k) * smoothstep(0.0, 0.15, d));\n    let wisp = 0.75 + 0.5 * (noise(vec2<f32>(p.x * 1.6 - t * 0.055 * drift, p.y * 5.0 + f32(i))) - 0.5);\n    body = mix(body, c4 * 0.72, clamp(f * wisp, 0.0, 0.95));\n    col = mix(col, body, smoothstep(-0.002, 0.002, d));\n}\ncol = mix(vec3<f32>(dot(col, vec3<f32>(0.3, 0.6, 0.1))), col, 1.4);\ncol = max((col - 0.28) * 1.12 + 0.28, vec3<f32>(0.0));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-726230e6b514b841",
+        "name": "Foggy Fall Hills",
+        "variables": [
+          {
+            "max": 1.0,
+            "min": 0.0,
+            "name": "fog",
+            "value": 0.8
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drift",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Rust and olive woods roll into the fog, one ridge behind another.",
+    "id": "foggy-fall-hills",
+    "name": "Foggy Fall Hills",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "fall",
+      "sky",
+      "land"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#d9a765",
+        "background": "#2e2926",
+        "buttonBackground": "#403a37",
+        "buttonHover": "#514c48",
+        "buttonText": "#f6f2ea"
+      },
+      "settings": {
+        "background": "#2e2926"
+      },
+      "shell": {
+        "accent": "#d9a765",
+        "accentHover": "#eab775",
+        "background": "#231e1b",
+        "backgroundSecondary": "#2e2926",
+        "border": "#534f47",
+        "buttonBackground": "#403a37",
+        "paneDivider": {
+          "color": "#907047",
+          "thickness": 2.0
+        },
+        "textDim": "#b2aea7",
+        "textMain": "#f6f2ea"
+      },
+      "statusBar": {
+        "background": "#2e2926",
+        "border": "#534f47",
+        "text": "#b2aea7",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#231e1b",
+        "activeBorder": "#d9a765",
+        "background": "#2e2926",
+        "idleBackground": "#2e2926"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#c4ac9d",
+        "blue": "#b8defe",
+        "brightBlack": "#eed1c0",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffded8",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#ffe3ab",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc3",
+        "white": "#f2eee6",
+        "yellow": "#fad486"
+      },
+      "background": "#231e1b",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f6f2ea",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#231e1b",
+        "#2b2420",
+        "#5d331e",
+        "#231e1b"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

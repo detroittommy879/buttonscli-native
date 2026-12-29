@@ -1,0 +1,233 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#27405c",
+        "#ffb765",
+        "#5f7f9f",
+        "#2a1b1c",
+        "#d9775a"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c3,c1,.45)*.78,c1*.62,smoothstep(-.35,.45,p.y));\nfor (var i = 0; i < 2; i++) {\nlet k = f32(i);\nlet g = p*(3.1 + 1.7*k) + k*4.0;\nlet h = hash2(floor(g));\nlet r = length(fract(g) - .3 - .4*h);\nlet tint = mix(mix(c2,c5,step(.55,h.y)),vec3<f32>(.55,.8,.75),step(.82,h.y));\ncol += tint*(.75 + .4*smoothstep(.08,.19,r))*(1.0 - smoothstep(.18,.22,r))*smoothstep(.32,-.12,p.y)*.3;\n}\nfor (var i = 0; i < 3; i++) {\nlet k = f32(i);\nlet z = 11.0 + 7.0*k;\nlet gx = p.x*z + .35*noise(vec2<f32>(p.y*7.0,floor(p.x*z)));\nlet id = floor(gx);\nlet h = hash2(vec2<f32>(id,k*5.0));\nlet y = p.y*1.5 + t*(.1 + .16*h.x)*rain + h.y*7.0;\nlet f = fract(y);\nlet q = vec2<f32>(fract(gx) - .5,(f - .22)*z/1.5);\nlet on = step(h.y,.5*min(rain*2.0,1.0));\nlet drop = length(q*vec2<f32>(1.0,.8)) - .14;\nlet trail = exp(-abs(q.x)*19.0)*smoothstep(.0,.03,f - .22)*smoothstep(.75,.0,f - .22);\ncol += mix(c3,c2,.2)*trail*on*.24;\nlet hi = exp(-dot(q - vec2<f32>(-.04,.06),q - vec2<f32>(-.04,.06))*260.0);\ncol = mix(col,mix(col*1.5,c3,.3) + hi*.55,saturate(.5 - drop*24.0)*on);\n}\nlet bars = min(abs(p.x*1.0 - (floor(p.x*1.55) + .5)/1.55) - .0115,abs(p.y - .17) - .0095);\nlet wood = mix(vec3<f32>(.62,.47,.38),c4,.45)*(.72 + .25*noise(vec2<f32>(p.x*6.0,p.y*80.0)));\ncol = mix(col,wood,saturate(.5 - bars*500.0));\nlet fold = .5 + .5*sin(p.x*95.0 + 5.0*sin(p.x*11.0) + .25*sin(t*.4));\nlet hem = .37 - .018*abs(sin(p.x*12.0));\ncol = mix(col,mix(c5,c4,.35)*(.4 + .42*fold),saturate(.5 + (p.y - hem)*400.0));\nlet warm = exp(-length((p - vec2<f32>(-.5,-.15))*vec2<f32>(.8,1.0))*2.3);\ncol += c2*warm*.24;\nlet sy = -.27 - p.y;\nlet sill = mix(vec3<f32>(.7,.5,.38),c4,.3)*(.42 + .2*noise(vec2<f32>(p.x*4.0,p.y*95.0)))*(1.0 + 1.3*warm);\ncol = mix(col,sill*(1.0 - .45*step(.075,sy)),saturate(.5 + sy*500.0));\ncol += c2*.14*exp(-abs(sy)*170.0);\nlet q = p - vec2<f32>(.11,-.275);\nlet br = .006*sin(t*.8);\nlet bodyD = length((q - vec2<f32>(.0,.092))*vec2<f32>(1.12 - br,.84)) - .098;\nlet haunch = length((vec2<f32>(abs(q.x) - .058,q.y - .045))*vec2<f32>(.95,1.05)) - .055;\nlet hq = rotate(q - vec2<f32>(.004,.235),.1*sin(t*.23));\nlet head = length(hq*vec2<f32>(.9,1.06)) - .058;\nlet ear = max(abs(abs(hq.x) - .036) + .5*(hq.y - .03) - .021,.02 - hq.y);\nlet ta = -(q.y - .02);\nlet tl = abs(q.x + .055 + .055*sin(ta*11.0) + (.035*sin(t*.9*tail) + .01)*ta*8.0) - .0125 + .012*ta;\nlet tailD = max(tl,max(-ta,ta - .19));\nlet cat = min(min(smin(smin(bodyD,haunch,.03),head,.035),ear),tailD);\nlet stripes = smoothstep(.55,.9,sin(q.y*92.0 + 7.0*abs(q.x)*6.0))*smoothstep(.02,.05,abs(q.x)) ;\nvar fur = mix(mix(c5,c2,.35),c4,.28)*(.62 - .22*stripes);\nfur *= .72 + .45*smoothstep(.08,-.1,q.x);\nfur += c2*.42*smoothstep(-.022,.0,cat)*smoothstep(.03,-.06,q.x);\ncol = mix(col,fur,saturate(.5 - cat*500.0));\nlet pq = p - vec2<f32>(.43,-.27);\nfor (var j = 0; j < 7; j++) {\nlet k = f32(j) - 3.0;\nlet L = .17 - .012*abs(k);\nlet v = saturate((pq.y - .07)/L);\nlet x = pq.x - k*.032*v - k*.018*v*v - .004*sin(t*.5 + k)*v;\nlet leaf = max(abs(x) - .013*sqrt(saturate(v*(1.02 - v)*4.0)),max(.07 - pq.y,pq.y - .07 - L));\ncol = mix(col,mix(vec3<f32>(.22,.42,.3),c2,.12)*(.6 + .35*step(.0,x) + .12*fract(k*.5)),saturate(.5 - leaf*500.0));\n}\nlet pot = max(abs(pq.x) - .042 - .18*pq.y,abs(pq.y - .037) - .037);\ncol = mix(col,c5*(.72 - 3.5*pq.x),saturate(.5 - pot*500.0));\nlet mq = p - vec2<f32>(-.22,-.27);\nlet mug = max(abs(mq.x) - .034,abs(mq.y - .034) - .034);\nlet han = abs(length((mq - vec2<f32>(.036,.035))*vec2<f32>(1.0,.85)) - .018) - .0045;\nlet glaze = mix(c3,vec3<f32>(.9,.88,.84),.45)*(.72 - 5.0*mq.x);\ncol = mix(col,glaze,saturate(.5 - min(mug,max(han,.034 - mq.x))*500.0));\nlet sv = saturate((mq.y - .07)/.17);\nlet steam = exp(-abs(mq.x + .02*sin(mq.y*32.0 - t*1.0)*sv)*80.0/(.6 + 2.2*sv))*sv*(1.0 - sv)*1.5*step(.07,mq.y);\ncol += vec3<f32>(.9,.88,.86)*steam*.5*noise(vec2<f32>(mq.x*40.0,mq.y*18.0 - t*.8));\nlet final_color = clamp(col,vec3<f32>(.0),vec3<f32>(1.0));\nreturn mix(bg,final_color/(1.0 + soften*max(dot(final_color,vec3<f32>(.3,.6,.1)) - .36,.0)*2.0),strength);",
+        "id": "shader-33e4b9cb9620bf85",
+        "name": "Cat on the Windowsill",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "rain",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "tail",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "A cat watches the rain from a lamplit windowsill, tail swaying beside a plant and a warm mug.",
+    "id": "cat-window-seat",
+    "name": "Cat on the Windowsill",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "cozy",
+      "animals",
+      "rain"
+    ],
+    "releasePickFrom": "personal:tom-1:cat-window-seat"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffb765",
+        "background": "#1f191e",
+        "buttonBackground": "#312a2f",
+        "buttonHover": "#413a40",
+        "buttonText": "#fbf2e8"
+      },
+      "settings": {
+        "background": "#1f191e"
+      },
+      "shell": {
+        "accent": "#ffb765",
+        "accentHover": "#fdce9c",
+        "background": "#150f14",
+        "backgroundSecondary": "#1f191e",
+        "border": "#404957",
+        "buttonBackground": "#312a2f",
+        "paneDivider": {
+          "color": "#c48d51",
+          "thickness": 2.0
+        },
+        "textDim": "#b0a8a3",
+        "textMain": "#fbf2e8"
+      },
+      "statusBar": {
+        "background": "#1f191e",
+        "border": "#404957",
+        "text": "#b0a8a3",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#150f14",
+        "activeBorder": "#ffb765",
+        "background": "#1f191e",
+        "idleBackground": "#1f191e"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bca6b8",
+        "blue": "#e6efff",
+        "brightBlack": "#e5cbe0",
+        "brightBlue": "#f0f5fe",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#fef9f4",
+        "brightYellow": "#fff4df",
+        "cyan": "#bcfcff",
+        "green": "#c1febd",
+        "magenta": "#ffebf8",
+        "red": "#feedeb",
+        "white": "#f9f4ef",
+        "yellow": "#fff0d5"
+      },
+      "background": "#150f14",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbf2e8",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#150f14",
+        "#27405c",
+        "#5a3403",
+        "#150f14"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

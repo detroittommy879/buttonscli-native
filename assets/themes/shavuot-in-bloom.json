@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#3b4f8c",
+        "#f3a66b",
+        "#3f8a56",
+        "#f7e3b0",
+        "#e06a92"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c1, 0.4) * 0.82, c1 * 0.55, smoothstep(-0.18, 0.42, p.y));\nlet ray = noise(vec2<f32>(atan2(p.x - 0.05, p.y + 0.35) * 7.0, t * 0.06));\ncol += c2 * exp(-length(p - vec2<f32>(0.05, -0.02)) * 2.6) * (0.2 + 0.3 * ray);\ncol += c4 * stars(p * 15.0, t) * smoothstep(0.15, 0.45, p.y) * 0.5;\nlet cl = noise(vec2<f32>(p.x * 2.0 + t * 0.012, p.y * 9.0));\ncol = mix(col, mix(c2, c5, 0.4) * 0.72, smoothstep(0.6, 0.95, cl) * smoothstep(0.02, 0.2, p.y) * 0.45);\nlet e = abs(p.x + 0.03);\nlet rough = 0.05 * noise(vec2<f32>(p.x * 9.0, 2.0)) + 0.02 * noise(vec2<f32>(p.x * 27.0, 5.0));\nlet peak = 0.27 - 0.62 * pow(e, 0.86) + rough;\nlet side = -0.03 + 0.05 * sin(p.x * 3.4 + 2.0) + rough;\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let top = select(select(-0.17 + 0.035 * sin(p.x * 4.0 + 5.0) + 0.3 * rough, side - 0.035, k < 1.5), peak, k < 0.5);\n    let gd = top - p.y;\n    let m = saturate(0.5 + gd * 450.0);\n    let light = 0.5 + 0.5 * noise(vec2<f32>(p.x * 15.0 + p.y * 9.0, p.y * 6.0 + k * 4.0));\n    var land = mix(c3, c1, 0.42 - 0.17 * k) * (0.26 + 0.34 * light + 0.06 * k);\n    land += c2 * 0.22 * exp(-gd * 20.0);\n    let z = 34.0 - 7.0 * k;\n    for (var j = 0; j < 2; j++) {\n        let g = p * (z - 9.0 * f32(j)) + f32(j) * 5.0 + k * 3.0;\n        let h = hash2(floor(g));\n        let q = fract(g) - 0.3 - 0.4 * h;\n        let bl = 1.0 - smoothstep(0.13, 0.19, length(q) * (1.0 + 0.12 * cos(atan2(q.y, q.x) * 5.0)));\n        let c = fract(h.x * 5.0 + h.y);\n        let tint = mix(mix(c5, c4, step(0.4, c)), c2, step(0.75, c));\n        land = mix(land, tint * (0.55 + 0.3 * light), bl * step(h.y, 0.62 * flowers) * (0.62 + 0.12 * k));\n    }\n    col = mix(col, land, m);\n}\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 25.0 - 5.0 * k;\n    let y = p.y + 0.52;\n    let bend = (0.05 * sin(t * 0.7 * breeze + p.x * 2.6 + k) + 0.018 * sin(t * 1.6 * breeze + p.x * 9.0)) * y * y * 5.0;\n    let gx = (p.x - bend) * s + k * 0.37;\n    let h = hash2(vec2<f32>(floor(gx), 50.0 + k));\n    let x = fract(gx) - 0.5 + (h.x - 0.5) * 0.3;\n    let len = 0.17 + 0.09 * h.y - 0.02 * k;\n    let near = 0.45 + 0.2 * k;\n    let stalk = saturate(0.5 - (abs(x) - 0.045) * 14.0) * step(y, len);\n    col = mix(col, mix(c4, c2, 0.4) * 0.6 * near, stalk);\n    let v = (y - len + 0.02) / 0.075;\n    let grain = 0.21 * sqrt(saturate(v * (1.0 - v) * 4.0)) * (0.72 + 0.28 * abs(sin(v * 15.0 + 1.5 * sign(x))));\n    let ear = saturate((grain - abs(x)) * 12.0) * step(0.0, v) * step(v, 1.0);\n    col = mix(col, mix(c4, c2, 0.35 + 0.3 * step(0.0, x)) * (0.6 + 0.3 * v) * near * 1.25, ear);\n    let awn = saturate(0.5 - (abs(abs(x) - 0.1 * v) - 0.018) * 14.0) * step(0.5, v) * step(v, 1.6);\n    col = mix(col, c4 * 0.6 * near, awn * 0.6);\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-76a965c170a33b7e",
+        "name": "Mountain in Bloom",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "flowers",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Shavuot dawn: a mountain covered in flowers, with ripe wheat swaying in front.",
+    "id": "shavuot-in-bloom",
+    "name": "Mountain in Bloom",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "jewish-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:shavuot-in-bloom"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f5c86e",
+        "background": "#1d2744",
+        "buttonBackground": "#2e3958",
+        "buttonHover": "#3f4a6a",
+        "buttonText": "#fbf6e8"
+      },
+      "settings": {
+        "background": "#1d2744"
+      },
+      "shell": {
+        "accent": "#f5c86e",
+        "accentHover": "#ffda94",
+        "background": "#131c38",
+        "backgroundSecondary": "#1d2744",
+        "border": "#3b5558",
+        "buttonBackground": "#2e3958",
+        "paneDivider": {
+          "color": "#bc9d60",
+          "thickness": 2.0
+        },
+        "textDim": "#b0b0b0",
+        "textMain": "#fbf6e8"
+      },
+      "statusBar": {
+        "background": "#1d2744",
+        "border": "#3b5558",
+        "text": "#b0b0b0",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#131c38",
+        "activeBorder": "#f5c86e",
+        "background": "#1d2744",
+        "idleBackground": "#1d2744"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#a8b1c8",
+        "blue": "#edf7ff",
+        "brightBlack": "#ccd7f3",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#fff4dd",
+        "cyan": "#d9fdff",
+        "green": "#e2fee0",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#f7f5ee",
+        "yellow": "#fff4dd"
+      },
+      "background": "#131c38",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbf6e8",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#131c38",
+        "#293b76",
+        "#5c3316",
+        "#131c38"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

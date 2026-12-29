@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#15211f",
+        "#2f4743",
+        "#c9772f",
+        "#e3b455",
+        "#dfe8dc"
+      ],
+      "custom": {
+        "expression": "var rg = vec2<f32>(0.0);\nfor (var i = 0; i < 2; i++) {\n    let g = p * 2.2 * (1.0 + 0.23 * f32(i)) + f32(i) * 7.7;\n    let id = floor(g);\n    let ph0 = t * 0.12 + hash(id + f32(i) * 3.1) * 9.0;\n    let ph = fract(ph0);\n    let h = hash2(id + floor(ph0) * 1.7 + f32(i));\n    let d = fract(g) - 0.5 - (h - 0.5) * 0.3;\n    let l = length(d);\n    let r = ph * 0.34;\n    rg += ripple * d / max(l, 0.01) * sin((l - r) * 40.0) * exp(-abs(l - r) * 22.0) * (1.0 - ph) * (1.0 - ph) * smoothstep(0.0, 0.06, ph);\n}\nlet sky = cloud(p * vec2<f32>(1.1, 1.5) + rg * 0.05 + vec2<f32>(t * 0.008 * drift, 0.0));\nvar col = mix(c1 * 0.95, c2, smoothstep(0.3, 0.75, sky));\ncol += c5 * 0.1 * max(dot(rg, vec2<f32>(-0.5, 0.85)), 0.0);\nfor (var i = 0; i < 3; i++) {\n    let z = 2.3 + 1.1 * f32(i);\n    for (var j = 0; j < 2; j++) {\n        let sh = f32(1 - j);\n        let g = (p + sh * vec2<f32>(-0.018, 0.03)) * z + vec2<f32>(t * 0.012 * drift + f32(i) * 7.3, t * 0.007 * drift + f32(i) * 3.1);\n        let id = floor(g);\n        let h = hash2(id + f32(i) * 13.0);\n        let a = h.x * 6.283 + (h.y - 0.5) * t * 0.09 * drift;\n        let q = rotate(fract(g) - 0.5 - (h - 0.5) * 0.35, a);\n        let s = 0.15 + 0.11 * h.y;\n        let u = q / s;\n        let lx = clamp(u.x, -1.0, 1.0);\n        let lobes = 1.0 + 0.16 * sin(u.x * 11.0 + 0.6 * sin(abs(u.y) * 9.0));\n        let e = abs(u.y - 0.12 * (1.0 - lx * lx)) - (1.0 - u.x * u.x) * (0.5 - 0.2 * lx) * lobes;\n        let m = 1.0 - smoothstep(-0.03 - 0.2 * sh, 0.03 + 0.25 * sh, e);\n        let on = step(0.5, fract(h.x * 7.3 + h.y * 3.1));\n        let side = select(0.86, 1.08, u.y > 0.12 * (1.0 - lx * lx));\n        let vein = exp(-abs(u.y - 0.12 * (1.0 - lx * lx)) * 32.0) + 0.4 * exp(-abs(fract(u.x * 3.0 - abs(u.y) * 1.8) - 0.5) * 16.0);\n        let tint = mix(mix(c3, c4, h.y), c3 * 0.55, 0.45 * step(0.7, h.x)) * 0.72 * side + c4 * 0.09 * vein;\n        col = mix(col, select(tint, c1 * 0.45, sh > 0.5), m * on * (1.0 - 0.5 * sh));\n    }\n}\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-3f84bba109bc3d45",
+        "name": "Leaves on Still Water",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drift",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "ripple",
+            "value": 0.7
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Fallen leaves turn slowly on a dark pond and cast faint shadows below.",
+    "id": "leaves-on-still-water",
+    "name": "Leaves on Still Water",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "fall"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e4b06a",
+        "background": "#1d2827",
+        "buttonBackground": "#2f3938",
+        "buttonHover": "#3f4b49",
+        "buttonText": "#f3f4ec"
+      },
+      "settings": {
+        "background": "#1d2827"
+      },
+      "shell": {
+        "accent": "#e4b06a",
+        "accentHover": "#f5c07a",
+        "background": "#131d1c",
+        "backgroundSecondary": "#1d2827",
+        "border": "#3b514c",
+        "buttonBackground": "#2f3938",
+        "paneDivider": {
+          "color": "#90754b",
+          "thickness": 2.0
+        },
+        "textDim": "#aaafa9",
+        "textMain": "#f3f4ec"
+      },
+      "statusBar": {
+        "background": "#1d2827",
+        "border": "#3b514c",
+        "text": "#aaafa9",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#131d1c",
+        "activeBorder": "#e4b06a",
+        "background": "#1d2827",
+        "idleBackground": "#1d2827"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#668481",
+        "blue": "#76bcf2",
+        "brightBlack": "#89ada9",
+        "brightBlue": "#9ad1fd",
+        "brightCyan": "#81d8dc",
+        "brightGreen": "#a7d6a4",
+        "brightMagenta": "#f7bce3",
+        "brightRed": "#fdbbb0",
+        "brightWhite": "#fafbf5",
+        "brightYellow": "#e5c78b",
+        "cyan": "#4fc5ca",
+        "green": "#89c285",
+        "magenta": "#e8a0d1",
+        "red": "#f39e90",
+        "white": "#dfe0d8",
+        "yellow": "#d4af62"
+      },
+      "background": "#131d1c",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f3f4ec",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#131d1c",
+        "#15211f",
+        "#253835",
+        "#131d1c"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

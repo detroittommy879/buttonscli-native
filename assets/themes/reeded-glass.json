@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#1b2140",
+        "#4b5fa8",
+        "#d98f8a",
+        "#59a5a0",
+        "#f7ebe0"
+      ],
+      "custom": {
+        "expression": "let n = 26.0;\nlet u = fract(p.x * n) - 0.5;\nlet bend = u * abs(u) * 2.0;\nlet s = vec2<f32>((floor(p.x * n) + 0.5) / n + bend * 0.2 * ribs, p.y + 0.012 * u);\nvar col = mix(c1, c1 * 0.7 + c2 * 0.2, smoothstep(-0.5, 0.5, s.y));\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i);\n    let a = t * 0.05 * pace * (0.7 + 0.15 * k) + k * 2.3;\n    let c = vec2<f32>(-0.7 + 0.37 * k + 0.16 * cos(a), 0.2 * sin(a * 1.2 + k));\n    let d = length((s - c) * vec2<f32>(1.0, 0.85));\n    let tint = mix(mix(c2, c3, step(0.5, fract(k * 0.5 + 0.1))), c4, step(0.6, fract(k * 0.34)));\n    col = mix(col, tint * 0.86, 0.82 * exp(-d * d * (11.0 + 3.0 * sin(k * 4.0))));\n}\nlet edge = abs(u) * 2.0;\ncol *= 0.9 + 0.14 * (1.0 - edge * edge) - 0.16 * smoothstep(0.82, 1.0, edge);\ncol += c5 * 0.055 * ribs * exp(-pow(abs((u + 0.24) * 9.0), 2.0));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-c444dbc5acd21d81",
+        "name": "Reeded Glass",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "pace",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.2,
+            "name": "ribs",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Slow pools of color seen through vertical ribbed glass.",
+    "id": "reeded-glass",
+    "name": "Reeded Glass",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e8b1a6",
+        "background": "#212742",
+        "buttonBackground": "#323955",
+        "buttonHover": "#434a68",
+        "buttonText": "#f4f4f8"
+      },
+      "settings": {
+        "background": "#212742"
+      },
+      "shell": {
+        "accent": "#e8b1a6",
+        "accentHover": "#f9c1b6",
+        "background": "#171c36",
+        "backgroundSecondary": "#212742",
+        "border": "#40536d",
+        "buttonBackground": "#323955",
+        "paneDivider": {
+          "color": "#947579",
+          "thickness": 2.0
+        },
+        "textDim": "#acaeba",
+        "textMain": "#f4f4f8"
+      },
+      "statusBar": {
+        "background": "#212742",
+        "border": "#40536d",
+        "text": "#acaeba",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#171c36",
+        "activeBorder": "#e8b1a6",
+        "background": "#212742",
+        "idleBackground": "#212742"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#a7adc5",
+        "blue": "#c5dafe",
+        "brightBlack": "#cbd3ef",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddda",
+        "brightWhite": "#f9f9ff",
+        "brightYellow": "#fee2b8",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc7",
+        "white": "#eeeef2",
+        "yellow": "#fdd28e"
+      },
+      "background": "#171c36",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f4f4f8",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#171c36",
+        "#1b2140",
+        "#2c3a71",
+        "#171c36"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

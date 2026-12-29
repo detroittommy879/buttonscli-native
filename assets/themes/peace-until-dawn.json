@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#101a4a",
+        "#3a4fa0",
+        "#f3e8ff",
+        "#f0b98f",
+        "#8fb6ff"
+      ],
+      "custom": {
+        "expression": "let hz = -0.2;\nlet water = step(p.y, hz);\nlet depth = max(hz - p.y, 0.0);\nlet y = mix(p.y, 2.0 * hz - p.y, water);\nlet x = p.x + water * (0.012 * sin(p.y * 90.0 / (1.0 + depth * 6.0) + t * 0.5) + 0.02 * (noise(vec2<f32>(p.x * 4.0, p.y * 40.0 - t * 0.2)) - 0.5)) * calm_water;\nlet q = vec2<f32>(x, y);\nvar col = mix(mix(c4, c2, 0.55) * 0.72, c1 * 0.85, smoothstep(hz - 0.02, 0.12, y));\ncol = mix(col, c1 * 0.42, smoothstep(0.08, 0.55, y));\ncol += c2 * smoothstep(0.45, 0.85, noise(vec2<f32>(x * 1.5 + 0.01 * t, y * 5.0))) * 0.13 * smoothstep(0.35, 0.0, y);\ncol += c3 * (stars(q * 14.0, t * 0.6) + 0.6 * stars(q * 26.0 + 5.0, t * 0.6)) * smoothstep(hz, 0.15, y) * 0.75;\n// veils of light from above\nlet a = q.x / (0.95 - y);\nlet veil = noise(vec2<f32>(a * 7.0 + 0.05 * t, 1.0 + 0.03 * t)) * noise(vec2<f32>(a * 17.0 - 0.04 * t, 6.0));\ncol += mix(c5, c3, 0.5) * veil * (0.2 + 0.8 * smoothstep(hz, 0.5, y)) * 0.42 * light;\n// distant domes\nlet b = vec2<f32>(q.x + 0.02, y - hz);\nvar town = b.y - 0.012 - 0.012 * noise(vec2<f32>(x * 22.0, 4.0)) * step(abs(b.x), 0.42);\ntown = min(town, max(abs(b.x) - 0.1, b.y - 0.042));\ntown = min(town, max(length(vec2<f32>(b.x, (b.y - 0.05) * 0.88)) - 0.052, 0.03 - b.y));\nlet sx = abs(b.x) - 0.155;\ntown = min(town, max(abs(sx) - 0.0065, b.y - 0.13));\ntown = min(town, max(abs(sx) - 0.0065 + max(b.y - 0.13, 0.0) * 0.3, b.y - 0.155));\ntown = min(town, max(length(vec2<f32>(abs(b.x) - 0.24, b.y - 0.018)) - 0.03, -b.y));\ntown = min(town, max(abs(b.x) - 0.0018, b.y - 0.125));\ncol = mix(col, c1 * 0.38, saturate(0.5 - town * 600.0) * 0.96);\nlet w = vec2<f32>(fract(b.x * 42.0) - 0.5, (b.y - 0.022) * 42.0);\nlet win = max(abs(w.x) - 0.17, abs(w.y) - 0.3);\ncol += c4 * saturate(0.5 - win * 14.0) * step(abs(b.x), 0.095) * 0.9;\n// slow motes of light\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    let z = 13.0 - 2.6 * k;\n    let g = vec2<f32>(x * z + 0.35 * sin(t * 0.25 + y * 3.0 + k * 2.0), y * z + t * (0.16 + 0.06 * k)) + k * 13.1;\n    let h = hash2(floor(g));\n    let d = fract(g) - 0.25 - 0.5 * h;\n    let r = length(d);\n    let tw = 0.65 + 0.35 * sin(t * 0.8 + h.x * 40.0);\n    col += mix(c3, c4, 0.35 * h.y) * (exp(-r * 26.0) + 0.16 * exp(-r * 7.0) * smoothstep(0.5, 0.2, r)) * step(h.x, 0.42) * tw * (0.5 + 0.2 * k) * light;\n}\ncol *= 1.0 - water * (0.22 + 0.4 * depth);\nlet gl = pow(noise(vec2<f32>(p.x * 9.0, p.y * 120.0 + t * 0.4)), 4.0) * water * exp(-abs(p.x) * 2.2);\ncol += mix(c3, c4, 0.5) * gl * 0.5 * light;\ncol += c4 * exp(-abs(p.y - hz) * 60.0) * 0.12;\nlet final_color = tonemap(col * 1.2);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-4f50b759cb6fcea3",
+        "name": "Peace Until Dawn",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "light",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "calm_water",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Laylat al-Qadr: soft light drifts down to a still sea, with a hint of dawn on the horizon.",
+    "id": "peace-until-dawn",
+    "name": "Peace Until Dawn",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "muslim-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:peace-until-dawn"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#c9b8ff",
+        "background": "#111935",
+        "buttonBackground": "#212a48",
+        "buttonHover": "#313b5a",
+        "buttonText": "#f2f3ff"
+      },
+      "settings": {
+        "background": "#111935"
+      },
+      "shell": {
+        "accent": "#c9b8ff",
+        "accentHover": "#d8ccfe",
+        "background": "#080e29",
+        "backgroundSecondary": "#111935",
+        "border": "#52494f",
+        "buttonBackground": "#212a48",
+        "paneDivider": {
+          "color": "#998dca",
+          "thickness": 2.0
+        },
+        "textDim": "#a5a9ba",
+        "textMain": "#f2f3ff"
+      },
+      "statusBar": {
+        "background": "#111935",
+        "border": "#52494f",
+        "text": "#a5a9ba",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#080e29",
+        "activeBorder": "#c9b8ff",
+        "background": "#111935",
+        "idleBackground": "#111935"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#abb4cb",
+        "blue": "#eff6ff",
+        "brightBlack": "#d4ddf9",
+        "brightBlue": "#eff6ff",
+        "brightCyan": "#e6f9ff",
+        "brightGreen": "#e2fdee",
+        "brightMagenta": "#fef0ff",
+        "brightRed": "#fff1f2",
+        "brightWhite": "#f9faff",
+        "brightYellow": "#fff3e3",
+        "cyan": "#e5f9ff",
+        "green": "#ddffec",
+        "magenta": "#fef0ff",
+        "red": "#fff1f2",
+        "white": "#f4f5fb",
+        "yellow": "#fef3e4"
+      },
+      "background": "#080e29",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f2f3ff",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#080e29",
+        "#101a4a",
+        "#293876",
+        "#080e29"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

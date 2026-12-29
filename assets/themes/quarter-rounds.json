@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#202a3a",
+        "#3c4d66",
+        "#c98f7c",
+        "#a9ab9e",
+        "#efe7da"
+      ],
+      "custom": {
+        "expression": "let q = p * 4.0 + vec2<f32>(0.15, 0.0);\nlet id = floor(q);\nlet h = hash2(id + 2.0);\nlet slot = floor(t * 0.035 * motion + h.x * 9.0);\nlet turn = smoothstep(0.0, 0.35, fract(t * 0.035 * motion + h.x * 9.0));\nlet g = hash2(id * 1.3 + 7.0);\nlet ang = 1.5708 * (floor(h.y * 4.0) + slot + turn);\nlet f = fract(q) - 0.5;\nlet u = rotate(f, ang);\nlet quarter = length(u + 0.5) - 0.98;\nlet ringd = abs(length(u + 0.5) - 0.62) - 0.2;\nlet dotd = length(u) - 0.3;\nlet halfd = max(length(u + vec2<f32>(0.0, 0.5)) - 0.49, -u.y - 0.5);\nlet kind = g.x;\nlet d = select(select(select(halfd, dotd, kind < 0.72), ringd, kind < 0.55), quarter, kind < 0.36);\nlet tile = sd_box(f, vec2<f32>(0.485));\nlet ground = mix(c1 * 1.05, c2 * 0.8, step(0.55, g.y));\nlet ink = mix(mix(c2, c4, step(0.4, h.y)), mix(c3, c5, 0.12), step(0.78, h.x)) * 0.7;\nlet clipd = max(d, tile + 0.0);\nlet sh = max(d - 0.0, tile);\nvar col = ground * (1.0 - 0.28 * (1.0 - smoothstep(-0.02, 0.09, sh)) * smoothstep(-0.01, 0.01, clipd));\ncol = mix(col, mix(ground, ink, contrast), 1.0 - smoothstep(-0.006, 0.006, clipd));\ncol *= 0.72 + 0.28 * (1.0 - smoothstep(-0.012, 0.004, tile));\ncol *= 0.96 + 0.08 * noise(p * 140.0);\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-3d868aae8b9d5878",
+        "name": "Quarter Rounds",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "motion",
+            "value": 1.0
+          },
+          {
+            "max": 1.3,
+            "min": 0.3,
+            "name": "contrast",
+            "value": 0.9
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Quiet tiles of quarter circles and half shapes in ink, stone and faded coral.",
+    "id": "quarter-rounds",
+    "name": "Quarter Rounds",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e0ac9a",
+        "background": "#27303f",
+        "buttonBackground": "#384252",
+        "buttonHover": "#4a5464",
+        "buttonText": "#f4f2ed"
+      },
+      "settings": {
+        "background": "#27303f"
+      },
+      "shell": {
+        "accent": "#e0ac9a",
+        "accentHover": "#f1bcaa",
+        "background": "#1c2533",
+        "backgroundSecondary": "#27303f",
+        "border": "#4e5968",
+        "buttonBackground": "#384252",
+        "paneDivider": {
+          "color": "#927671",
+          "thickness": 2.0
+        },
+        "textDim": "#aeb0b2",
+        "textMain": "#f4f2ed"
+      },
+      "statusBar": {
+        "background": "#27303f",
+        "border": "#4e5968",
+        "text": "#aeb0b2",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1c2533",
+        "activeBorder": "#e0ac9a",
+        "background": "#27303f",
+        "idleBackground": "#27303f"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#a1afc5",
+        "blue": "#c5dafe",
+        "brightBlack": "#c5d5ef",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddda",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#ffe2b4",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc6",
+        "white": "#f0eee9",
+        "yellow": "#ffd187"
+      },
+      "background": "#1c2533",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f4f2ed",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1c2533",
+        "#202a3a",
+        "#313f54",
+        "#1c2533"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

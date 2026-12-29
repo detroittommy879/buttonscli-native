@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2f6470",
+        "#5b9ca3",
+        "#8fc3c1",
+        "#6b4f3c",
+        "#e9f4ef"
+      ],
+      "custom": {
+        "expression": "let mott = cloud(p * 3.0);\nlet s = p.x * 0.55 + p.y * 0.9 + 0.22 * sin(t * 0.1);\nvar col = mix(c1 * 0.92, c2 * 0.82, smoothstep(-0.7, 0.55, s) + 0.18 * (mott - 0.5));\ncol = mix(col, c3 * 0.74, 0.35 * light * exp(-pow(abs((s - 0.12) * 2.6), 2.0)));\nfor (var i = 0; i < 4; i++) {\n    let z = 7.0 * pow(1.9, f32(i));\n    let q = rotate(p, f32(i) * 0.7) * z + f32(i) * 13.0;\n    let h = hash2(floor(q));\n    let u = fract(q) - 0.5 - (h - 0.5) * 0.5;\n    let d = length(u * vec2<f32>(1.0, 1.0 + 0.7 * h.y)) + 0.1 * (noise(q * 5.0) - 0.5);\n    let r = 0.05 + 0.13 * h.x * h.x;\n    let on = step(0.62, fract(h.x * 7.3 + h.y * 3.1)) * smoothstep(0.3, 0.7, noise(p * 2.4 + f32(i) * 4.0));\n    col = mix(col, c4 * 0.95, (1.0 - smoothstep(r * 0.55, r, d)) * on * speckle * (0.35 + 0.5 * h.y));\n    col = mix(col, c4 * 1.1, 0.22 * on * speckle * (1.0 - smoothstep(r, r * 2.2, d)));\n}\ncol *= 0.97 + 0.06 * noise(p * 160.0);\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-5390c52957a0820c",
+        "name": "Robin's Egg",
+        "variables": [
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "speckle",
+            "value": 0.8
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "light",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "A quiet blue-green shell with small brown speckles and a soft roll of light.",
+    "id": "robins-egg",
+    "name": "Robin's Egg",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "spring"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#bfe5df",
+        "background": "#305862",
+        "buttonBackground": "#436c76",
+        "buttonHover": "#567f89",
+        "buttonText": "#f8fefc"
+      },
+      "settings": {
+        "background": "#305862"
+      },
+      "shell": {
+        "accent": "#bfe5df",
+        "accentHover": "#cff6f0",
+        "background": "#234c55",
+        "backgroundSecondary": "#305862",
+        "border": "#607573",
+        "buttonBackground": "#436c76",
+        "paneDivider": {
+          "color": "#81a8a8",
+          "thickness": 2.0
+        },
+        "textDim": "#c1d3d6",
+        "textMain": "#f5fbf9"
+      },
+      "statusBar": {
+        "background": "#305862",
+        "border": "#607573",
+        "text": "#c1d3d6",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#234c55",
+        "activeBorder": "#bfe5df",
+        "background": "#305862",
+        "idleBackground": "#305862"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9fbec5",
+        "blue": "#b8defe",
+        "brightBlack": "#bce1e9",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a7f6ff",
+        "brightGreen": "#b8f8d0",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffded7",
+        "brightWhite": "#f5fcfa",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#7cedfa",
+        "green": "#9deebd",
+        "magenta": "#f5c6fe",
+        "red": "#feccc2",
+        "white": "#eaf0ee",
+        "yellow": "#efd987"
+      },
+      "background": "#234c55",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f5fbf9",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1a444d",
+        "#0a4551",
+        "#00444c",
+        "#1a444d"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

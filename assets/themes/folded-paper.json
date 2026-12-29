@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#4a3a4a",
+        "#9a7a86",
+        "#d9b3a8",
+        "#7f86a3",
+        "#f5e8e0"
+      ],
+      "custom": {
+        "expression": "let q = p * 3.1 + 0.1 * vec2<f32>(sin(p.y * 3.0), sin(p.x * 2.0));\nlet sk = vec2<f32>(q.x - q.y * 0.57735, q.y * 1.1547);\nlet id = floor(sk);\nlet f = fract(sk);\nlet upper = f.x + f.y > 1.0;\nlet key = id + select(vec2<f32>(0.0), vec2<f32>(0.5, 0.31), upper);\nlet h = hash2(key * 3.7 + 2.0);\nlet n = normalize(vec3<f32>((h - 0.5) * 1.15 * folds, 1.0));\nlet la = t * 0.06 * pace;\nlet l = normalize(vec3<f32>(cos(la) * 0.75, sin(la) * 0.75, 0.75));\nlet dif = clamp(dot(n, l), 0.0, 1.0);\nlet bary = select(vec3<f32>(f.x, f.y, 1.0 - f.x - f.y), vec3<f32>(1.0 - f.x, 1.0 - f.y, f.x + f.y - 1.0), upper);\nlet crease = min(min(bary.x, bary.y), bary.z);\nlet curve = 0.97 + 0.1 * (bary.x - bary.y) * (h.x - 0.5) * 2.0;\nvar col = mix(mix(c1, c4, 0.5), mix(c2, c3, 0.72), smoothstep(0.25, 0.85, dif)) * curve;\ncol = mix(col, c5 * 0.72, 0.4 * smoothstep(0.82, 1.0, dif));\ncol *= 0.88 + 0.12 * smoothstep(0.0, 0.035, crease);\ncol += c5 * 0.05 * (1.0 - smoothstep(0.0, 0.012, crease));\ncol *= 0.96 + 0.08 * noise(p * 170.0);\nlet final_color = (col * 0.92) * 0.80;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-7d141aee521556ba",
+        "name": "Folded Paper",
+        "variables": [
+          {
+            "max": 1.5,
+            "min": 0.2,
+            "name": "folds",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "pace",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "A creased sheet of blush paper whose facets brighten and dim as the light turns.",
+    "id": "folded-paper",
+    "name": "Folded Paper",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e8c6bc",
+        "background": "#3f3346",
+        "buttonBackground": "#514659",
+        "buttonHover": "#63576c",
+        "buttonText": "#faf5f3"
+      },
+      "settings": {
+        "background": "#3f3346"
+      },
+      "shell": {
+        "accent": "#e8c6bc",
+        "accentHover": "#f9d6cc",
+        "background": "#33283a",
+        "backgroundSecondary": "#3f3346",
+        "border": "#5e586f",
+        "buttonBackground": "#514659",
+        "paneDivider": {
+          "color": "#a08788",
+          "thickness": 2.0
+        },
+        "textDim": "#bab3b8",
+        "textMain": "#faf5f3"
+      },
+      "statusBar": {
+        "background": "#3f3346",
+        "border": "#5e586f",
+        "text": "#bab3b8",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#33283a",
+        "activeBorder": "#e8c6bc",
+        "background": "#3f3346",
+        "idleBackground": "#3f3346"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bfb1c8",
+        "blue": "#c5dafe",
+        "brightBlack": "#e2d2ed",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddda",
+        "brightWhite": "#fff9f6",
+        "brightYellow": "#fde2b8",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc6",
+        "white": "#f2edeb",
+        "yellow": "#ffd188"
+      },
+      "background": "#33283a",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#faf5f3",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#33283a",
+        "#4a3a4a",
+        "#4e3744",
+        "#33283a"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

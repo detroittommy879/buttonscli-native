@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#1d1a24",
+        "#4a3a44",
+        "#eba95c",
+        "#8b6a5e",
+        "#fbe3b4"
+      ],
+      "custom": {
+        "expression": "let hz = -0.2;\nlet m = p - vec2<f32>(0.3, 0.06);\nlet r = length(m);\nvar col = mix(mix(c2, c4, 0.5) * 0.85, c1, smoothstep(hz, 0.45, p.y));\ncol += c3 * glow * 0.26 * exp(-max(r - 0.15, 0.0) * 5.5);\nlet mare = smoothstep(0.45, 0.75, cloud(m * 7.0 + 4.0));\nlet disc = 1.0 - smoothstep(0.15, 0.1535, r);\ncol = mix(col, mix(c3, c5, 0.55 + 0.4 * (m.y + 0.1) - 0.32 * mare) * 0.9 * mix(0.9, 1.0, glow), disc);\nlet a = cloud(vec2<f32>(p.x * 1.3 + t * 0.032, p.y * 9.0));\nlet band = smoothstep(0.45, 0.8, a) * smoothstep(hz, 0.0, p.y) * (1.0 - smoothstep(0.1, 0.35, p.y));\ncol = mix(col, mix(c2, c3, 0.45 * exp(-r * 3.0)) * 0.72, clouds * 0.75 * band);\nlet y = hz + 0.035 * noise(vec2<f32>(p.x * 2.2, 3.0)) + 0.012 * noise(vec2<f32>(p.x * 30.0, 1.0)) * smoothstep(0.3, 0.7, noise(vec2<f32>(p.x * 3.0, 8.0)));\nlet g = max(y - p.y, 0.0);\nlet z = 0.16 / (g + 0.02);\nlet row = 0.5 + 0.5 * sin((p.x - 0.3) * z * 26.0 + 1.5 * noise(vec2<f32>(z * 2.0, 1.0)));\nlet field = mix(c1 * 0.8, mix(c4, c3, 0.45) * 0.62, 0.15 + 0.5 * row * exp(-abs(p.x - 0.3) * 1.4) * glow);\ncol = mix(col, field * (0.85 + 0.3 * noise(vec2<f32>(p.x * z * 20.0, z * 14.0))), smoothstep(-0.0015, 0.0015, y - p.y));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-4ccd97ee64de038c",
+        "name": "Harvest Moon",
+        "variables": [
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "clouds",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.2,
+            "name": "glow",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "A large amber moon rises behind thin cloud over a cut field.",
+    "id": "harvest-moon",
+    "name": "Harvest Moon",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "fall"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f0b873",
+        "background": "#24202a",
+        "buttonBackground": "#35323c",
+        "buttonHover": "#46424d",
+        "buttonText": "#f8f2e9"
+      },
+      "settings": {
+        "background": "#24202a"
+      },
+      "shell": {
+        "accent": "#f0b873",
+        "accentHover": "#fec989",
+        "background": "#19161f",
+        "backgroundSecondary": "#24202a",
+        "border": "#4c4555",
+        "buttonBackground": "#35323c",
+        "paneDivider": {
+          "color": "#9a7751",
+          "thickness": 2.0
+        },
+        "textDim": "#b0aba8",
+        "textMain": "#f8f2e9"
+      },
+      "statusBar": {
+        "background": "#24202a",
+        "border": "#4c4555",
+        "text": "#b0aba8",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#19161f",
+        "activeBorder": "#f0b873",
+        "background": "#24202a",
+        "idleBackground": "#24202a"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9891a8",
+        "blue": "#b8d2fe",
+        "brightBlack": "#bbb2ce",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#9ff6fa",
+        "brightGreen": "#c4f4c1",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddd8",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#fee3af",
+        "cyan": "#6fe3e8",
+        "green": "#a5e0a1",
+        "magenta": "#fdbde8",
+        "red": "#fec4bb",
+        "white": "#eee8df",
+        "yellow": "#f2cb7e"
+      },
+      "background": "#19161f",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f8f2e9",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#19161f",
+        "#1d1a24",
+        "#392d37",
+        "#19161f"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

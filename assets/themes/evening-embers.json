@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#140f12",
+        "#3a1f1c",
+        "#c65a24",
+        "#f2a24a",
+        "#ffe2ac"
+      ],
+      "custom": {
+        "expression": "let n = cloud(vec2<f32>(p.x * 1.3, p.y * 1.6 - t * 0.035 * rise));\nlet base = 1.0 - smoothstep(-0.6, 0.35, p.y + 0.22 * (n - 0.5));\nvar col = mix(c1, c2, 0.75 * base);\nlet e = (p - vec2<f32>(0.1, -0.68)) * vec2<f32>(0.75, 1.25);\nlet breathe = 0.92 + 0.05 * sin(t * 0.6) + 0.03 * sin(t * 1.1 + 1.0);\ncol += c3 * warmth * breathe * 0.75 * exp(-dot(e, e) * 6.5) * (0.65 + 0.7 * n);\ncol += mix(c2, c3, 0.3) * 0.22 * smoothstep(0.45, 0.8, n) * (1.0 - smoothstep(-0.3, 0.5, p.y));\nfor (var i = 0; i < 26; i++) {\n    let h = hash2(vec2<f32>(f32(i), 9.0));\n    let k = hash(vec2<f32>(f32(i), 4.0));\n    let life = fract(t * (0.02 + 0.022 * h.y) * rise + h.x);\n    let c = vec2<f32>(0.1 + (h.y - 0.5) * 0.7 * (0.5 + life) + 0.05 * sin(life * 9.0 + h.x * 20.0) + 0.03 * sin(t * 0.5 + h.y * 30.0), -0.56 + life * (0.7 + 0.5 * k));\n    let r = 0.0014 + 0.0035 * k * k;\n    let d = length(p - c);\n    let on = smoothstep(0.0, 0.1, life) * pow(1.0 - life, 1.4);\n    col += mix(c3, c5, 0.75 * (1.0 - life)) * on * ((1.0 - smoothstep(r * 0.5, r * 1.8, d)) * 0.9 + 0.12 * exp(-d * 55.0));\n}\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-a2cc3fd1720fcd87",
+        "name": "Evening Embers",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "rise",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.2,
+            "name": "warmth",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "A few small embers rise and fade over the low glow of a fire out of view.",
+    "id": "evening-embers",
+    "name": "Evening Embers",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "fall",
+      "cozy"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f0a45c",
+        "background": "#1c171a",
+        "buttonBackground": "#2d272b",
+        "buttonHover": "#3e383b",
+        "buttonText": "#f8efe6"
+      },
+      "settings": {
+        "background": "#1c171a"
+      },
+      "shell": {
+        "accent": "#f0a45c",
+        "accentHover": "#fdb674",
+        "background": "#120d10",
+        "backgroundSecondary": "#1c171a",
+        "border": "#4d3a3a",
+        "buttonBackground": "#2d272b",
+        "paneDivider": {
+          "color": "#97683e",
+          "thickness": 2.0
+        },
+        "textDim": "#ada6a1",
+        "textMain": "#f8efe6"
+      },
+      "statusBar": {
+        "background": "#1c171a",
+        "border": "#4d3a3a",
+        "text": "#ada6a1",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#120d10",
+        "activeBorder": "#f0a45c",
+        "background": "#1c171a",
+        "idleBackground": "#1c171a"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#816a77",
+        "blue": "#8bb2f4",
+        "brightBlack": "#b79bac",
+        "brightBlue": "#a9c9ff",
+        "brightCyan": "#81d8dc",
+        "brightGreen": "#a7d6a4",
+        "brightMagenta": "#edb3da",
+        "brightRed": "#f9b3a9",
+        "brightWhite": "#fef9f5",
+        "brightYellow": "#e3c388",
+        "cyan": "#4fc5ca",
+        "green": "#89c285",
+        "magenta": "#de97c7",
+        "red": "#ec978c",
+        "white": "#e4dbd2",
+        "yellow": "#d2ab5f"
+      },
+      "background": "#120d10",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f8efe6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#120d10",
+        "#140f12",
+        "#2c1918",
+        "#120d10"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

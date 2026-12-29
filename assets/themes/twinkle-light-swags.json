@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#12352f",
+        "#ff5a4f",
+        "#ffc65c",
+        "#4fc98a",
+        "#5aa9ff"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 0.35, c1 * 0.95, smoothstep(-0.55, 0.5, p.y));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let g = p * (2.1 + 1.4 * k) + vec2<f32>(k * 5.3 + 0.012 * t, k * 2.7);\n    let h = hash2(floor(g) + k * 9.0);\n    let d = length(fract(g) - 0.28 - 0.44 * h);\n    let tint = mix(mix(c2, c3, step(0.3, h.x)), c4, step(0.68, h.x));\n    let ring = 0.7 + 0.5 * smoothstep(0.08, 0.2, d);\n    col += tint * ring * (1.0 - smoothstep(0.19, 0.225, d)) * (0.06 + 0.03 * sin(t * 0.5 + h.y * 30.0)) * glow;\n}\nfor (var j = 0; j < 4; j++) {\n    let k = f32(j);\n    let near = 0.55 + 0.15 * k;\n    let span = 0.98 - 0.09 * k;\n    let top = 0.49 - 0.24 * k;\n    let sag = 0.12 + 0.02 * k;\n    let x = p.x + 0.41 * k;\n    let sway = 0.006 * sin(t * 0.6 + k * 2.0 + x * 2.0);\n    let u = fract(x / span) - 0.5;\n    let wire = abs(p.y - top + sag * (1.0 - 4.0 * u * u) - sway);\n    col = mix(col, c1 * 0.18, saturate(1.3 - wire * 500.0));\n    for (var m = 0; m < 2; m++) {\n        let id = floor(x / 0.09 - 0.5) + f32(m);\n        let bx = (id + 0.5) * 0.09;\n        let bu = fract(bx / span) - 0.5;\n        let by = top - sag * (1.0 - 4.0 * bu * bu) + sway - 0.025;\n        let h = hash(vec2<f32>(id, k + 3.0));\n        let tint = mix(mix(c2, c3, step(0.25, h)), mix(c4, c5, step(0.75, h)), step(0.5, h));\n        let q = vec2<f32>(x - bx, p.y - by);\n        let d = length(q * vec2<f32>(1.35 + 9.0 * max(-q.y, 0.0), 0.85)) - 0.0125;\n        let on = 0.62 + 0.38 * sin(t * 1.4 * twinkle + h * 44.0);\n        let cap = max(abs(q.x) - 0.005, abs(q.y - 0.017) - 0.007);\n        col = mix(col, c1 * 0.4, saturate(0.5 - cap * 600.0));\n        col = mix(col, tint * (0.45 + 0.6 * on) * near, saturate(0.5 - d * 500.0));\n        col += tint * exp(-max(d, 0.0) * 42.0) * on * 0.36 * glow * near * smoothstep(0.09, 0.05, abs(q.x));\n        col += vec3<f32>(0.5) * exp(-dot(q - vec2<f32>(-0.004, 0.003), q - vec2<f32>(-0.004, 0.003)) * 90000.0) * on;\n    }\n}\nlet final_color = tonemap(col);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-7c67ae0fc4088d14",
+        "name": "Twinkle Light Swags",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "glow",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "twinkle",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Strings of big colored Christmas bulbs swaying in front of soft, blurry lights.",
+    "id": "twinkle-light-swags",
+    "name": "Twinkle Light Swags",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "christmas",
+      "winter"
+    ],
+    "releasePickFrom": "personal:tom-1:twinkle-light-swags"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffc65c",
+        "background": "#132522",
+        "buttonBackground": "#243634",
+        "buttonHover": "#344745",
+        "buttonText": "#f6f1e4"
+      },
+      "settings": {
+        "background": "#132522"
+      },
+      "shell": {
+        "accent": "#ffc65c",
+        "accentHover": "#fedca2",
+        "background": "#081a18",
+        "backgroundSecondary": "#132522",
+        "border": "#573933",
+        "buttonBackground": "#243634",
+        "paneDivider": {
+          "color": "#c19b4b",
+          "thickness": 2.0
+        },
+        "textDim": "#a9aca2",
+        "textMain": "#f6f1e4"
+      },
+      "statusBar": {
+        "background": "#132522",
+        "border": "#573933",
+        "text": "#a9aca2",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#081a18",
+        "activeBorder": "#ffc65c",
+        "background": "#132522",
+        "idleBackground": "#132522"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#698783",
+        "blue": "#72c0fb",
+        "brightBlack": "#89ada8",
+        "brightBlue": "#a1d5fe",
+        "brightCyan": "#7cdde1",
+        "brightGreen": "#aadea7",
+        "brightMagenta": "#fdbde8",
+        "brightRed": "#fec4b9",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#edcd8a",
+        "cyan": "#41cad0",
+        "green": "#8bca87",
+        "magenta": "#efa0d6",
+        "red": "#ffa190",
+        "white": "#e2ddd0",
+        "yellow": "#dcb55e"
+      },
+      "background": "#081a18",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f6f1e4",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#081a18",
+        "#12352f",
+        "#7b1715",
+        "#081a18"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

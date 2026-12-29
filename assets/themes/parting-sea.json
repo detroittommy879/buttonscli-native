@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0d2c4f",
+        "#1f8fa8",
+        "#bff0ee",
+        "#d9b27a",
+        "#f6efd8"
+      ],
+      "custom": {
+        "expression": "let q = p - vec2<f32>(0.0, 0.0);\nlet ax = abs(q.x) + 0.0001;\nvar col = mix(c1 * 0.95, c1 * 0.38, smoothstep(0.0, 0.5, q.y));\ncol += c5 * (stars(p * 16.0, t) + 0.5 * stars(p * 28.0 + 4.0, t)) * 0.8;\nlet m = p - vec2<f32>(0.0, 0.27);\nlet md = length(m);\nlet crater = noise(m * 24.0 + 8.0);\ncol = mix(col, c5 * (0.72 + 0.14 * crater), saturate(0.5 - (md - 0.085) * 500.0));\ncol += c5 * exp(-max(md - 0.085, 0.0) * 7.5) * 0.3 * moonlight;\n// far shore\nlet shore = 0.018 + 0.012 * noise(vec2<f32>(q.x * 24.0, 3.0));\ncol = mix(col, mix(c1, c4, 0.25) * 0.55, saturate(0.5 + (shore - q.y) * 500.0));\n// sand path in perspective\nlet fy = max(-q.y, 0.0001);\nlet z = 0.12 / fy;\nlet sand = noise(vec2<f32>(q.x * z * 14.0, z * 9.0)) * 0.5 + noise(vec2<f32>(q.x * z * 5.0, z * 3.0)) * 0.5;\nlet lane = exp(-pow(q.x / (0.03 + fy * 0.55), 2.0));\nvar path = c4 * (0.2 + 0.22 * sand) + c5 * lane * 0.3 * moonlight * (0.5 + 0.7 * sand);\npath = mix(path, c1 * 0.8, 0.45 * exp(-fy * 9.0));\ncol = mix(col, path, saturate(0.5 - q.y * 500.0) );\n// water walls: depth runs to the vanishing point\nlet depth = 0.22 / ax;\nlet h = q.y / ax;\nlet crest = 0.62 + 0.1 * sin(depth * 5.0 + t * 0.35 * waves) + 0.07 * noise(vec2<f32>(depth * 9.0 - t * 0.5 * waves, 2.0));\nlet foot = -0.78 + 0.07 * noise(vec2<f32>(depth * 6.0, 7.0));\nlet sideSeed = 13.0 * step(0.0, q.x);\nlet u = vec2<f32>(depth * 3.2 - t * 0.12 * waves + sideSeed, h * 5.0 + 0.8 * sin(depth * 4.0 + t * 0.3 * waves));\nlet flowA = noise(u);\nlet flowB = noise(u * vec2<f32>(2.3, 2.6) + 11.0);\nlet veins = pow(1.0 - abs(flowA * 0.65 + flowB * 0.35 - 0.5) * 2.0, 7.0);\nlet up = saturate((h - foot) / (crest - foot));\nvar water = mix(c1 * 0.55, c2 * 0.85, smoothstep(0.05, 1.0, up) * (0.45 + 0.75 * flowA));\nwater += c3 * veins * (0.1 + 0.32 * up);\nwater += c2 * 0.35 * exp(-ax * 6.0) * moonlight * up;\n// a few fish asleep in the walls\nlet fg = vec2<f32>(depth * 4.0 + 0.05 * t + sideSeed, h * 4.2);\nlet fh = hash2(floor(fg));\nlet f = (fract(fg) - 0.35 - 0.3 * fh) * vec2<f32>(1.0, 1.7);\nlet fish = min(length(f * vec2<f32>(1.0, 1.9)) - 0.12, max(abs(f.y) - 0.09 * saturate((f.x - 0.08) * 9.0), abs(f.x - 0.15) - 0.05));\nwater = mix(water, mix(c4, c3, fh.y) * 0.8, saturate(0.5 - fish * 26.0) * step(fh.x, 0.2) * step(0.2, up) * step(up, 0.75) * 0.7);\nlet foam = exp(-abs(h - crest) * 11.0) * (0.55 + 0.6 * noise(vec2<f32>(depth * 22.0 - t * waves, h * 14.0)));\nwater += c3 * foam * 0.6;\nlet shoreFoam = exp(-abs(h - foot) * 16.0) * (0.4 + 0.5 * flowB);\nwater += c3 * shoreFoam * 0.35;\nlet aa = saturate((crest - h) * ax * 500.0) * saturate((h - foot) * ax * 500.0);\ncol = mix(col, water, aa * smoothstep(0.012, 0.03, ax));\nlet sp = p * 24.0 - vec2<f32>(0.0, t * 0.3);\nlet sh = hash2(floor(sp));\ncol += c3 * exp(-length(fract(sp) - 0.25 - 0.5 * sh) * 20.0) * step(sh.x, 0.16) * smoothstep(0.5, 0.75, h) * 0.8;\nlet final_color = tonemap(col * 1.15);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-e7e86ec1580e5790",
+        "name": "The Parting Sea",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "waves",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "moonlight",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.3
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "A Passover night: walls of water stand on both sides of a dry path under the full moon.",
+    "id": "parting-sea",
+    "name": "The Parting Sea",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "jewish-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:parting-sea"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e8c790",
+        "background": "#102031",
+        "buttonBackground": "#203144",
+        "buttonHover": "#314256",
+        "buttonText": "#effafa"
+      },
+      "settings": {
+        "background": "#102031"
+      },
+      "shell": {
+        "accent": "#e8c790",
+        "accentHover": "#f9d7a0",
+        "background": "#061526",
+        "backgroundSecondary": "#102031",
+        "border": "#2d5462",
+        "buttonBackground": "#203144",
+        "paneDivider": {
+          "color": "#b09b76",
+          "thickness": 2.0
+        },
+        "textDim": "#a3b0b6",
+        "textMain": "#effafa"
+      },
+      "statusBar": {
+        "background": "#102031",
+        "border": "#2d5462",
+        "text": "#a3b0b6",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#061526",
+        "activeBorder": "#e8c790",
+        "background": "#102031",
+        "idleBackground": "#102031"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#c1d3e8",
+        "blue": "#edf7ff",
+        "brightBlack": "#eff6ff",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#f4fcfc",
+        "brightYellow": "#fff4dd",
+        "cyan": "#d9fdff",
+        "green": "#e2fee0",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#f1f6f6",
+        "yellow": "#fef4df"
+      },
+      "background": "#061526",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#effafa",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#061526",
+        "#0d2c4f",
+        "#054454",
+        "#061526"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

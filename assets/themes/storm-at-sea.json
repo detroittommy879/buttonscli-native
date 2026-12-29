@@ -1,0 +1,237 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0f1c26",
+        "#284452",
+        "#7fa2a6",
+        "#4f7480",
+        "#e4eeec"
+      ],
+      "custom": {
+        "expression": "let fs = t * 0.08 + 0.0;\nlet fh = hash2(vec2<f32>(floor(fs), 4.0));\nlet fp = fract(fs);\nlet fl = (0.4 + 0.6 * fh.y) * smoothstep(0.02, 0.12, fp) * exp(-max(fp - 0.12, 0.0) * 9.0) * (0.85 + 0.15 * sin(fp * 60.0));\nlet q = vec2<f32>(p.x * 1.2 + t * 0.012, p.y * 3.0);\nlet a = cloud(q);\nlet b = cloud(q + vec2<f32>(0.08, -0.28));\nvar col = mix(c3 * 0.62, c1 * 1.1, smoothstep(0.02, 0.3, p.y + 0.14 * (a - 0.5)));\ncol = mix(col, c2 * 1.05, 0.75 * clamp(0.4 + (a - b) * 2.0, 0.0, 1.0) * smoothstep(0.08, 0.3, p.y));\nlet c = p - vec2<f32>((fh.x - 0.5) * 1.2, 0.2);\nlet bv = clamp((0.4 - p.y) / (0.4 - 0.03), 0.0, 1.0);\nlet bn = 0.17 * (noise(vec2<f32>(p.y * 7.0, fh.x * 90.0)) - 0.5) + 0.06 * (noise(vec2<f32>(p.y * 24.0, fh.x * 50.0)) - 0.5);\nlet b0 = abs(p.x - (fh.x - 0.5) * 1.2 - bn * smoothstep(0.0, 0.2, bv));\nlet b1 = abs(p.x - (fh.x - 0.5) * 1.2 - bn - (bv - 0.45) * 0.38 - 0.07 * (noise(vec2<f32>(p.y * 15.0, 3.0)) - 0.5));\nlet bolt = (exp(-b0 * 520.0) + 0.5 * exp(-b1 * 520.0 * 1.3) * smoothstep(0.44, 0.48, bv) * (1.0 - smoothstep(0.7, 0.95, bv)) + 0.16 * exp(-b0 * 26.0)) * step(0.03, p.y);\ncol += c5 * fl * lightning * (exp(-dot(c, c) * 12.0) * (0.25 + 0.5 * a) + 0.5 * bolt);\nfor (var i = 0; i < 7; i++) {\n    let k = f32(i) / 6.0;\n    let z = mix(5.0, 1.3, k);\n    let x = p.x * z + f32(i) * 2.7;\n    let s = t * swell * (0.16 + 0.1 * k);\n    let u = x + s + 0.5 * sin(x * 0.7 - s * 0.6);\n    let y = 0.04 - 0.088 * f32(i) + (0.012 + 0.045 * k) * (sin(u) + 0.35 * sin(u * 2.3 + 1.0)) + 0.012 * sin(t * 0.3 + f32(i));\n    let d = y - p.y;\n    let foam = exp(-max(d, 0.0) * (120.0 - 60.0 * k)) * smoothstep(0.4, 1.0, noise(vec2<f32>(x * 3.0 + s, f32(i))) + 0.3 * sin(u));\n    let body = mix(mix(c4, c3, 0.25) * 0.7, c1 * 0.95, k * 0.75 + 0.25 * smoothstep(0.0, 0.1, d)) * (0.9 + 0.2 * noise(vec2<f32>(x * 2.0 + s, d * 40.0)));\n    col = mix(col, body + c5 * foam * (0.12 + 0.3 * k), smoothstep(-0.002, 0.002, d));\n}\nvar rain = 0.0;\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i) / f32(3 - 1);\n    let z = mix(80.0, 26.0, k);\n    let gx = (p.x + 0.28 * p.y) * z + k * 37.0;\n    let h = hash2(vec2<f32>(floor(gx), k * 17.0 + 1.0));\n    let y = fract(p.y * mix(1.4, 0.8, k) + t * 0.9 * rain_fall * mix(0.6, 1.0, k) * (0.85 + 0.3 * h.x) + h.y * 9.0);\n    let x = (fract(gx) - 0.5 - (h.x - 0.5) * 0.5) / z;\n    let w = 0.0016 * mix(0.8, 1.7, k);\n    rain += exp(-x * x / (w * w)) * smoothstep(0.0, 0.02, y) * (1.0 - smoothstep(0.0, 0.26 * mix(0.6, 1.0, k), y)) * step(fract(h.x * 7.3 + h.y * 3.1), 0.5) * mix(0.15, 0.34, k);\n}\ncol += c5 * rain * 0.4;\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-01971dc7cf008d83",
+        "name": "Storm at Sea",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "swell",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "rain_fall",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "lightning",
+            "value": 0.6
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Long dark swells roll under heavy rain clouds with a faint light on the horizon.",
+    "id": "storm-at-sea",
+    "name": "Storm at Sea",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "storms",
+      "water"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#9ccbcd",
+        "background": "#18242d",
+        "buttonBackground": "#29353f",
+        "buttonHover": "#3a4651",
+        "buttonText": "#edf3f3"
+      },
+      "settings": {
+        "background": "#18242d"
+      },
+      "shell": {
+        "accent": "#9ccbcd",
+        "accentHover": "#acdbdd",
+        "background": "#0e1922",
+        "backgroundSecondary": "#18242d",
+        "border": "#484f4f",
+        "buttonBackground": "#29353f",
+        "paneDivider": {
+          "color": "#638489",
+          "thickness": 2.0
+        },
+        "textDim": "#a5adb0",
+        "textMain": "#edf3f3"
+      },
+      "statusBar": {
+        "background": "#18242d",
+        "border": "#484f4f",
+        "text": "#a5adb0",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0e1922",
+        "activeBorder": "#9ccbcd",
+        "background": "#18242d",
+        "idleBackground": "#18242d"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#8498aa",
+        "blue": "#a9d7fe",
+        "brightBlack": "#a2bbd0",
+        "brightBlue": "#d2eafe",
+        "brightCyan": "#acf5ff",
+        "brightGreen": "#b4f6d0",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffded7",
+        "brightWhite": "#f4fcfc",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#74e5f4",
+        "green": "#8fe3b5",
+        "magenta": "#f5c3ff",
+        "red": "#fec4b9",
+        "white": "#e6ecec",
+        "yellow": "#ead482"
+      },
+      "background": "#0e1922",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#edf3f3",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0e1922",
+        "#0f1c26",
+        "#1f3541",
+        "#0e1922"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#5b6fae",
+        "#f3a9c4",
+        "#f6d77c",
+        "#58a06b",
+        "#8ed3d0"
+      ],
+      "custom": {
+        "expression": "let cream = vec3<f32>(0.98, 0.95, 0.88);\nvar col = mix(mix(c2, c1, 0.42) * 0.78, c1 * 0.68, smoothstep(-0.15, 0.4, p.y));\nlet puff = cloud(vec2<f32>(p.x * 2.2 + 0.015 * t, p.y * 5.0));\ncol = mix(col, mix(cream, c1, 0.42) * 0.85, smoothstep(0.5, 0.75, puff) * smoothstep(-0.05, 0.2, p.y) * 0.55);\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    let top = 0.02 - 0.135 * k + 0.045 * sin(p.x * (2.1 + 0.4 * k) + k * 2.2);\n    let gd = top - p.y;\n    let near = 0.5 + 0.13 * k;\n    // eggs sit just behind the grass line of this hill\n    let s = 7.6 - 1.45 * k;\n    let gx = p.x * s + k * 0.43;\n    let id = floor(gx);\n    let h = hash2(vec2<f32>(id, 6.0 + k * 4.0));\n    let cx = (id + 0.5 + 0.2 * (h.x - 0.5) - k * 0.43) / s;\n    let ey = 0.02 - 0.135 * k + 0.045 * sin(cx * (2.1 + 0.4 * k) + k * 2.2);\n    var q = rotate(vec2<f32>((p.x - cx) * s, (p.y - ey) * s - 0.2), (h.y - 0.5) * 0.55);\n    let e = q / vec2<f32>(0.235 - 0.17 * q.y * step(0.0, q.y) , 0.33);\n    let r = length(e);\n    let c = fract(h.x * 5.0 + id * 0.382);\n    let a = mix(mix(c2, c3, step(0.25, c)), mix(c5, mix(c2, c1, 0.55), step(0.75, c)), step(0.5, c));\n    let b = mix(cream, mix(c3, c2, step(0.5, c)), step(0.55, h.y));\n    let y = q.y + 0.25 * q.x * q.x;\n    let zig = y - 0.045 * abs(fract(q.x * 7.0) * 2.0 - 1.0);\n    let kind = fract(h.y * 4.0 + 0.1);\n    let dots = saturate((0.3 - length(fract(vec2<f32>(q.x * 8.0 + 0.5 * floor(q.y * 8.0), q.y * 8.0)) - 0.5)) * 10.0);\n    let bands = smoothstep(0.012, 0.0, abs(abs(y) - 0.11) - 0.022);\n    let zz = smoothstep(0.012, 0.0, abs(zig) - 0.03);\n    let pat = select(select(dots, max(bands, zz), kind > 0.33), max(zz, dots * step(0.09, abs(y))), kind > 0.66);\n    var egg = mix(a, b, pat) * (0.98 - 0.4 * r * r);\n    egg += cream * exp(-dot(e - vec2<f32>(-0.35, 0.4), e - vec2<f32>(-0.35, 0.4)) * 10.0) * 0.25;\n    col = mix(col, egg * near, saturate((1.0 - r) * 0.24 * 420.0 / s + 0.5) * step(0.2, h.y));\n    // grass blades and lawn\n    let bx = p.x * (78.0 - 13.0 * k);\n    let bh = hash(vec2<f32>(floor(bx), k * 3.0));\n    let lean = 0.4 * sin(t * 1.1 * breeze + p.x * 5.0 + k) * saturate(-gd * 20.0);\n    let blade = 0.026 * (0.35 + bh) * (1.0 + 0.35 * k) * (1.0 - abs(fract(bx + lean) - 0.5) * 2.0);\n    let lawn = c4 * vec3<f32>(0.95, 1.12, 0.8) * (0.44 + 0.1 * k) * (0.72 + 0.5 * noise(vec2<f32>(bx * 0.5, p.y * 18.0)));\n    var ground = mix(lawn, mix(c4, c3, 0.35) * 0.7, exp(-max(gd, 0.0) * 34.0) * 0.55);\n    let f = p * (21.0 - 3.0 * k) + k * 7.0;\n    let fh = hash2(floor(f));\n    let fq = fract(f) - 0.3 - 0.4 * fh;\n    let fr = length(fq);\n    let pet = fr - 0.15 * (0.72 + 0.28 * cos(atan2(fq.y, fq.x) * 7.0));\n    ground = mix(ground, cream * 0.85 * near * 1.2, saturate(0.5 - pet * 22.0) * step(fh.x, 0.17));\n    ground = mix(ground, c3 * near * 1.2, saturate(0.5 - (fr - 0.055) * 22.0) * step(fh.x, 0.17));\n    col = mix(col, ground, saturate(0.5 + (gd + blade) * 420.0));\n}\nfor (var j = 0; j < 4; j++) {\n    let k = f32(j);\n    let c = vec2<f32>(sin(t * 0.13 + k * 1.9) * (0.35 + 0.17 * k), 0.12 + 0.07 * k - 0.1 * step(2.0, k) + 0.045 * sin(t * 0.7 + k * 2.4));\n    let q = rotate(p - c, 0.35 * sin(t * 0.4 + k)) / (0.03 + 0.005 * k);\n    let fold = 0.35 + 0.65 * abs(sin(t * 4.2 + k * 1.3));\n    let w = vec2<f32>(abs(q.x) / fold, q.y);\n    let wing = min(length((w - vec2<f32>(0.5, 0.32)) * vec2<f32>(1.0, 1.15)) - 0.5, length(w - vec2<f32>(0.38, -0.35)) - 0.34);\n    let tint = mix(mix(c3, c2, step(0.5, fract(k * 0.5))), c5, step(2.5, k));\n    col = mix(col, tint * (0.95 - 0.35 * smoothstep(-0.12, 0.0, wing)), saturate(0.5 - wing * 14.0) * step(k, 4.0 * butterflies - 0.1));\n    col = mix(col, c1 * 0.3, saturate(0.5 - (length(q * vec2<f32>(3.4, 0.75)) - 0.42) * 14.0) * step(k, 4.0 * butterflies - 0.1));\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-fa782130a0c62b8f",
+        "name": "Easter Egg Hill",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "butterflies",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Painted eggs tucked in the spring grass, with butterflies and tiny daisies.",
+    "id": "easter-egg-hill",
+    "name": "Easter Egg Hill",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "easter",
+      "spring"
+    ],
+    "releasePickFrom": "personal:tom-1:easter-egg-hill"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f7b6cd",
+        "background": "#222c46",
+        "buttonBackground": "#333e5a",
+        "buttonHover": "#44506c",
+        "buttonText": "#fbf8f2"
+      },
+      "settings": {
+        "background": "#222c46"
+      },
+      "shell": {
+        "accent": "#f7b6cd",
+        "accentHover": "#feccdd",
+        "background": "#17213a",
+        "backgroundSecondary": "#222c46",
+        "border": "#435d66",
+        "buttonBackground": "#333e5a",
+        "paneDivider": {
+          "color": "#bf91a8",
+          "thickness": 2.0
+        },
+        "textDim": "#b1b3b8",
+        "textMain": "#fbf8f2"
+      },
+      "statusBar": {
+        "background": "#222c46",
+        "border": "#435d66",
+        "text": "#b1b3b8",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#17213a",
+        "activeBorder": "#f7b6cd",
+        "background": "#222c46",
+        "idleBackground": "#222c46"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bac4dc",
+        "blue": "#f0f5fe",
+        "brightBlack": "#e3ebff",
+        "brightBlue": "#f0f5ff",
+        "brightCyan": "#e6f9ff",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fff0fb",
+        "brightRed": "#fff2f1",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#fff3e3",
+        "cyan": "#e5f9ff",
+        "green": "#e5fde3",
+        "magenta": "#fff0fb",
+        "red": "#fff2f1",
+        "white": "#f6f5f2",
+        "yellow": "#fef3e4"
+      },
+      "background": "#17213a",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbf8f2",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#17213a",
+        "#293973",
+        "#583049",
+        "#17213a"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

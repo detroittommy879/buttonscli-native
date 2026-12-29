@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#14283c",
+        "#24506e",
+        "#5f97ac",
+        "#b9d0cf",
+        "#f3ead8"
+      ],
+      "custom": {
+        "expression": "var col = mix(c5, c4, 0.45) * 0.68;\nfor (var i = 0; i < 7; i++) {\n    let k = f32(i) / 6.0;\n    let ph = t * 0.05 * motion * (1.0 - 0.5 * k) + f32(i) * 1.9;\n    let y = 0.34 - 0.135 * f32(i) + (0.075 - 0.02 * k) * sin(p.x * (2.1 + 0.35 * f32(i)) + ph) + 0.025 * sin(p.x * 5.3 - ph * 1.3);\n    let d = p.y - y;\n    let sheet = mix(mix(c4, c3, smoothstep(0.0, 0.35, k)), mix(c2, c1, smoothstep(0.55, 1.0, k)), smoothstep(0.15, 0.6, k)) * mix(0.72, 1.0, k);\n    col *= 1.0 - 0.42 * depth * (1.0 - smoothstep(0.0, 0.05, d - 0.004)) * step(0.0, d);\n    let grain = 0.97 + 0.06 * noise(p * 210.0 + f32(i) * 9.0);\n    let body = sheet * grain * (0.93 + 0.12 * exp(-max(-d, 0.0) * 9.0)) + c5 * 0.09 * exp(-max(-d, 0.0) * 260.0);\n    col = mix(col, body, 1.0 - smoothstep(-0.0012, 0.0012, d));\n}\nlet final_color = (col) * 0.80;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-4cbecdc4515fc0d1",
+        "name": "Paper Waves",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "motion",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "depth",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Stacked sheets of cut paper in ocean blues, each casting a soft shadow on the next.",
+    "id": "paper-waves",
+    "name": "Paper Waves",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#a7d0da",
+        "background": "#1d2f42",
+        "buttonBackground": "#2e4155",
+        "buttonHover": "#3f5367",
+        "buttonText": "#f1f6f7"
+      },
+      "settings": {
+        "background": "#1d2f42"
+      },
+      "shell": {
+        "accent": "#a7d0da",
+        "accentHover": "#b7e0ea",
+        "background": "#122436",
+        "backgroundSecondary": "#1d2f42",
+        "border": "#585e60",
+        "buttonBackground": "#2e4155",
+        "paneDivider": {
+          "color": "#6b8b98",
+          "thickness": 2.0
+        },
+        "textDim": "#a9b2b9",
+        "textMain": "#f1f6f7"
+      },
+      "statusBar": {
+        "background": "#1d2f42",
+        "border": "#585e60",
+        "text": "#a9b2b9",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#122436",
+        "activeBorder": "#a7d0da",
+        "background": "#1d2f42",
+        "idleBackground": "#1d2f42"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#a4b7ca",
+        "blue": "#badefe",
+        "brightBlack": "#c6dcf3",
+        "brightBlue": "#d3e9ff",
+        "brightCyan": "#b1f3ff",
+        "brightGreen": "#b4f8d4",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffdddf",
+        "brightWhite": "#f4fcfd",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#7dedfe",
+        "green": "#98efc3",
+        "magenta": "#f5c6fe",
+        "red": "#fdcace",
+        "white": "#eaeff0",
+        "yellow": "#efd987"
+      },
+      "background": "#122436",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f1f6f7",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#122436",
+        "#14283c",
+        "#1e415a",
+        "#122436"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

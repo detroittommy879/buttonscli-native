@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#3a1a6b",
+        "#ff5fa2",
+        "#ffcb47",
+        "#25c2b8",
+        "#e7a765"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 0.5, mix(c1, c2, 0.16), smoothstep(-0.6, 0.55, p.y + 0.15 * sin(p.x * 1.8 + 0.6)));\nlet dia = sin((p.x * 5.0 + p.y * 3.2) * 3.14159) * sin((p.x * 5.0 - p.y * 3.2) * 3.14159);\ncol *= 0.88 + 0.2 * smoothstep(-0.02, 0.02, dia);\nfor (var i = 0; i < 6; i++) {\n    let k = f32(i);\n    let x0 = (fract(k * 0.382 + 0.07) - 0.5) * 1.9;\n    let ph = p.y * (15.0 + 3.0 * fract(k * 0.7)) + t * 0.5 * party + k * 2.0;\n    let x = p.x - x0 - 0.028 * sin(ph) - 0.04 * sin(p.y * 3.0 + k);\n    let w = 0.003 + 0.011 * abs(cos(ph));\n    let end = -0.32 + 0.45 * fract(k * 0.618);\n    let tint = mix(mix(c2, c3, step(0.33, fract(k * 0.29))), c4, step(0.66, fract(k * 0.29)));\n    col = mix(col, tint * (0.5 + 0.3 * cos(ph) * sign(sin(ph))), saturate(0.5 - (abs(x) - w) * 500.0) * step(end, p.y) * streamers * 0.85);\n}\nfor (var i = 0; i < 2; i++) {\n    let k = f32(i);\n    let s = 3.7 - 1.1 * k;\n    let g = vec2<f32>(p.x * s + k * 0.45, p.y * s * 1.05 + 0.1 * sin(t * 0.4 * party + k * 2.0) + k * 0.5 + 0.35);\n    let odd = fract(floor(g.y) * 0.5) * 1.0;\n    let gg = g + vec2<f32>(odd, 0.0);\n    let id = floor(gg);\n    let h = hash2(id + 5.0 + k * 9.0);\n    var q = fract(gg) - 0.5 - (h - 0.5) * 0.14;\n    q = rotate(q, (h.x - 0.5) * 0.9 + 0.12 * sin(t * 0.7 * party + h.y * 20.0));\n    let aa = 420.0 / s;\n    let near = 0.55 + 0.4 * k;\n    if h.y > 0.5 {\n        let ax = abs(q.x);\n        // plumes\n        for (var j = 0; j < 3; j++) {\n            let m = f32(j) - 1.0;\n            let f = rotate(q - vec2<f32>(m * 0.05, 0.05), -m * 0.42 + 0.05 * sin(t * 1.2 * party + m));\n            let v = f.y / 0.3;\n            let pl = max(abs(f.x) - 0.052 * sqrt(saturate(v * (1.05 - v) * 4.0)), max(-f.y, f.y - 0.31));\n            let tint = mix(mix(c4, c2, step(0.0, m)), c3, step(0.5, m));\n            col = mix(col, tint * (0.5 + 0.35 * abs(sin(f.y * 70.0 - ax * 60.0))) * near, saturate(0.5 - pl * aa));\n        }\n        let lobe = length(vec2<f32>(ax - 0.12, (q.y - 0.02 - 0.35 * ax) * 1.25)) - 0.125;\n        let mask = smin(lobe, length(q * vec2<f32>(1.0, 1.4)) - 0.07, 0.07);\n        let eye = length(vec2<f32>(ax - 0.12, (q.y - 0.02 - 0.3 * ax) * 1.9)) - 0.055;\n        var face = mix(c2, c4, step(0.75, h.y)) * (0.62 + 1.2 * q.y);\n        face = mix(face, c3, saturate(0.5 - (abs(max(mask, -eye) + 0.018) - 0.007) * aa));\n        col = mix(col, face * near, saturate(0.5 - max(mask, -eye) * aa));\n        let gem = length(q - vec2<f32>(0.0, 0.075)) - 0.022;\n        col = mix(col, vec3<f32>(0.95) * near, saturate(0.5 - gem * aa));\n    } else {\n        // hamantaschen: a folded triangle with jam in the middle\n        let tri = max(abs(q.x) * 0.866 + q.y * 0.5, -q.y) - 0.115;\n        let cookie = tri - 0.05 + 0.02 * smoothstep(0.1, 0.25, length(q));\n        let jam = max(abs(q.x) * 0.866 + q.y * 0.5, -q.y) - 0.035 + 0.008 * sin(atan2(q.y, q.x) * 9.0);\n        let fold = 0.62 + 0.3 * smoothstep(0.0, 0.12, tri + 0.12) - 0.25 * smoothstep(0.02, 0.06, cookie + 0.06);\n        var bake = c5 * fold * (0.92 + 0.16 * noise(q * 60.0));\n        bake = mix(bake, mix(c2, c1, 0.45) * (0.7 + 1.6 * max(q.y, 0.0)), saturate(0.5 - jam * aa));\n        col = mix(col, bake * near, saturate(0.5 - cookie * aa));\n    }\n}\nfor (var j = 0; j < 3; j++) {\n    let k = f32(j);\n    let z = 16.0 - 3.5 * k;\n    let g = vec2<f32>(p.x * z + 0.4 * sin(t * 0.4 + p.y * 2.0 + k), p.y * z + t * (0.5 + 0.2 * k) * party) + k * 5.3;\n    let h = hash2(floor(g));\n    let q = rotate(fract(g) - 0.3 - 0.4 * h, t * (h.y - 0.5) * 2.0);\n    let d = mix(length(q) - 0.07, max(abs(q.x) - 0.09, abs(q.y) - 0.035), step(0.5, fract(h.x * 13.0)));\n    let tint = mix(mix(c2, c3, step(0.35, h.y)), c4, step(0.7, h.y));\n    col = mix(col, tint, saturate(0.5 - d * 24.0) * step(h.x, 0.26) * 0.75);\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-8fa44aea9ff360c0",
+        "name": "Purim Carnival",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "party",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "streamers",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Feathered masks, three-corner hamantaschen cookies and curling streamers for Purim.",
+    "id": "purim-carnival",
+    "name": "Purim Carnival",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "jewish-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:purim-carnival"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffcb47",
+        "background": "#251742",
+        "buttonBackground": "#362956",
+        "buttonHover": "#473a69",
+        "buttonText": "#fbf3ff"
+      },
+      "settings": {
+        "background": "#251742"
+      },
+      "shell": {
+        "accent": "#ffcb47",
+        "accentHover": "#fee09b",
+        "background": "#1b0c36",
+        "backgroundSecondary": "#251742",
+        "border": "#643461",
+        "buttonBackground": "#362956",
+        "paneDivider": {
+          "color": "#c69b43",
+          "thickness": 2.0
+        },
+        "textDim": "#b2a8bf",
+        "textMain": "#fbf3ff"
+      },
+      "statusBar": {
+        "background": "#251742",
+        "border": "#643461",
+        "text": "#b2a8bf",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1b0c36",
+        "activeBorder": "#ffcb47",
+        "background": "#251742",
+        "idleBackground": "#251742"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#b5b0c9",
+        "blue": "#edf7ff",
+        "brightBlack": "#dcd6f3",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d8feff",
+        "brightGreen": "#e2ffdf",
+        "brightMagenta": "#fff0fa",
+        "brightRed": "#fef2ef",
+        "brightWhite": "#fcf9fe",
+        "brightYellow": "#fff4de",
+        "cyan": "#d8feff",
+        "green": "#e1ffdf",
+        "magenta": "#fff0fa",
+        "red": "#fff2ef",
+        "white": "#f7f3f9",
+        "yellow": "#fff4de"
+      },
+      "background": "#1b0c36",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbf3ff",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1b0c36",
+        "#3a1a6b",
+        "#7a074e",
+        "#1b0c36"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

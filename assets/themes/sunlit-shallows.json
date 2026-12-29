@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#06262f",
+        "#0f5560",
+        "#3ba3a0",
+        "#a8e0cf",
+        "#f1fbf0"
+      ],
+      "custom": {
+        "expression": "let o = p - vec2<f32>(-0.25, 1.15);\nlet ang = atan2(o.x, -o.y) * 10.0;\nlet s1 = noise(vec2<f32>(ang + t * 0.05 * drift, 1.0));\nlet s2 = noise(vec2<f32>(ang * 2.6 - t * 0.07 * drift, 4.0));\nlet beam = smoothstep(0.3, 0.9, s1 * 0.62 + s2 * 0.38);\nlet up = smoothstep(-0.55, 0.55, p.y);\nvar col = mix(c1, c2, up * up * 0.9 + 0.08);\ncol += c3 * beam * rays * 0.42 * up * exp(-abs(p.x + 0.2) * 0.8);\nlet q = vec2<f32>(p.x * 3.0, 0.5 / (0.56 - min(p.y, 0.5)) * 1.6);\nlet v = voronoi(q + 0.6 * vec2<f32>(noise(q * 1.3 + t * 0.12), noise(q * 1.3 + 7.0 - t * 0.1)));\ncol += c4 * 0.22 * exp(-v.y * 9.0) * smoothstep(0.24, 0.5, p.y) * rays;\nlet bed = -0.4 + 0.07 * noise(vec2<f32>(p.x * 2.3, 2.0));\ncol = mix(col, mix(c1 * 0.8, c2 * 0.75, noise(vec2<f32>(p.x * 6.0, p.y * 24.0)) * 0.6 + 0.25 * beam), 0.85 * (1.0 - smoothstep(bed - 0.05, bed + 0.03, p.y)));\nvar snow = 0.0;\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i) / f32(4 - 1);\n    let z = mix(24.0, 6.0, sqrt(k));\n    let v = 0.012 * mix(0.25, 1.0, k * k);\n    var g = vec2<f32>(p.x - 1.5 * v * t, p.y + v * t) * z + vec2<f32>(k * 57.3 + 0.0, 0.0);\n    g.y += 11.0 * hash(vec2<f32>(floor(g.x), k * 40.0 + 3.0));\n    let h = hash2(floor(g) + k * 91.0);\n    let d = length(fract(g) - 0.5 - (h - 0.5) * 0.36 - vec2<f32>(0.07 * sin(t * (0.3 + 0.4 * h.y) + h.x * 40.0), 0.0));\n    let b = abs(k - 0.6) * 0.5;\n    let s = 0.06 * (0.5 + 0.7 * h.y);\n    snow += (1.0 - smoothstep(s * (0.6 - b), s * (1.3 + b), d)) * step(fract(h.x * 7.3 + h.y * 3.1), 0.3) * mix(0.4, 0.5, k) / (1.0 + 2.0 * b);\n}\ncol += c5 * snow * 0.22 * (0.3 + beam * up);\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-89185e57c137613d",
+        "name": "Sunlit Shallows",
+        "variables": [
+          {
+            "max": 1.6,
+            "min": 0.0,
+            "name": "rays",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drift",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Beams of light tilt down through clear teal water past drifting specks.",
+    "id": "sunlit-shallows",
+    "name": "Sunlit Shallows",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "summer",
+      "water"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#7fdcca",
+        "background": "#122d35",
+        "buttonBackground": "#243f48",
+        "buttonHover": "#35515a",
+        "buttonText": "#eafaf5"
+      },
+      "settings": {
+        "background": "#122d35"
+      },
+      "shell": {
+        "accent": "#7fdcca",
+        "accentHover": "#8fedda",
+        "background": "#06222a",
+        "backgroundSecondary": "#122d35",
+        "border": "#375867",
+        "buttonBackground": "#243f48",
+        "paneDivider": {
+          "color": "#4f928a",
+          "thickness": 2.0
+        },
+        "textDim": "#a1b4b4",
+        "textMain": "#eafaf5"
+      },
+      "statusBar": {
+        "background": "#122d35",
+        "border": "#375867",
+        "text": "#a1b4b4",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#06222a",
+        "activeBorder": "#7fdcca",
+        "background": "#122d35",
+        "idleBackground": "#122d35"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#93b0ba",
+        "blue": "#b8defe",
+        "brightBlack": "#b5d8e3",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a7f6fe",
+        "brightGreen": "#b9f8cf",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffded7",
+        "brightWhite": "#f5fcfa",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#7ceef9",
+        "green": "#9eeebc",
+        "magenta": "#f5c6fe",
+        "red": "#feccc2",
+        "white": "#e3f3ee",
+        "yellow": "#efd987"
+      },
+      "background": "#06222a",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#eafaf5",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#06222a",
+        "#06262f",
+        "#0c434d",
+        "#06222a"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

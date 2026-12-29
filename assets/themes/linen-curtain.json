@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#4a4238",
+        "#8f7f6a",
+        "#d8c3a0",
+        "#a9b8b0",
+        "#f7eedc"
+      ],
+      "custom": {
+        "expression": "let b = breeze * (0.5 + 0.5 * noise(vec2<f32>(p.x * 0.8 - t * 0.12, 2.0)));\nlet y = 0.5 - p.y;\nlet x = p.x + b * 0.05 * y * sin(p.x * 2.4 - t * 0.3) + 0.018 * sin(p.y * 3.0 + p.x * 5.0);\nlet f = x * 24.0 + 2.2 * sin(x * 3.1 + 1.0) + 0.9 * sin(x * 7.3) + b * 0.7 * y * sin(t * 0.25 + x * 4.0);\nlet fold = 0.5 + 0.5 * sin(f);\nlet slope = cos(f);\nlet win = p + vec2<f32>(0.012 * slope, 0.0);\nlet bars = min(abs(fract(win.x * 1.35 + 0.18) - 0.5) / 1.35, abs(win.y - 0.08));\nlet light = smoothstep(0.008, 0.05, bars) * (0.75 + 0.25 * noise(win * 2.2 + vec2<f32>(t * 0.03, 0.0)));\nvar col = mix(c1, c2, 0.35 + 0.45 * fold);\ncol = mix(col, mix(c3, c5, 0.35 * fold) * 0.84, light * sun * (0.34 + 0.4 * fold));\ncol = mix(col, c4 * 0.62, 0.22 * smoothstep(0.1, 0.5, noise(win * 3.0 + 5.0)) * light);\ncol *= 0.9 + 0.13 * slope;\ncol *= 0.965 + 0.07 * noise(vec2<f32>(x * 330.0, p.y * 40.0)) * noise(vec2<f32>(x * 40.0, p.y * 330.0)) * 2.0;\ncol *= 0.86 + 0.2 * smoothstep(-0.5, 0.4, p.y);\ncol = mix(vec3<f32>(dot(col, vec3<f32>(0.3, 0.6, 0.1))), col, 1.5);\ncol = max((col - 0.42) * 1.25 + 0.42, vec3<f32>(0.0));\nlet final_color = (col) * 0.85;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-e9fed2fe6a6099da",
+        "name": "Linen Curtain",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 1.4,
+            "min": 0.2,
+            "name": "sun",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "A thin linen curtain breathes in front of a bright window.",
+    "id": "linen-curtain",
+    "name": "Linen Curtain",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "summer"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e8d2ac",
+        "background": "#38332d",
+        "buttonBackground": "#4b453f",
+        "buttonHover": "#5d5750",
+        "buttonText": "#fbf7ef"
+      },
+      "settings": {
+        "background": "#38332d"
+      },
+      "shell": {
+        "accent": "#e8d2ac",
+        "accentHover": "#f9e2bc",
+        "background": "#2d2822",
+        "backgroundSecondary": "#38332d",
+        "border": "#5a5c55",
+        "buttonBackground": "#4b453f",
+        "paneDivider": {
+          "color": "#9d8e75",
+          "thickness": 2.0
+        },
+        "textDim": "#b9b4ad",
+        "textMain": "#fbf7ef"
+      },
+      "statusBar": {
+        "background": "#38332d",
+        "border": "#5a5c55",
+        "text": "#b9b4ad",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#2d2822",
+        "activeBorder": "#e8d2ac",
+        "background": "#38332d",
+        "idleBackground": "#38332d"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#c9b7a3",
+        "blue": "#b8defe",
+        "brightBlack": "#ead6bd",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffded7",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#fee3ab",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#feccc2",
+        "white": "#f2eee6",
+        "yellow": "#f9d486"
+      },
+      "background": "#2d2822",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbf7ef",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#2d2822",
+        "#453d33",
+        "#463b2c",
+        "#2d2822"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

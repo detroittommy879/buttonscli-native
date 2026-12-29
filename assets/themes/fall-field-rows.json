@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2e1c26",
+        "#7a2f3a",
+        "#d3a04a",
+        "#6e6a7f",
+        "#f4dcb8"
+      ],
+      "custom": {
+        "expression": "let hz = 0.08;\nvar col = mix(mix(c5, c3, 0.45) * 0.8, mix(c4, c1, 0.3) * 0.86, smoothstep(hz, 0.45, p.y));\nlet a = cloud(vec2<f32>(p.x * 1.1 + t * 0.008, p.y * 6.0));\ncol = mix(col, mix(c5, c2, 0.4) * 0.72, 0.4 * smoothstep(0.5, 0.78, a));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i) / f32(3 - 1);\n    let x = p.x * (1.0 - 0.25 * k) + t * 0.0 * (0.3 + k) + f32(i) * 7.3 + 0.0;\n    let y = 0.17 - 0.04 * f32(i) + 0.12 * (noise(vec2<f32>(x * 1.5, f32(i) * 3.0)) - 0.5) + 0.12 * 0.3 * (noise(vec2<f32>(x * 1.5 * 3.3, f32(i) * 5.0)) - 0.5);\n    let d = y - p.y;\n    let body = mix(mix(c4, c5, 0.25) * 0.75, mix(c1, c4, 0.4), k);\n    col = mix(col, mix(body, mix(c5, c3, 0.4) * 0.72, 0.5 * (1.0 - 0.7 * k) * smoothstep(0.0, 0.1, d)), smoothstep(-0.0015, 0.0015, d));\n}\nlet g = max(hz - p.y, 0.001);\nlet z = 0.2 / g;\nlet wx = (p.x + 0.12) * z * 1.9 + 0.12 * z;\nlet wz = z * 3.0 + t * 0.12 * travel;\nlet row = abs(fract(wx) - 0.5) * 2.0;\nlet id = floor(wx);\nlet bush = 0.6 * noise(vec2<f32>(wx * 7.0, wz * 2.2)) + 0.4 * noise(vec2<f32>(wx * 19.0, wz * 7.0));\nlet vine = smoothstep(0.22, 0.56, 1.0 - row + 0.22 * (bush - 0.5));\nlet hue = noise(vec2<f32>(id * 3.7, wz * 0.16 + 2.0));\nlet light = 0.5 + 0.5 * smoothstep(-0.6, 0.6, (fract(wx) - 0.5) * 2.0 + 0.8 * (bush - 0.5));\nlet leaf = mix(c2, c3, smoothstep(0.3, 0.75, hue + 0.25 * (bush - 0.5))) * (0.35 + 0.6 * light);\nlet soil = mix(c1, mix(c3, c4, 0.4), 0.3 + 0.25 * noise(vec2<f32>(wx * 3.0, wz * 9.0))) * 0.72;\nvar land = mix(soil * (0.65 + 0.35 * smoothstep(0.75, 1.0, row)), leaf, vine);\nland = mix(land, mix(c5, c3, 0.4) * 0.66, haze * exp(-g * 8.0));\ncol = mix(col, land, smoothstep(0.0, 0.004, hz - p.y));\nlet final_color = (col) * 0.78;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-44a8b51a22557cbf",
+        "name": "Fall Field Rows",
+        "variables": [
+          {
+            "max": 1.0,
+            "min": 0.0,
+            "name": "haze",
+            "value": 0.6
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "travel",
+            "value": 0.6
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Wine-red and gold rows run toward low evening hills.",
+    "id": "fall-field-rows",
+    "name": "Fall Field Rows",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "fall"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#dfae62",
+        "background": "#31222a",
+        "buttonBackground": "#44333c",
+        "buttonHover": "#55444d",
+        "buttonText": "#f9f1ea"
+      },
+      "settings": {
+        "background": "#31222a"
+      },
+      "shell": {
+        "accent": "#dfae62",
+        "accentHover": "#f0be72",
+        "background": "#26171f",
+        "backgroundSecondary": "#31222a",
+        "border": "#5e414a",
+        "buttonBackground": "#44333c",
+        "paneDivider": {
+          "color": "#957247",
+          "thickness": 2.0
+        },
+        "textDim": "#b5aba9",
+        "textMain": "#f9f1ea"
+      },
+      "statusBar": {
+        "background": "#31222a",
+        "border": "#5e414a",
+        "text": "#b5aba9",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#26171f",
+        "activeBorder": "#dfae62",
+        "background": "#31222a",
+        "idleBackground": "#31222a"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bca2af",
+        "blue": "#b8defe",
+        "brightBlack": "#e6c7d6",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffded7",
+        "brightWhite": "#fef9f5",
+        "brightYellow": "#ffe3ab",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc2",
+        "white": "#f5ede6",
+        "yellow": "#f9d486"
+      },
+      "background": "#26171f",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f9f1ea",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#26171f",
+        "#2e1c26",
+        "#5d2731",
+        "#26171f"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

@@ -2000,5 +2000,541 @@
     ],
     "layout": "",
     "visible_panes": 0
+  },
+  {
+    "name": "Quiet Hours / Rain",
+    "theme_id": "after-the-rain",
+    "app_theme_id": "after-the-rain",
+    "terminal_theme_id": "after-the-rain",
+    "gradient_theme_id": "after-the-rain",
+    "effects_theme_id": "after-the-rain",
+    "panes": [
+      {
+        "theme_id": "after-the-rain",
+        "font": null
+      },
+      {
+        "theme_id": "beads-on-a-leaf",
+        "font": null
+      },
+      {
+        "theme_id": "evening-train",
+        "font": null
+      },
+      {
+        "theme_id": "pond-rain",
+        "font": null
+      },
+      {
+        "theme_id": "rain-in-the-pines",
+        "font": null
+      },
+      {
+        "theme_id": "rain-on-slate",
+        "font": null
+      },
+      {
+        "theme_id": "rain-on-the-window",
+        "font": null
+      },
+      {
+        "theme_id": "soft-gray-rain",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Quiet Hours / Snow",
+    "theme_id": "alpine-hush",
+    "app_theme_id": "alpine-hush",
+    "terminal_theme_id": "alpine-hush",
+    "gradient_theme_id": "alpine-hush",
+    "effects_theme_id": "alpine-hush",
+    "panes": [
+      {
+        "theme_id": "alpine-hush",
+        "font": null
+      },
+      {
+        "theme_id": "cabin-light",
+        "font": null
+      },
+      {
+        "theme_id": "frost-on-the-pane",
+        "font": null
+      },
+      {
+        "theme_id": "looking-up-at-snow",
+        "font": null
+      },
+      {
+        "theme_id": "northern-quiet",
+        "font": null
+      },
+      {
+        "theme_id": "rose-dawn-snow",
+        "font": null
+      },
+      {
+        "theme_id": "snow-on-the-ridge",
+        "font": null
+      },
+      {
+        "theme_id": "snowfield-at-dusk",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Quiet Hours / Fall",
+    "theme_id": "amber-canopy",
+    "app_theme_id": "amber-canopy",
+    "terminal_theme_id": "amber-canopy",
+    "gradient_theme_id": "amber-canopy",
+    "effects_theme_id": "amber-canopy",
+    "panes": [
+      {
+        "theme_id": "amber-canopy",
+        "font": null
+      },
+      {
+        "theme_id": "copper-hills",
+        "font": null
+      },
+      {
+        "theme_id": "fall-field-rows",
+        "font": null
+      },
+      {
+        "theme_id": "harvest-moon",
+        "font": null
+      },
+      {
+        "theme_id": "maple-drift",
+        "font": null
+      },
+      {
+        "theme_id": "october-birches",
+        "font": null
+      },
+      {
+        "theme_id": "pampas",
+        "font": null
+      },
+      {
+        "theme_id": "warm-cider",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Quiet Hours / Spring",
+    "theme_id": "april-sky",
+    "app_theme_id": "april-sky",
+    "terminal_theme_id": "april-sky",
+    "gradient_theme_id": "april-sky",
+    "effects_theme_id": "april-sky",
+    "panes": [
+      {
+        "theme_id": "april-sky",
+        "font": null
+      },
+      {
+        "theme_id": "bluebell-wood",
+        "font": null
+      },
+      {
+        "theme_id": "green-shade",
+        "font": null
+      },
+      {
+        "theme_id": "magnolia",
+        "font": null
+      },
+      {
+        "theme_id": "petals-at-dusk",
+        "font": null
+      },
+      {
+        "theme_id": "rolling-green",
+        "font": null
+      },
+      {
+        "theme_id": "spring-creek",
+        "font": null
+      },
+      {
+        "theme_id": "willow",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Quiet Hours / Storm",
+    "theme_id": "behind-the-clouds",
+    "app_theme_id": "behind-the-clouds",
+    "terminal_theme_id": "behind-the-clouds",
+    "gradient_theme_id": "behind-the-clouds",
+    "effects_theme_id": "behind-the-clouds",
+    "panes": [
+      {
+        "theme_id": "behind-the-clouds",
+        "font": null
+      },
+      {
+        "theme_id": "city-in-the-storm",
+        "font": null
+      },
+      {
+        "theme_id": "heat-lightning",
+        "font": null
+      },
+      {
+        "theme_id": "monsoon-evening",
+        "font": null
+      },
+      {
+        "theme_id": "rolling-thunder",
+        "font": null
+      },
+      {
+        "theme_id": "shelf-cloud",
+        "font": null
+      },
+      {
+        "theme_id": "storm-clearing",
+        "font": null
+      },
+      {
+        "theme_id": "storm-window",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Quiet Hours / Geometry",
+    "theme_id": "brass-fans",
+    "app_theme_id": "brass-fans",
+    "terminal_theme_id": "brass-fans",
+    "gradient_theme_id": "brass-fans",
+    "effects_theme_id": "brass-fans",
+    "panes": [
+      {
+        "theme_id": "brass-fans",
+        "font": null
+      },
+      {
+        "theme_id": "dot-field",
+        "font": null
+      },
+      {
+        "theme_id": "orbit-rings",
+        "font": null
+      },
+      {
+        "theme_id": "paper-waves",
+        "font": null
+      },
+      {
+        "theme_id": "quiet-light",
+        "font": null
+      },
+      {
+        "theme_id": "sand-terraces",
+        "font": null
+      },
+      {
+        "theme_id": "slate-herringbone",
+        "font": null
+      },
+      {
+        "theme_id": "soft-cubes",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Quiet Hours / Summer",
+    "theme_id": "dune-grass",
+    "app_theme_id": "dune-grass",
+    "terminal_theme_id": "dune-grass",
+    "gradient_theme_id": "dune-grass",
+    "effects_theme_id": "dune-grass",
+    "panes": [
+      {
+        "theme_id": "dune-grass",
+        "font": null
+      },
+      {
+        "theme_id": "fireflies-at-the-treeline",
+        "font": null
+      },
+      {
+        "theme_id": "lake-at-sunrise",
+        "font": null
+      },
+      {
+        "theme_id": "open-water",
+        "font": null
+      },
+      {
+        "theme_id": "patio-lights",
+        "font": null
+      },
+      {
+        "theme_id": "red-rock-evening",
+        "font": null
+      },
+      {
+        "theme_id": "slow-cumulus",
+        "font": null
+      },
+      {
+        "theme_id": "sunlit-shallows",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Cozy Seasons / Jewish holidays",
+    "theme_id": "almond-blossom",
+    "app_theme_id": "almond-blossom",
+    "terminal_theme_id": "almond-blossom",
+    "gradient_theme_id": "almond-blossom",
+    "effects_theme_id": "almond-blossom",
+    "panes": [
+      {
+        "theme_id": "almond-blossom",
+        "font": null
+      },
+      {
+        "theme_id": "dreidels-and-gelt",
+        "font": null
+      },
+      {
+        "theme_id": "hanukkah-menorah",
+        "font": null
+      },
+      {
+        "theme_id": "parting-sea",
+        "font": null
+      },
+      {
+        "theme_id": "purim-carnival",
+        "font": null
+      },
+      {
+        "theme_id": "rosh-hashanah-honey",
+        "font": null
+      },
+      {
+        "theme_id": "simchat-torah-flags",
+        "font": null
+      },
+      {
+        "theme_id": "sukkot-night",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Cozy Seasons / Summer",
+    "theme_id": "beach-from-above",
+    "app_theme_id": "beach-from-above",
+    "terminal_theme_id": "beach-from-above",
+    "gradient_theme_id": "beach-from-above",
+    "effects_theme_id": "beach-from-above",
+    "panes": [
+      {
+        "theme_id": "beach-from-above",
+        "font": null
+      },
+      {
+        "theme_id": "campfire-smores",
+        "font": null
+      },
+      {
+        "theme_id": "county-fair",
+        "font": null
+      },
+      {
+        "theme_id": "firefly-jars",
+        "font": null
+      },
+      {
+        "theme_id": "lavender-evening",
+        "font": null
+      },
+      {
+        "theme_id": "lily-pad-pond",
+        "font": null
+      },
+      {
+        "theme_id": "sunflower-field",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Cozy Seasons / World holidays",
+    "theme_id": "diwali-diyas",
+    "app_theme_id": "diwali-diyas",
+    "terminal_theme_id": "diwali-diyas",
+    "gradient_theme_id": "diwali-diyas",
+    "effects_theme_id": "diwali-diyas",
+    "panes": [
+      {
+        "theme_id": "diwali-diyas",
+        "font": null
+      },
+      {
+        "theme_id": "holi-colors",
+        "font": null
+      },
+      {
+        "theme_id": "kwanzaa-kinara",
+        "font": null
+      },
+      {
+        "theme_id": "lunar-new-year",
+        "font": null
+      },
+      {
+        "theme_id": "mardi-gras-beads",
+        "font": null
+      },
+      {
+        "theme_id": "marigold-altar",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Cozy Seasons / Muslim holidays",
+    "theme_id": "eid-al-adha-desert",
+    "app_theme_id": "eid-al-adha-desert",
+    "terminal_theme_id": "eid-al-adha-desert",
+    "gradient_theme_id": "eid-al-adha-desert",
+    "effects_theme_id": "eid-al-adha-desert",
+    "panes": [
+      {
+        "theme_id": "eid-al-adha-desert",
+        "font": null
+      },
+      {
+        "theme_id": "eid-evening",
+        "font": null
+      },
+      {
+        "theme_id": "eight-point-stars",
+        "font": null
+      },
+      {
+        "theme_id": "hijri-new-year",
+        "font": null
+      },
+      {
+        "theme_id": "mawlid-lights",
+        "font": null
+      },
+      {
+        "theme_id": "peace-until-dawn",
+        "font": null
+      },
+      {
+        "theme_id": "ramadan-lanterns",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Cozy Seasons / Christmas",
+    "theme_id": "fireside-stockings",
+    "app_theme_id": "fireside-stockings",
+    "terminal_theme_id": "fireside-stockings",
+    "gradient_theme_id": "fireside-stockings",
+    "effects_theme_id": "fireside-stockings",
+    "panes": [
+      {
+        "theme_id": "fireside-stockings",
+        "font": null
+      },
+      {
+        "theme_id": "gingerbread-lane",
+        "font": null
+      },
+      {
+        "theme_id": "glass-ornaments",
+        "font": null
+      },
+      {
+        "theme_id": "poinsettia-garden",
+        "font": null
+      },
+      {
+        "theme_id": "sleigh-over-town",
+        "font": null
+      },
+      {
+        "theme_id": "snow-globe",
+        "font": null
+      },
+      {
+        "theme_id": "twinkle-light-swags",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
+  },
+  {
+    "name": "Cozy Seasons / Everyday",
+    "theme_id": "gingham-picnic",
+    "app_theme_id": "gingham-picnic",
+    "terminal_theme_id": "gingham-picnic",
+    "gradient_theme_id": "gingham-picnic",
+    "effects_theme_id": "gingham-picnic",
+    "panes": [
+      {
+        "theme_id": "gingham-picnic",
+        "font": null
+      },
+      {
+        "theme_id": "lemon-grove",
+        "font": null
+      },
+      {
+        "theme_id": "soap-bubbles",
+        "font": null
+      },
+      {
+        "theme_id": "soccer-saturday",
+        "font": null
+      }
+    ],
+    "layout": "grid",
+    "visible_panes": 4
   }
 ]

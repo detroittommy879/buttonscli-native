@@ -1,0 +1,233 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#6d74b8",
+        "#ffc3a0",
+        "#f6ecdf",
+        "#4f9468",
+        "#ef7fa0"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c5, .18) * .82, c1 * .62, smoothstep(-.16, .4, p.y));\nlet sd = length((p - vec2<f32>(-.18, -.02)) * vec2<f32>(1.0, 1.05));\ncol += c2 * exp(-sd * 4.0) * .3;\ncol = mix(col, mix(c2, c3, .55) * .95, saturate(.5 - (sd - .085) * 400.0) * .8);\nlet puff = noise(vec2<f32>(p.x * 2.4 + .012 * t, p.y * 11.0));\ncol = mix(col, mix(c2, c5, .35) * .78, smoothstep(.55, .9, puff) * smoothstep(.0, .15, p.y) * .5);\nfor (var i = 0; i < 2; i++) {\n let k = f32(i);\n let top = -.02 - .07 * k + .045 * sin(p.x * (2.3 + k) + k * 2.6) + .012 * noise(vec2<f32>(p.x * 34.0, k));\n col = mix(col, mix(c4, mix(c2, c1, .5), .62 - .3 * k) * .62, saturate(.5 + (top - p.y) * 400.0));\n}\nfor (var i = 0; i < 3; i++) {\n let k = f32(i);\n let top = -.15 - .115 * k + .02 * sin(p.x * 3.0 + k * 2.0);\n let near = .62 + .17 * k;\n let s = 5.0 - 1.0 * k;\n let dir = 1.0 - 2.0 * fract(k * .5) * 2.0;\n let gx = p.x * s * dir - t * .13 * hop_speed * (1.0 + .25 * k) + k * .4;\n let id = floor(gx);\n let h = hash2(vec2<f32>(id, 9.0 + k));\n let ph = fract(t * .55 * hop_speed + h.y);\n let hop = 4.0 * ph * (1.0 - ph);\n let ground = -.15 - .115 * k + .02 * sin(p.x * 3.0 + k * 2.0);\n var q = vec2<f32>(fract(gx) - .5, (p.y - ground) * s - .15 - .16 * hop);\n q = rotate(q, .35 * (ph - .5));\n let aa = 420.0 / s;\n let body = length((q - vec2<f32>(-.02, .0)) * vec2<f32>(.8, 1.1)) - .125;\n let haunch = length(q - vec2<f32>(-.085, -.025)) - .092;\n let head = length((q - vec2<f32>(.14, .115)) * vec2<f32>(.92, 1.05)) - .072;\n let flop = .25 * hop;\n let ear1 = sd_segment(q, vec2<f32>(.12, .17), vec2<f32>(.075 - .09 * flop, .315 - .12 * flop)) - .023;\n let ear2 = sd_segment(q, vec2<f32>(.145, .175), vec2<f32>(.14 - .11 * flop, .33 - .12 * flop)) - .022;\n let leg = min(sd_segment(q, vec2<f32>(.07, -.07), vec2<f32>(.1 + .05 * hop, -.135)) - .02, sd_segment(q, vec2<f32>(-.09, -.1), vec2<f32>(-.02 - .16 * hop, -.13)) - .024);\n let bun = min(min(smin(smin(body, head, .05), haunch, .02), min(ear1, ear2)), leg);\n let coat = mix(mix(c3, vec3<f32>(.62, .45, .34), step(.45, h.x)), vec3<f32>(.5, .47, .5), step(.78, h.x));\n var fur = coat * (.7 + .3 * smoothstep(-.12, .2, q.y)) * (1.0 - .18 * smoothstep(.012, .0, abs(haunch)));\n fur = mix(fur, c5 * .9, saturate(.5 - (ear2 + .012) * aa) * .7);\n let eye = length(q - vec2<f32>(.165, .135)) - .0115;\n fur = mix(fur, c1 * .2, saturate(.5 - eye * aa));\n fur = mix(fur, c5, saturate(.5 - (length(q - vec2<f32>(.215, .11)) - .012) * aa));\n let here = step(.32, fract(h.x * 7.0));\n col = mix(col, vec3<f32>(.98, .95, .92) * near, saturate(.5 - (length(q - vec2<f32>(-.185, .01)) - .045) * aa) * here);\n col = mix(col, fur * near, saturate(.5 - bun * aa) * here);\n let tz = 13.0 - 2.4 * k;\n let bend = .12 * sin(t * .8 * breeze + p.x * 4.0 + k * 1.5) * saturate((p.y - top) * 9.0);\n let ux = p.x * tz + k * .7 + bend;\n let uh = hash2(vec2<f32>(floor(ux), 21.0 + k));\n let u = vec2<f32>(fract(ux) - .5 + .3 * (uh.y - .5), (p.y - top) * tz - .42 - .4 * uh.y);\n let stem = max(abs(u.x) - .022, u.y);\n let cup = max(length((u - vec2<f32>(.0, .1)) * vec2<f32>(1.15, .85)) - .17, u.y - .12 - .09 * abs(cos(u.x * 17.0)));\n let has = step(uh.x, .5);\n col = mix(col, c4 * .75 * near, saturate(.5 - stem * 30.0) * has);\n let petal = mix(mix(c5, c2, step(.4, uh.y)), mix(c1, c5, .45), step(.75, uh.y));\n col = mix(col, petal * near * (.72 + .35 * abs(sin(u.x * 11.0 + .8))), saturate(.5 - cup * 30.0) * has);\n let bx = p.x * (88.0 - 17.0 * k) + bend * 6.0;\n let blade = .032 * (.3 + hash(vec2<f32>(floor(bx), k + 5.0))) * (1.0 + .4 * k) * (1.0 - abs(fract(bx) - .5) * 2.0);\n let gd = top - p.y;\n let lawn = mix(c4, c2, .3 * exp(-max(gd, .0) * 28.0)) * (.44 + .08 * k) * (.7 + .5 * noise(vec2<f32>(bx * .45, p.y * 14.0)));\n col = mix(col, lawn, saturate(.5 + (gd + blade) * 420.0));\n}\nlet final_color = clamp(col, vec3<f32>(.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(.3, .6, .1)) - .36, .0) * 2.0), strength);",
+        "id": "shader-6328ecd7a0ed0e08",
+        "name": "Bunny Meadow",
+        "variables": [
+          {
+            "max": 2.5,
+            "min": 0.0,
+            "name": "hop_speed",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.3
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Bunnies hop through tulips and tall grass at sunrise.",
+    "id": "bunny-meadow",
+    "name": "Bunny Meadow",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "easter",
+      "spring",
+      "animals"
+    ],
+    "releasePickFrom": "personal:tom-1:bunny-meadow"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffc3a0",
+        "background": "#232846",
+        "buttonBackground": "#353a5a",
+        "buttonHover": "#454c6c",
+        "buttonText": "#fcf6ee"
+      },
+      "settings": {
+        "background": "#232846"
+      },
+      "shell": {
+        "accent": "#ffc3a0",
+        "accentHover": "#ffdac5",
+        "background": "#191d3a",
+        "backgroundSecondary": "#232846",
+        "border": "#465a62",
+        "buttonBackground": "#353a5a",
+        "paneDivider": {
+          "color": "#c69a86",
+          "thickness": 2.0
+        },
+        "textDim": "#b2b0b5",
+        "textMain": "#fcf6ee"
+      },
+      "statusBar": {
+        "background": "#232846",
+        "border": "#465a62",
+        "text": "#b2b0b5",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#191d3a",
+        "activeBorder": "#ffc3a0",
+        "background": "#232846",
+        "idleBackground": "#232846"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#c4c9e2",
+        "blue": "#f0f5fe",
+        "brightBlack": "#f2f5ff",
+        "brightBlue": "#f0f5ff",
+        "brightCyan": "#dcfdfe",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fef0f9",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#fdf9f4",
+        "brightYellow": "#fff4e1",
+        "cyan": "#dafdfe",
+        "green": "#e5fde3",
+        "magenta": "#fff0f9",
+        "red": "#fff2f0",
+        "white": "#f8f5f1",
+        "yellow": "#fff4e1"
+      },
+      "background": "#191d3a",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fcf6ee",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#191d3a",
+        "#353876",
+        "#57372c",
+        "#191d3a"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}
