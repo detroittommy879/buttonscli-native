@@ -303,3 +303,49 @@ fn the_pane_menu_shows_all_its_entries() {
     window.click("Terminal font");
     assert!(window.find("Use theme / default font").is_some());
 }
+
+/// Folders in the shader and bundle menus: a click filters the list and leaves
+/// the menu open; a pick applies.
+#[test]
+fn shader_and_bundle_menus_sort_into_folders() {
+    let mut window = Window::new();
+    // Editing one pane's shader keeps its draft in a profile.
+    let base = std::env::temp_dir().join(format!("buttonscli-folders-{:032x}", fastrand::u128(..)));
+    window.app.native_store = Some(
+        NativeStore::open(
+            crate::storage::paths::NativeDataRoot(base.join("native")),
+            base.join("legacy"),
+        )
+        .unwrap(),
+    );
+    let starting = |window: &Window, text: &str| {
+        let found = window
+            .texts
+            .iter()
+            .find(|(label, _)| label.starts_with(text))
+            .map(|(label, _)| label.clone());
+        found.unwrap_or_else(|| panic!("{text} is not on screen"))
+    };
+    window.click("◆ Bundles");
+    let folder = starting(&window, "Holidays ");
+    window.click(&folder);
+    assert!(window.find("◆ Quiet Hours / Rain").is_none());
+    assert!(window.find("◆ Cozy Seasons / Jewish holidays").is_some());
+    window.click("◆ Cozy Seasons / Christmas");
+    let first = window.app.themes.get("fireside-stockings").id.clone();
+    let looks: Vec<_> = window.app.theme_overrides.values().cloned().collect();
+    assert!(looks.contains(&first), "{looks:?}");
+
+    window.click("✦ Shader");
+    window.click("Use a shader");
+    let folder = starting(&window, "Weather ");
+    window.click(&folder);
+    assert!(window.find("◆ After the Rain").is_some());
+    assert!(window.find("◆ Counting Sheep").is_none());
+    window.click("◆ After the Rain");
+    let id = window.app.tabs[window.app.focused].id;
+    let shader = window.app.terminal_presentation_for(id).effects;
+    let name = shader.shader_background.unwrap().custom.unwrap().name;
+    assert_eq!(name, "After the Rain");
+    let _ = std::fs::remove_dir_all(base);
+}

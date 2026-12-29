@@ -301,6 +301,10 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   Pane Focus assets regenerate with `python scripts/generate-pane-focus-library.py`.
   The default looks (`everyday-*`) regenerate with
   `python scripts/generate-everyday-library.py`; edit the script, not the JSON.
+  Theme sets (Quiet Hours, Cozy Seasons) come in with
+  `python scripts/import-theme-set.py`; Library folders are decided by
+  `src/theme_topics.rs`. Lists of shaders or bundles use
+  `library_folders::FolderList`.
   Bundles queue at most eight looks (no cycling); applying one preserves the
   global shader-enable/Calm/font settings. Include static gradient fallbacks.
 

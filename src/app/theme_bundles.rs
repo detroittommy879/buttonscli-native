@@ -347,6 +347,45 @@ impl ButtonsApp {
         summary
     }
 
+    /// Every bundle for a list with folders, newest first: the user's own,
+    /// then the built-in ones they have no bundle of the same name for.
+    fn bundle_items(&self) -> Vec<library_folders::ListItem> {
+        let themes: std::collections::HashMap<&str, &ThemeDefinition> = self
+            .themes
+            .all()
+            .iter()
+            .map(|theme| (theme.id.as_str(), theme))
+            .collect();
+        let own = &self.preferences.theme_bundles;
+        let item = |bundle: &ThemeBundle, own: bool| {
+            let first = bundle
+                .panes
+                .first()
+                .and_then(|pane| pane.theme_id.as_deref());
+            library_folders::ListItem {
+                name: bundle.name.clone(),
+                own,
+                topics: crate::theme_topics::of_bundle(bundle, |id| themes.get(id).copied()),
+                // A set's own bundles are named after it.
+                set: first
+                    .and_then(|id| themes.get(id)?.set.clone())
+                    .filter(|set| !own && bundle.name.starts_with(&format!("{set} / "))),
+                current: false,
+            }
+        };
+        own.iter()
+            .rev()
+            .map(|bundle| item(bundle, true))
+            .chain(
+                crate::library::bundles()
+                    .iter()
+                    .rev()
+                    .filter(|bundle| !own.iter().any(|own| own.name == bundle.name))
+                    .map(|bundle| item(bundle, false)),
+            )
+            .collect()
+    }
+
     /// File menu: apply a saved bundle.
     /// A menu of saved (★) and built-in (◆) bundles, titled `label`.
     pub(super) fn theme_bundle_menu(
@@ -356,18 +395,8 @@ impl ButtonsApp {
         label: &str,
         top_level: bool,
     ) {
-        let mut names: Vec<(String, &str)> = self
-            .preferences
-            .theme_bundles
-            .iter()
-            .map(|bundle| (bundle.name.clone(), "★"))
-            .collect();
-        for bundle in crate::library::bundles() {
-            if !names.iter().any(|(name, _)| *name == bundle.name) {
-                names.push((bundle.name.clone(), "◆"));
-            }
-        }
-        if names.is_empty() {
+        let items = self.bundle_items();
+        if items.is_empty() {
             return;
         }
         let mut apply = None;
@@ -406,18 +435,17 @@ impl ButtonsApp {
             // cursor": the status-bar menu opens at the bottom and egui moves
             // it up afterwards, so that left a 120 pt list. Same height from
             // both places; the bar stays visible so the list looks scrollable.
-            egui::ScrollArea::vertical()
-                .id_salt("bundle-menu-list")
-                .max_height(bundle_list_height(ui.ctx().screen_rect().height()))
-                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
-                .show(ui, |ui| {
-                    for (name, mark) in names {
-                        if ui.spaced_button(format!("{mark} {name}")).clicked() {
-                            apply = Some(name);
-                            ui.close_menu();
-                        }
-                    }
-                });
+            ui.set_max_width(420.0);
+            let list = library_folders::FolderList {
+                id: "bundles",
+                own_label: crate::i18n::key("Your bundles"),
+                built_in_label: crate::i18n::key("Built-in bundles"),
+                height: Some(bundle_list_height(ui.ctx().screen_rect().height())),
+            };
+            if let Some(index) = list.show(ui, &self.locale, &items, None) {
+                apply = Some(items[index].name.clone());
+                ui.close_menu();
+            }
         };
         let menu = if top_level {
             ui.solo_menu_button("status-bundles", text, contents)
@@ -503,7 +531,8 @@ impl ButtonsApp {
         }
         let mut apply = None;
         let mut delete = None;
-        for (index, bundle) in self.preferences.theme_bundles.iter().enumerate() {
+        // Newest first.
+        for (index, bundle) in self.preferences.theme_bundles.iter().enumerate().rev() {
             ui.push_id(("theme-bundle", index), |ui| {
                 ui.horizontal(|ui| {
                     ui.spaced_label(RichText::new(bundle.name.as_str()).strong());
@@ -586,17 +615,11 @@ impl ButtonsApp {
             let ctx = ui.ctx().clone();
             self.start_bundle_repair(&ctx, &bundle);
         }
-        // Built-ins the user has no bundle of the same name for, folded away
-        // so they don't push the theme list down.
-        let built_in: Vec<&ThemeBundle> = crate::library::bundles()
-            .iter()
-            .filter(|bundle| {
-                !self
-                    .preferences
-                    .theme_bundles
-                    .iter()
-                    .any(|own| own.name == bundle.name)
-            })
+        // Built-in ones, folded away so they don't push the theme list down.
+        let built_in: Vec<_> = self
+            .bundle_items()
+            .into_iter()
+            .filter(|item| !item.own)
             .collect();
         if !built_in.is_empty() {
             egui::CollapsingHeader::new(crate::i18n::formatted_literal(
@@ -606,22 +629,15 @@ impl ButtonsApp {
             ))
             .id_salt("built-in-bundles")
             .show(ui, |ui| {
-                for bundle in built_in {
-                    ui.push_id(("built-in-bundle", bundle.name.as_str()), |ui| {
-                        ui.horizontal(|ui| {
-                            ui.spaced_label(RichText::new(format!("◆ {}", bundle.name)).strong())
-                                .on_hover_text(crate::i18n::literal(
-                                    &self.locale,
-                                    "Comes with ButtonsCLI.",
-                                ));
-                            if ui
-                                .spaced_button(crate::i18n::literal(&self.locale, "Apply"))
-                                .clicked()
-                            {
-                                apply = Some(bundle.name.clone());
-                            }
-                        });
-                    });
+                ui.spaced_label(crate::i18n::literal(&self.locale, "Click one to apply it."));
+                let list = library_folders::FolderList {
+                    id: "built-in-bundles",
+                    own_label: crate::i18n::key("Your bundles"),
+                    built_in_label: crate::i18n::key("Built-in bundles"),
+                    height: None,
+                };
+                if let Some(index) = list.show(ui, &self.locale, &built_in, None) {
+                    apply = Some(built_in[index].name.clone());
                 }
             });
         }

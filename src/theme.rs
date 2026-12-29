@@ -31,6 +31,14 @@ pub struct ThemeDefinition {
     /// (`metadata.editOf`): the ID of the theme they were made to, or empty
     /// when it has none. Such files are never listed as themes.
     pub edit_of: Option<String>,
+    /// What it is about, for the Library's folders (`theme_topics`).
+    pub(crate) topics: Vec<crate::theme_topics::Topic>,
+    /// The shipped set it belongs to (`metadata.set`), with its own section
+    /// in the Library.
+    pub(crate) set: Option<String>,
+    /// When it was last saved (`metadata.updatedAt`, else `createdAt`), as
+    /// the file's own ISO text, which sorts by time.
+    pub(crate) saved_at: Option<String>,
 }
 
 /// How custom text backing colors are laid out (see egui_term's renderer).
@@ -939,13 +947,15 @@ fn native_themes() -> Vec<ThemeDefinition> {
             typography: None,
             text_backing: None,
             edit_of: None,
+            topics: crate::theme_topics::from_text(name, ""),
+            set: None,
+            saved_at: None,
         }
     })
     .collect()
 }
 
 /// Parses a theme file the way `assets/themes/` files are loaded.
-#[cfg(any(test, target_arch = "wasm32"))]
 pub(crate) fn parse_bundled_theme(file_id: &str, json: &str) -> Result<ThemeDefinition, String> {
     parse_legacy_theme(file_id, json).map_err(|error| error.to_string())
 }
@@ -1099,6 +1109,16 @@ fn parse_legacy_value(
         edit_of: (source == ThemeSource::Personal)
             .then(|| document["metadata"]["editOf"].as_str().map(str::to_owned))
             .flatten(),
+        topics: crate::theme_topics::of_document(
+            &document["metadata"],
+            string_at(&document["metadata"], "name").unwrap_or(file_id),
+            string_at(&document["metadata"], "description").unwrap_or_default(),
+        ),
+        set: string_at(&document["metadata"], "set").map(str::to_owned),
+        saved_at: ["updatedAt", "createdAt"]
+            .iter()
+            .find_map(|key| string_at(&document["metadata"], key))
+            .map(str::to_owned),
     })
 }
 

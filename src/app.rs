@@ -386,6 +386,8 @@ pub struct ButtonsApp {
     held_bundles: Option<(Option<u64>, Vec<crate::look_format::HeldBundle>)>,
     font_catalog: fonts::FontCatalog,
     theme_search: String,
+    /// The Library folder shown; `None` is all of them.
+    library_folder: Option<crate::theme_topics::Folder>,
     /// The theme editor: target, status and the open draft
     /// (`editor_session.rs`).
     #[cfg(not(target_arch = "wasm32"))]
@@ -1509,6 +1511,7 @@ impl ButtonsApp {
             held_bundles: None,
             font_catalog: fonts::FontCatalog::bundled(),
             theme_search: String::new(),
+            library_folder: None,
             #[cfg(not(target_arch = "wasm32"))]
             theme_editor: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -9216,7 +9219,9 @@ impl ButtonsApp {
                 true,
                 crate::i18n::literal(&self.locale, "Compact rows"),
             );
+            // Tall enough to show every order without scrolling.
             egui::ComboBox::from_id_salt("theme-browser-sort")
+                .height(260.0)
                 .selected_text(crate::ui_text::spaced_text(
                     ui,
                     crate::i18n::literal(&self.locale, self.preferences.theme_browser_sort.label()),
@@ -9255,6 +9260,20 @@ impl ButtonsApp {
             self.preferences.theme_browser_sort,
             &self.preferences.favorite_theme_ids,
         );
+        let themes = self.themes.all();
+        library_folders::folder_row(ui, &self.locale, &mut self.library_folder, |folder| {
+            folder.map_or(matches.len(), |folder| {
+                matches
+                    .iter()
+                    .filter(|&&index| folder.holds(&themes[index].topics))
+                    .count()
+            })
+        });
+        let folder = self.library_folder;
+        let matches: Vec<usize> = matches
+            .into_iter()
+            .filter(|&index| folder.is_none_or(|folder| folder.holds(&themes[index].topics)))
+            .collect();
         ui.spaced_label(
             RichText::new(crate::i18n::formatted_literal(
                 &self.locale,
@@ -9275,6 +9294,7 @@ impl ButtonsApp {
                     .clicked()
             {
                 self.theme_search.clear();
+                self.library_folder = None;
                 self.preferences.theme_browser_collection =
                     crate::theme_browser::ThemeCollection::All;
             }
@@ -9349,32 +9369,29 @@ impl ButtonsApp {
         #[cfg(not(target_arch = "wasm32"))]
         let mut all_theme = None;
         ui.scope(|ui| {
-                for (section, label) in [("mine", crate::i18n::key("My themes")), ("native", crate::i18n::key("Native themes")), ("legacy", crate::i18n::key("Legacy themes"))] {
-                let group: Vec<_> = matches.iter().copied().filter(|&index| {
-                    let theme = &self.themes.all()[index];
-                    section == match (theme.source, theme.native_version) {
-                        (crate::theme::ThemeSource::Personal, _) => "mine",
-                        (_, Some(_)) => "native",
-                        (_, None) => "legacy",
-                    }
-                }).collect();
-                if group.is_empty() { continue; }
-                // Numbered versions of the user's own themes show as one
-                // entry; a search lists each of them.
-                let entries = if section == "mine" && self.theme_search.trim().is_empty() {
+                let by_date = matches!(
+                    self.preferences.theme_browser_sort,
+                    crate::theme_browser::ThemeSort::NewestFirst | crate::theme_browser::ThemeSort::OldestFirst
+                );
+                for library_folders::ThemeSection { id: section, label, themes: group, fold } in
+                    library_folders::theme_sections(&self.locale, self.themes.all(), &matches, folder, by_date)
+                {
+                // Numbered versions of a theme show as one entry; a search
+                // lists each of them.
+                let entries = if fold && self.theme_search.trim().is_empty() {
                     crate::theme_browser::fold_versions(self.themes.all(), &group, &self.preferences.theme_id, &self.open_theme_versions)
                 } else {
                     group.iter().map(|&index| crate::theme_browser::Entry { index, folded: 0 }).collect()
                 };
-                egui::CollapsingHeader::new(crate::ui_text::spaced_text(ui, crate::i18n::formatted_literal(&self.locale, "{label} ({count})", &[("label", &crate::i18n::literal(&self.locale, label)), ("count", &group.len().to_string())])))
-                    .id_salt(("theme-collection", section))
+                egui::CollapsingHeader::new(crate::ui_text::spaced_text(ui, crate::i18n::formatted_literal(&self.locale, "{label} ({count})", &[("label", &label), ("count", &group.len().to_string())])))
+                    .id_salt(("theme-collection", &section))
                     .default_open(true)
                     .show(ui, |ui| {
                 let compact = self.preferences.theme_browser_compact;
                 let columns = if compact { 1 } else { (ui.available_width() / 284.0).floor().clamp(1.0, 3.0) as usize };
                 let card_width = ((ui.available_width() - 8.0 * (columns - 1) as f32) / columns as f32)
                     .clamp(140.0, 276.0);
-                egui::Grid::new(("theme-card-grid", section))
+                egui::Grid::new(("theme-card-grid", &section))
                     .num_columns(columns)
                     .spacing([8.0, 8.0])
                     .show(ui, |ui| {
@@ -9744,11 +9761,18 @@ impl ButtonsApp {
                 let saved = self.preferences.saved_shaders.clone();
                 let built_in = crate::library::shaders();
                 let mut pick_saved = None;
+                let mut pick_preset = false;
+                let shader_choices = shader_choices(&saved);
                 wrapping_row(ui, |ui| {
                     ui.spaced_label(crate::i18n::literal(&self.locale, "Pattern"));
                     let combo = egui::ComboBox::from_id_salt("shader-preset")
                     .selected_text(selected)
+                    .height(420.0)
+                    // Folder clicks must leave it open; a pick closes it below.
+                    .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
                     .show_ui(ui, |ui| {
+                        // Room for the folders, or they take most of the height.
+                        ui.set_min_width(440.0);
                         if ui
                             .selectable_label(false, crate::i18n::literal(&self.locale, "＋ New blank shader"))
                             .on_hover_text(crate::i18n::literal(&self.locale, "Start from empty code. Create with AI then writes something new from scratch."))
@@ -9767,40 +9791,24 @@ impl ButtonsApp {
                             pick_code = true;
                         }
                         ui.separator();
-                        for (heading, mark, list) in [
-                            ("Saved shaders", "★", saved.as_slice()),
-                            ("Built-in shaders", "◆", built_in),
-                        ] {
-                            if list.is_empty() {
-                                continue;
-                            }
-                            ui.label(RichText::new(heading).small().weak());
-                            for item in list {
-                                let response = ui.selectable_label(
-                                    shader
-                                        .custom
-                                        .as_ref()
-                                        .is_some_and(|custom| custom.same_as(&item.shader)),
-                                    format!("{mark} {}", item.shader.name),
-                                );
-                                let response = response.on_hover_ui(|ui| {
-                                    let users = self.themes_using_shader(&item.shader);
-                                    ui.label(if users.is_empty() {
-                                        crate::i18n::literal(&self.locale, "No saved theme uses it.")
-                                    } else {
-                                        crate::i18n::formatted_literal(
-                                            &self.locale,
-                                            "Used by: {themes}",
-                                            &[("themes", &users.join(", "))],
-                                        )
-                                    });
-                                });
-                                if response.clicked() {
-                                    pick_saved = Some(item.clone());
-                                }
-                            }
-                            ui.separator();
+                        let (choices, saved_count) = (&shader_choices.0, shader_choices.1);
+                        let items = shader_items(choices, saved_count, shader.custom.as_ref());
+                        let hover = |ui: &mut egui::Ui, index: usize| {
+                            let users = self.themes_using_shader(&choices[index].shader);
+                            ui.label(if users.is_empty() {
+                                crate::i18n::literal(&self.locale, "No saved theme uses it.")
+                            } else {
+                                crate::i18n::formatted_literal(
+                                    &self.locale,
+                                    "Used by: {themes}",
+                                    &[("themes", &users.join(", "))],
+                                )
+                            });
+                        };
+                        if let Some(index) = shader_list(None).show(ui, &locale, &items, Some(&hover)) {
+                            pick_saved = Some(choices[index].clone());
                         }
+                        ui.separator();
                         ui.label(RichText::new(crate::i18n::literal(&self.locale, "Presets")).small().weak());
                         for &(value, label) in crate::theme::ShaderBackground::PRESETS {
                             if ui
@@ -9811,6 +9819,7 @@ impl ButtonsApp {
                                 .clicked()
                             {
                                 shader.preset = value.into();
+                                pick_preset = true;
                                 self.shader_ai.list_note = None;
                                 // Keep the code to switch back to it later.
                                 if let Some(custom) = shader.custom.take() {
@@ -9820,6 +9829,9 @@ impl ButtonsApp {
                         }
                         let shown = ui.min_rect().intersect(ui.clip_rect());
                         docs_capture::anchor(ui, "shader-pattern-popup", shown);
+                        if pick_blank || pick_code || pick_preset || pick_saved.is_some() {
+                            ui.memory_mut(egui::Memory::close_popup);
+                        }
                     });
                     docs_capture::anchor(ui, "shader-pattern", combo.response.rect);
                     docs_capture::anchor(ui, "shader-pattern-row", ui.min_rect());
@@ -17575,7 +17587,8 @@ fn favorite_theme_menu(
 #[cfg(not(target_arch = "wasm32"))]
 /// Copies every shader's code: only for an open menu, never each frame.
 fn shader_choices(saved: &[crate::theme::SavedShader]) -> (Vec<crate::theme::SavedShader>, usize) {
-    let mut choices = saved.to_vec();
+    // Newest first, like the built-in ones.
+    let mut choices: Vec<_> = saved.iter().rev().cloned().collect();
     choices.extend(
         crate::library::shaders()
             .iter()
@@ -17583,6 +17596,39 @@ fn shader_choices(saved: &[crate::theme::SavedShader]) -> (Vec<crate::theme::Sav
             .cloned(),
     );
     (choices, saved.len())
+}
+
+/// `shader_choices` as entries of a list with folders.
+#[cfg(not(target_arch = "wasm32"))]
+fn shader_items(
+    choices: &[crate::theme::SavedShader],
+    saved_count: usize,
+    current: Option<&crate::theme::CustomShader>,
+) -> Vec<library_folders::ListItem> {
+    choices
+        .iter()
+        .enumerate()
+        .map(|(number, item)| {
+            let (topics, set) = crate::library::shader_topics(&item.shader);
+            library_folders::ListItem {
+                name: item.shader.name.clone(),
+                own: number < saved_count,
+                topics,
+                set: set.map(str::to_owned),
+                current: current.is_some_and(|custom| custom.same_as(&item.shader)),
+            }
+        })
+        .collect()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn shader_list(height: Option<f32>) -> library_folders::FolderList<'static> {
+    library_folders::FolderList {
+        id: "shaders",
+        own_label: crate::i18n::key("Saved shaders"),
+        built_in_label: crate::i18n::key("Built-in shaders"),
+        height,
+    }
 }
 
 /// One pane's shader controls: Strength, the background it fades to, and a
@@ -17689,23 +17735,12 @@ fn pane_shader_menu(
         egui::CollapsingHeader::new(crate::i18n::literal(locale, "Use a shader"))
             .id_salt("pane-shader-choices")
             .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt("pane-shader-choice-list")
-                    .max_height(260.0)
-                    .show(ui, |ui| {
-                        for (number, item) in choices.iter().enumerate() {
-                            let mark = if number < saved_count { "★" } else { "◆" };
-                            let current = shader
-                                .and_then(|shader| shader.custom.as_ref())
-                                .is_some_and(|custom| custom.same_as(&item.shader));
-                            if ui
-                                .selectable_label(current, format!("{mark} {}", item.shader.name))
-                                .clicked()
-                            {
-                                *action = Some(PaneAction::UseShader(Box::new(item.clone())));
-                            }
-                        }
-                    });
+                let current = shader.and_then(|shader| shader.custom.as_ref());
+                let items = shader_items(choices, saved_count, current);
+                let list = shader_list(Some(260.0));
+                if let Some(index) = list.show(ui, locale, &items, None) {
+                    *action = Some(PaneAction::UseShader(Box::new(choices[index].clone())));
+                }
             });
     }
     if ui
@@ -18864,6 +18899,7 @@ mod idle_glow;
 #[cfg(all(test, windows))]
 #[path = "input_recovery_tests.rs"]
 mod input_recovery_tests;
+mod library_folders;
 #[cfg(not(target_arch = "wasm32"))]
 mod look_actions;
 #[cfg(not(target_arch = "wasm32"))]

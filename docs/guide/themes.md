@@ -46,6 +46,29 @@ Above the list, **Apply to shared** decides which parts of a theme you take:
 **Special effects**. Untick Fonts, for example, to try color themes without
 losing your font setup. Shaders count as Special effects.
 
+## Folders and order
+
+The row of folders above the list shows only what fits: **Weather**,
+**Seasons**, **Holidays**, **Nature**, **Cozy**, **Shapes**, **Space**,
+**Retro**, **Neon and party**, **Classic color schemes** (Gruvbox, Dracula and
+friends) or **Everything else**. Inside a folder, themes are grouped further
+(Rain, Storms, Snow and ice…). A theme can be in more than one folder.
+
+Your own themes are sorted by their name, or by their description when the
+name says nothing: "Snowy Pines" goes to Weather.
+
+**Newest first** in the order menu puts the last saved theme on top, in one
+list. Themes without a date come last.
+
+Two sets have their own section under **All**:
+
+- **Quiet Hours**: 105 calm scenes of rain, storms, snow, the seasons and
+  simple shapes.
+- **Cozy Seasons**: 71 pictures for holidays and seasons, from Christmas and
+  Halloween to Hanukkah, Ramadan and Diwali.
+
+The shader and bundle lists have the same folders.
+
 ## Favorites and random
 
 Click the star next to a theme to favorite it. Favorites appear at the top of
