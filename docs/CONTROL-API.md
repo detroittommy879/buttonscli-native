@@ -134,6 +134,48 @@ for normal desktop use.
 | `GET /v1/look/themes` | Theme IDs and names, and bundle names, that `look/apply` accepts |
 | `POST /v1/look/apply` | Ask the user to apply a theme or bundle (see Look requests); waits up to 3 minutes for the answer |
 | `POST /v1/look/undo` | Undo the newest look change, only if it came through this API |
+| `GET /v1/secrets` | Handles and labels in the unlocked Quick Secrets vault; never the values |
+| `POST /v1/secrets/paste` | Ask the user to paste a vault secret by its handle (see Vault secrets); waits up to 3 minutes |
+
+## Vault secrets
+
+An agent can paste a secret from the Quick Secrets vault by its handle, without
+getting the value. The Quick Secrets window shows each handle with a copy
+button; `GET /v1/secrets` (`buttonsclictl secrets`, MCP `secrets`) lists them
+while the vault is unlocked.
+
+```json
+{ "handle": "SECRET_GITHUB_F5A4BB6", "tab": "active", "enter": true, "client": "My agent" }
+```
+
+The app shows a **Secret paste request** window with the secret, the terminal
+and the agent's name. The user picks **Paste once**, **Allow until the vault
+locks** (this secret, this terminal, no more questions), **Decline**, or blocks
+agent pastes until the app restarts. A locked vault can be unlocked there, and
+locks again after a single paste. If the terminal gets other input while the
+user decides, nothing is pasted.
+
+What the agent reads afterwards:
+
+- The rest of the line after a paste shows as `[vault paste hidden]`.
+- Every vault secret shows as `[SECRET_…]` in output, titles, command lines and
+  presets, in every terminal, for as long as the app runs. This starts when the
+  vault is first unlocked and also covers secrets the user pastes by hand, and
+  what AI Help and Agent Mode read.
+
+What this does **not** protect:
+
+- The program in the terminal gets the real value. An agent that can run
+  commands there can send it somewhere, write it to a file and read the file
+  with its own tools, or print it in another form (`base64`, reversed, split),
+  which is not masked. Only approve a paste for an agent and a command you
+  trust.
+- On a command line, the shell saves the value in its history file. Paste at a
+  prompt that does not echo (`sudo`, `read -s`, `gh auth login`) or into a
+  program's input instead.
+- The secret is still visible on the screen if the program prints it.
+- Secrets shorter than 8 characters cannot be hidden reliably, so agents may
+  not paste them.
 
 ## Look requests
 

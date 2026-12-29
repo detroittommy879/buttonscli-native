@@ -257,7 +257,7 @@ impl ButtonsApp {
             "handle": request.handle,
             "tabId": format!("tab-{}", request.pane_id),
             "enter": request.press_enter,
-            "detail": "Pasted. You do not get the value: its echo is hidden from read, and later output shows the handle in its place.",
+            "detail": "Pasted. You do not get the value: the rest of that output line is hidden from read, and later output shows the handle in place of the value.",
         }))
     }
 
@@ -386,6 +386,13 @@ impl ButtonsApp {
                                 .hint_text(crate::i18n::literal(&locale, "Unlock code")),
                         );
                         unlock = field.lost_focus() && enter;
+                        if unlock {
+                            // The panes draw after this window, and the
+                            // terminal has the focus again by then.
+                            ui.input_mut(|input| {
+                                input.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
+                            });
+                        }
                         unlock |= ui
                             .spaced_button(crate::i18n::literal(&locale, "Unlock vault"))
                             .clicked();

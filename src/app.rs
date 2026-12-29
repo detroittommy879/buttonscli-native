@@ -8702,7 +8702,7 @@ impl ButtonsApp {
                     if !entries.is_empty() {
                         ui.spaced_small(crate::i18n::literal(
                             &self.locale,
-                            "Agents can ask to paste a secret by its handle. They never see the value, and you are asked each time.",
+                            "Agents can ask to paste a secret by its handle. They do not get the value, and you are asked first.",
                         ));
                     }
                     for (id, label, handle) in entries {
