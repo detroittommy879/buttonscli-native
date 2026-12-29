@@ -61,6 +61,9 @@ out over the terminals; it hides again after the **Auto-hide delay**.
 | A tab | Rename, move left/right, auto-tile, close |
 | A button | Run, edit, delete |
 
+A pane opens two menus: a small one with just **Paste** left of the mouse, and
+the full menu on the right.
+
 Pane actions apply to the pane you right-clicked, even if another one has
 keyboard focus.
 
@@ -108,7 +111,8 @@ works in WSL and SSH panes. Inside tmux, tmux handles the mouse: hold
   keys from the wheel, so they scroll too.
 - Copy and paste without the keyboard: drag over text and it is copied
   as soon as you let go (a short **Copied to clipboard** label confirms
-  it). Right-click a pane with nothing selected and choose **Paste**.
+  it). Right-click a pane with nothing selected and choose **Paste**,
+  just left of the mouse.
   Right-clicking while text is selected copies it instead. Turn either
   off in Settings → Keyboard & clipboard.
 - Text copied from full-screen programs (Claude Code, Codex, htop) keeps

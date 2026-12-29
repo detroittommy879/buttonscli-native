@@ -17081,7 +17081,8 @@ fn render_pane_tree(
                     tab.backend.clear_selection();
                 }
                 if !copy_directly {
-                    response.context_menu(|ui| {
+                    let mut paste = false;
+                    let full = |ui: &mut egui::Ui| {
                         let mut action = None;
                         ui.set_max_width(420.0);
                         let menu_height = (ui.ctx().screen_rect().height() - 64.0).max(150.0);
@@ -17191,7 +17192,15 @@ fn render_pane_tree(
                         if let Some(action) = action {
                             *state.action = Some((tab.id, action));
                         }
-                    });
+                    };
+                    let side = |ui: &mut egui::Ui| {
+                        paste = pane_menu::paste_menu(ui, state.locale);
+                        paste
+                    };
+                    pane_menu::show_pane_menus(&response, side, full);
+                    if paste {
+                        *state.action = Some((tab.id, PaneAction::Paste));
+                    }
                 }
             }
             let hover_id = egui::Id::new(("pane-hover-motion", tab.id));
@@ -18877,6 +18886,8 @@ mod menu_tests;
 mod notices;
 #[cfg(not(target_arch = "wasm32"))]
 mod pane_look;
+#[cfg(not(target_arch = "wasm32"))]
+mod pane_menu;
 mod panel_background;
 #[cfg(not(target_arch = "wasm32"))]
 mod power;
