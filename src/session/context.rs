@@ -21,7 +21,7 @@ impl TerminalContext {
 }
 
 pub(crate) fn redact_obvious_secrets(input: &str, known_key: Option<&str>) -> String {
-    let mut text = input.to_owned();
+    let mut text = super::secret_mask::mask_text(input).into_owned();
     if let Some(key) = known_key.filter(|key| key.len() >= 4) {
         text = text.replace(key, "[REDACTED]");
     }

@@ -1,6 +1,6 @@
 //! `buttonsclictl mcp`: a stdio MCP server (newline-delimited JSON-RPC 2.0)
-//! with the 16 tools of `scripts/buttonscli-mcp.mjs` and four look tools, plus tool
-//! annotations so clients can tell reads from terminal input.
+//! with the 16 tools of `scripts/buttonscli-mcp.mjs` four look tools and
+//! two vault tools, plus tool annotations so clients can tell reads from terminal input.
 
 use std::io::{BufRead, Read, Write};
 use std::sync::{Arc, Mutex};
@@ -37,6 +37,16 @@ Available tools:
 - look_themes
 - look_apply
 - look_undo
+- secrets
+- secret_paste
+
+Secrets: secrets lists handles such as SECRET_GITHUB_F5A4BB6 from the user's
+Quick Secrets vault, never the values. secret_paste pastes one into a tab after
+the user agrees (up to 3 minutes; they can unlock the vault there). Prefer a
+prompt that does not echo (sudo, read -s, gh auth login) or a program's stdin:
+on a command line the shell saves the value in its history file. Its echo is
+hidden from read, and later output shows [SECRET_...] instead of the value. Do
+not print, encode or copy a secret after pasting it.
 
 Looks: look_apply asks the user first (a window with one checkbox per part:
 app colors, terminal colors, gradient, shader and effects, fonts) and waits up
@@ -320,6 +330,24 @@ pub fn tools() -> Vec<Value> {
                 "additionalProperties": false,
             }),
         ),
+        tool("secrets", "Secret Handles", "List the handles and labels in the user's Quick Secrets vault. Values are never returned. Empty while the vault is locked.", Kind::Read, empty()),
+        tool(
+            "secret_paste",
+            "Paste Secret",
+            "Paste a vault secret into a tab by its handle, without seeing the value. Asks the user first and waits up to 3 minutes. Best at a prompt that does not echo (sudo, read -s) or a program's stdin; on a command line the shell saves it in its history.",
+            Kind::Input,
+            json!({
+                "type": "object",
+                "properties": {
+                    "handle": { "type": "string", "description": "A handle from secrets, such as SECRET_GITHUB_F5A4BB6." },
+                    "tab": { "type": "string" },
+                    "enter": { "type": "boolean", "description": "Press Enter after the paste (default false)." },
+                    "client": { "type": "string", "description": "Your name, shown to the user." },
+                },
+                "required": ["handle"],
+                "additionalProperties": false,
+            }),
+        ),
         tool(
             "batch",
             "Batch",
@@ -511,6 +539,22 @@ fn run_tool(name: &str, args: &Args, c: &Connection) -> Result<Value, String> {
             "POST",
             "/v1/look/undo",
             Some(&json!({ "client": args.string("client").unwrap_or_else(|| "MCP agent".into()) })),
+        ),
+        "secrets" => c.call("GET", "/v1/secrets", None),
+        "secret_paste" => c.call(
+            "POST",
+            "/v1/secrets/paste",
+            Some(&object(vec![
+                ("handle", args.string("handle").map(Value::from)),
+                ("tab", args.string("tab").map(Value::from)),
+                ("enter", args.boolean("enter").map(Value::from)),
+                (
+                    "client",
+                    Some(Value::from(
+                        args.string("client").unwrap_or_else(|| "MCP agent".into()),
+                    )),
+                ),
+            ])),
         ),
         "create_tab" => c.call(
             "POST",
@@ -851,7 +895,7 @@ mod tests {
             crate::BUILD_VERSION
         );
         let tools = by_id(2)["result"]["tools"].as_array().unwrap();
-        assert_eq!(tools.len(), 20);
+        assert_eq!(tools.len(), 22);
         let annotation = |name: &str, key: &str| {
             tools.iter().find(|t| t["name"] == name).unwrap()["annotations"][key].clone()
         };

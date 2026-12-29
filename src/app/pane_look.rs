@@ -388,7 +388,7 @@ impl ButtonsApp {
                 json!({
                     "pty": tab.id,
                     "tab": index + 1,
-                    "title": tab.title,
+                    "title": crate::session::secret_mask::mask_text(&tab.title),
                     "theme_id": look.theme_id(),
                     "origin": look.origin,
                     "font": {

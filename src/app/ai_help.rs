@@ -1217,7 +1217,7 @@ impl ButtonsApp {
                     };
                     let mut snapshot = crate::session::context::TerminalContext {
                         session_id: tab.id,
-                        title: tab.title.clone(),
+                        title: crate::session::secret_mask::mask_text(&tab.title).into_owned(),
                         shell: tab.shell_name.clone(),
                         output: tab.backend.plain_text_tail(200_000),
                     };

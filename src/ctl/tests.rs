@@ -304,6 +304,26 @@ fn mcp_batch_runs_steps_in_order_and_stops_at_a_failed_command() {
 }
 
 #[test]
+fn secret_commands_send_the_handle_and_never_a_value() {
+    let (port, seen) = fake_api();
+    let connection = connection(port);
+    cli(&connection, &["secrets"]).unwrap();
+    cli(
+        &connection,
+        &["secret-paste", "SECRET_X_F5A4BB6", "--tab", "7", "--enter"],
+    )
+    .unwrap();
+    assert!(cli(&connection, &["secret-paste"]).is_err());
+    let seen = seen.lock().unwrap();
+    let find = |path: &str| seen.iter().find(|r| r.path == path).unwrap();
+    assert_eq!(find("/v1/secrets").method, "GET");
+    assert_eq!(
+        find("/v1/secrets/paste").body,
+        json!({"handle": "SECRET_X_F5A4BB6", "tab": "7", "enter": true, "client": "buttonsclictl"})
+    );
+}
+
+#[test]
 fn look_commands_send_the_look_routes() {
     let (port, seen) = fake_api();
     let connection = connection(port);
