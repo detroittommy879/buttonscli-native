@@ -76,22 +76,14 @@ jobs:
           name: windows
           path: buttonscli-*-windows-x64.zip
       # For Partner Center, not for the GitHub release: it is unsigned, and
-      # Microsoft signs it. The identity comes from repository variables
-      # (docs/dev/WINDOWS-STORE.md); without them there is nothing to upload.
+      # Microsoft signs it (docs/dev/WINDOWS-STORE.md).
       - name: Microsoft Store package
-        if: vars.MSIX_IDENTITY_NAME != ''
         shell: pwsh
-        env:
-          IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
-          PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
-          PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
-        run: |
-          ./scripts/build-msix.ps1 -Version "${{ needs.version.outputs.version }}" -IdentityName $env:IDENTITY_NAME -Publisher $env:PUBLISHER -PublisherDisplayName $env:PUBLISHER_DISPLAY_NAME
-      - if: vars.MSIX_IDENTITY_NAME != ''
-        uses: actions/upload-artifact@v4
+        run: ./scripts/build-msix.ps1 -Store -Version "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
         with:
           name: microsoft-store
-          path: target/msix/*.msix
+          path: target/msix/*-store.msix
 
   linux:
     needs: version
