@@ -24,6 +24,8 @@ use crate::session::actions::{Action, ActionError, Dispatcher, PresetInfo, Snaps
 use crate::session::looks::{
     LookApiTarget, LookApplyRequest, LookDispatcher, LookRequest, ANSWER_TIMEOUT,
 };
+use crate::session::secret_mask::mask_text;
+use crate::session::secrets::{SecretDispatcher, SecretPasteRequest, SecretRequest};
 
 const CONTROL_DIR: &str = "control";
 const HELPER_DIR: &str = "helpers";
@@ -45,6 +47,7 @@ struct ApiState {
     snapshot: Arc<RwLock<Snapshot>>,
     dispatcher: Dispatcher,
     looks: LookDispatcher,
+    secrets: SecretDispatcher,
     repaint: egui::Context,
     request_slots: Arc<tokio::sync::Semaphore>,
 }
@@ -107,7 +110,10 @@ impl CommandSummary {
     fn from(record: &crate::session::marks::CommandRecord) -> Self {
         Self {
             id: record.id,
-            command: record.command.clone(),
+            command: record
+                .command
+                .as_deref()
+                .map(|command| mask_text(command).into_owned()),
             exit_code: record.exit_code,
             started_at_ms: record.started_at_ms,
             finished_at_ms: record.finished_at_ms,
@@ -134,7 +140,7 @@ struct DiscoveryFile {
     updated_at_ms: u64,
     instance_id: String,
     schema_version: u32,
-    capabilities: [&'static str; 13],
+    capabilities: [&'static str; 15],
 }
 
 #[derive(Deserialize)]
@@ -293,6 +299,7 @@ impl ControlServer {
         snapshot: Arc<RwLock<Snapshot>>,
         dispatcher: Dispatcher,
         looks: LookDispatcher,
+        secrets: SecretDispatcher,
         repaint: egui::Context,
     ) -> Result<Self, String> {
         let helper_path = install_cli_helper(native_root)?;
@@ -318,6 +325,7 @@ impl ControlServer {
             snapshot,
             dispatcher,
             looks,
+            secrets,
             repaint,
             request_slots: Arc::new(tokio::sync::Semaphore::new(MAX_CONCURRENT_REQUESTS)),
         });
@@ -340,6 +348,8 @@ impl ControlServer {
             .route("/v1/look/themes", get(look_themes))
             .route("/v1/look/apply", axum::routing::post(look_apply))
             .route("/v1/look/undo", axum::routing::post(look_undo))
+            .route("/v1/secrets", get(secret_handles))
+            .route("/v1/secrets/paste", axum::routing::post(secret_paste))
             .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
             .layer(middleware::from_fn_with_state(
                 Arc::clone(&state),
@@ -416,6 +426,8 @@ impl ControlServer {
                 "preset-run",
                 "commands",
                 "run-exit-code",
+                "secrets",
+                "secret-paste",
             ],
         };
         if let Err(error) = write_discovery_file(&info_path, &descriptor) {
@@ -1315,7 +1327,7 @@ fn preset_summary(preset: PresetInfo) -> PresetSummary {
     PresetSummary {
         kind: preset.kind,
         label: preset.label,
-        command: preset.command,
+        command: mask_text(&preset.command).into_owned(),
         send_enter: preset.send_enter,
     }
 }
@@ -1571,6 +1583,87 @@ async fn submit_look(
             api_error(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "look request worker failed",
+            )
+        })?
+        .map(Json)
+        .map_err(|error| api_error(StatusCode::CONFLICT, &error))
+}
+
+/// Handles and labels of the unlocked vault, never the secrets.
+async fn secret_handles(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    authorize(&headers, &state)?;
+    submit_secret(&state, SecretRequest::List, Duration::from_secs(10)).await
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SecretPasteBody {
+    handle: String,
+    tab: Option<String>,
+    #[serde(default)]
+    enter: bool,
+    #[serde(default)]
+    client: String,
+}
+
+/// Pastes a vault secret into a terminal after the user agrees.
+async fn secret_paste(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+    Json(body): Json<SecretPasteBody>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    authorize(&headers, &state)?;
+    // Masked output shows `[SECRET_…]`: accept it with the brackets too.
+    let handle = body.handle.trim().trim_matches(['[', ']']);
+    let valid = handle.len() <= 64
+        && handle.len() > "SECRET_".len()
+        && handle
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if !valid {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "handle must look like SECRET_NAME_F5A4BB6 (GET /v1/secrets lists them)",
+        ));
+    }
+    let snapshot = read_snapshot(&state)?;
+    let selector = body.tab.unwrap_or_else(|| "active".into());
+    let pane_id = snapshot
+        .resolve(&Target::Selector(selector))
+        .map_err(map_action_error)?;
+    let request = SecretPasteRequest {
+        handle: handle.to_ascii_uppercase(),
+        pane_id,
+        press_enter: body.enter,
+        client: client_name(&body.client),
+    };
+    submit_secret(
+        &state,
+        SecretRequest::Paste(request),
+        crate::session::secrets::ANSWER_TIMEOUT,
+    )
+    .await
+}
+
+async fn submit_secret(
+    state: &ApiState,
+    request: SecretRequest,
+    timeout: Duration,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let pending = state
+        .secrets
+        .submit(request)
+        .map_err(|error| api_error(StatusCode::SERVICE_UNAVAILABLE, &error))?;
+    state.repaint.request_repaint();
+    tokio::task::spawn_blocking(move || pending.recv_timeout(timeout))
+        .await
+        .map_err(|_| {
+            api_error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "secret request worker failed",
             )
         })?
         .map(Json)

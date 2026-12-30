@@ -30,6 +30,9 @@ Usage:
   buttonsclictl look-apply (--theme <id> | --bundle <name>) [--target app|terminals|pane] [--tab <selector>] [--skip app,terminal,gradient,effects,fonts] [--client <name>] [--json]
                                          (asks the user first; waits up to 3 minutes)
   buttonsclictl look-undo [--client <name>] [--json]   (only undoes API look changes)
+  buttonsclictl secrets [--json]         (handles in the unlocked Quick Secrets vault, never values)
+  buttonsclictl secret-paste <handle> [--tab <selector>] [--enter] [--client <name>] [--json]
+                                         (asks the user first; waits up to 3 minutes)
   buttonsclictl mcp                      (stdio MCP server for AI agents)
 
 Selectors:
@@ -73,6 +76,13 @@ pub(crate) enum Command {
     Presets,
     Look,
     LookThemes,
+    Secrets,
+    SecretPaste {
+        tab: String,
+        handle: String,
+        enter: bool,
+        client: Option<String>,
+    },
     LookApply {
         body: Value,
     },
@@ -462,6 +472,26 @@ pub(crate) fn parse(args: &[String]) -> Result<(Command, bool), String> {
             let client = t.option("--client")?;
             t.done()?;
             Command::LookUndo { client }
+        }
+        "secrets" => {
+            t.done()?;
+            Command::Secrets
+        }
+        "secret-paste" => {
+            let tab = t.tab()?;
+            let enter = t.flag("--enter");
+            let client = t.option("--client")?;
+            if t.words.is_empty() {
+                return Err("secret-paste requires a handle like SECRET_GITHUB_F5A4BB6.".into());
+            }
+            let handle = t.words.remove(0);
+            t.done()?;
+            Command::SecretPaste {
+                tab,
+                handle,
+                enter,
+                client,
+            }
         }
         other => {
             return Err(format!(
@@ -871,6 +901,22 @@ pub(crate) fn execute(
             "/v1/look/undo",
             Some(&json!({ "client": client.clone().unwrap_or_else(|| "buttonsclictl".into()) })),
         )?,
+        Command::Secrets => connection.call("GET", "/v1/secrets", None)?,
+        Command::SecretPaste {
+            tab,
+            handle,
+            enter,
+            client,
+        } => connection.call(
+            "POST",
+            "/v1/secrets/paste",
+            Some(&json!({
+                "handle": handle,
+                "tab": tab,
+                "enter": enter,
+                "client": client.clone().unwrap_or_else(|| "buttonsclictl".into()),
+            })),
+        )?,
         Command::Commands { tab, chars } => {
             let mut path = format!("/v1/tabs/{}/commands", encode_component(tab));
             if let Some(chars) = chars {
@@ -1020,14 +1066,19 @@ pub(crate) fn execute(
         ),
         Command::Tabs => render_tabs(out, &payload["tabs"]),
         Command::Presets => render_presets(out, &payload["presets"]),
-        Command::Look | Command::LookThemes => serde_json::to_string_pretty(&payload)
-            .map_err(std::io::Error::other)
-            .and_then(|text| writeln!(out, "{text}")),
+        Command::Look | Command::LookThemes | Command::Secrets => {
+            serde_json::to_string_pretty(&payload)
+                .map_err(std::io::Error::other)
+                .and_then(|text| writeln!(out, "{text}"))
+        }
         Command::LookApply { .. } => writeln!(
             out,
             "Applied: {}",
             payload["change"].as_str().unwrap_or_default()
         ),
+        Command::SecretPaste { .. } => {
+            writeln!(out, "{}", payload["detail"].as_str().unwrap_or_default())
+        }
         Command::LookUndo { .. } => writeln!(
             out,
             "Undone: {}",

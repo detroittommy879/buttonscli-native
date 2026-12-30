@@ -630,6 +630,13 @@ cargo build --locked --release --bin buttonscli
   `<theme>` tag (the shader's braces confuse `extract_json_object`), with the
   editor draft as base; `theme_generation::schema_text` is shared with the
   Generate tab. Gated by `theme_generation_available()`, not shader access.
+- Vault pastes by agents: `src/app/secret_api.rs` (prompt), queue
+  `src/session/secrets.rs`, masking `src/session/secret_mask.rs`. Terminal text
+  that leaves the app must come from `OutputCapture`'s read functions (they mask
+  whole secrets before cutting; never slice `tail` yourself) or go through
+  `mask_text`. Never mask partial matches: that lets a caller guess a secret one
+  character at a time. A text field in a window drawn before the panes must
+  consume Enter, or the terminal gets it too.
 - Provider endpoints: `validate_endpoint` allows plain HTTP only for loopback,
   private addresses and local names. Every request path calls it.
 - AI shader generation: `src/shader_ai.rs`; workers/editor: `src/app.rs`.

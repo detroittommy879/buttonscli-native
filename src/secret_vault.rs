@@ -120,6 +120,38 @@ pub(crate) struct SecretEntry {
     pub(crate) created_at_ms: u64,
 }
 
+impl SecretEntry {
+    /// What agents call this secret: `SECRET_<LABEL>_<part of the random ID>`.
+    /// Says nothing about the value, and stays the same across restarts.
+    pub(crate) fn handle(&self) -> String {
+        let mut name = String::new();
+        for c in self.label.chars() {
+            if c.is_ascii_alphanumeric() {
+                name.push(c.to_ascii_uppercase());
+            } else if !name.is_empty() && !name.ends_with('_') {
+                name.push('_');
+            }
+            if name.len() >= 32 {
+                break;
+            }
+        }
+        let name = name.trim_end_matches('_');
+        let id: String = self.id.chars().take(7).collect();
+        let separator = if name.is_empty() { "" } else { "_" };
+        format!("SECRET_{name}{separator}{}", id.to_ascii_uppercase())
+    }
+
+    /// Long enough for `secret_mask` to find it in terminal output.
+    pub(crate) fn can_be_hidden(&self) -> bool {
+        self.hide_from_readers()
+    }
+
+    /// Masks this secret in everything agents and AI Help read.
+    fn hide_from_readers(&self) -> bool {
+        crate::session::secret_mask::register(&self.secret, &self.handle())
+    }
+}
+
 impl fmt::Debug for SecretEntry {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -272,6 +304,9 @@ impl VaultSession {
             return Err(VaultError::UnsupportedVersion);
         }
         validate_entries(&payload.entries)?;
+        for entry in &payload.entries {
+            entry.hide_from_readers();
+        }
 
         Ok(Self {
             profile: profile.to_owned(),
@@ -321,6 +356,9 @@ impl VaultSession {
             secret: Zeroizing::new(secret.to_owned()),
             created_at_ms: now_ms(),
         });
+        if let Some(entry) = self.entries.last() {
+            entry.hide_from_readers();
+        }
         if let Err(error) = self.persist(repository) {
             self.entries.pop();
             return Err(error);
@@ -626,6 +664,23 @@ mod tests {
         assert_eq!(unlocked.entries()[0].label, "Build token");
         assert_eq!(unlocked.entries()[0].secret.as_str(), "s3cr3t-value");
         assert!(format!("{:?}", unlocked.entries()[0]).contains("[redacted]"));
+    }
+
+    #[test]
+    fn handles_name_the_label_and_id_but_nothing_of_the_secret() {
+        let entry = |label: &str| SecretEntry {
+            id: "f5a4bb6c00112233".into(),
+            label: label.into(),
+            secret: Zeroizing::new("hunter2-hunter2".into()),
+            created_at_ms: 0,
+        };
+        assert_eq!(entry("api key").handle(), "SECRET_API_KEY_F5A4BB6");
+        assert_eq!(
+            entry(" GitHub (work) ").handle(),
+            "SECRET_GITHUB_WORK_F5A4BB6"
+        );
+        assert_eq!(entry("пароль").handle(), "SECRET_F5A4BB6");
+        assert!(entry(&"long ".repeat(20)).handle().len() < 60);
     }
 
     #[test]

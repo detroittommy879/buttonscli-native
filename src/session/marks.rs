@@ -157,14 +157,17 @@ fn parse_mark(body: &str, vscode: bool) -> Option<Mark> {
         "E" if vscode => {
             // 633;E;<command line>[;<nonce>], with \\ and \xAB escapes.
             let line = rest.split(';').next().unwrap_or("");
-            Mark::CommandLine(unescape_633(line))
+            // Masked before it is cut: half a secret would not be recognized.
+            let line = unescape_633(line);
+            let line = super::secret_mask::mask_text(&line);
+            Mark::CommandLine(line.chars().take(MAX_COMMAND_CHARS).collect())
         }
         _ => return None,
     })
 }
 
 /// VS Code escapes `\` as `\\` and control bytes and `;` as `\xAB`.
-fn unescape_633(text: &str) -> String {
+pub(super) fn unescape_633(text: &str) -> String {
     let mut out = String::new();
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
@@ -187,7 +190,7 @@ fn unescape_633(text: &str) -> String {
             _ => out.push('\\'),
         }
     }
-    out.chars().take(MAX_COMMAND_CHARS).collect()
+    out
 }
 
 /// One command between its C and D marks.

@@ -11,6 +11,13 @@
   Nature, Cozy, Shapes, Space, Retro, Neon and classic color schemes. Your own
   are sorted by name.
 - Themes, shaders and bundles can be listed **newest first**.
+- **Agents can paste vault secrets without seeing them.** Each secret in Quick
+  Secrets has a handle such as `SECRET_GITHUB_F5A4BB6`. An agent (MCP,
+  `buttonsclictl secret-paste`) names the handle, and you are asked before
+  anything is pasted. What it does and does not protect is in
+  `docs/CONTROL-API.md`.
+- Fixed: agents and AI Help could read a vault secret back from terminal output
+  after you pasted it. They now see its handle instead.
 - **Shuffle button** in the status bar: one click fades to the next theme, the
   same as Look → Shuffle → Next. It uses the settings there.
 - **New defaults.** Auto contrast is on at 15:1, text backing has the softest

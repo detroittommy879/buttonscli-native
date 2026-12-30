@@ -702,6 +702,9 @@ pub struct ButtonsApp {
     /// Look requests from the control API and their prompt (`look_api.rs`).
     #[cfg(not(target_arch = "wasm32"))]
     look_api: look_api::LookApi,
+    /// Vault pastes agents ask for, and their prompt (`secret_api.rs`).
+    #[cfg(not(target_arch = "wasm32"))]
+    secret_api: secret_api::SecretApi,
     #[cfg(not(target_arch = "wasm32"))]
     theme_overrides: std::collections::BTreeMap<u64, String>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -1800,6 +1803,8 @@ impl ButtonsApp {
             #[cfg(not(target_arch = "wasm32"))]
             look_api: look_api::LookApi::new(),
             #[cfg(not(target_arch = "wasm32"))]
+            secret_api: secret_api::SecretApi::new(),
+            #[cfg(not(target_arch = "wasm32"))]
             theme_overrides: std::collections::BTreeMap::new(),
             #[cfg(not(target_arch = "wasm32"))]
             pane_fonts: std::collections::BTreeMap::new(),
@@ -2172,6 +2177,7 @@ impl ButtonsApp {
         self.quick_secrets_busy = false;
         self.quick_secrets_open = false;
         self.quick_secrets_vault_exists = false;
+        self.close_secret_prompt("The user switched profiles.");
         self.lock_quick_secrets();
         // Resolve the old profile's preview and draft before its files stop being the target.
         #[cfg(not(target_arch = "wasm32"))]
@@ -2606,7 +2612,8 @@ impl ButtonsApp {
                 .iter()
                 .map(|tab| SessionInfo {
                     id: tab.id,
-                    title: tab.title.clone(),
+                    // Shells put the running command in the title.
+                    title: crate::session::secret_mask::mask_text(&tab.title).into_owned(),
                     shell: tab.shell_name.clone(),
                     ready: true,
                     exited: tab.exited,
@@ -6922,6 +6929,7 @@ impl ButtonsApp {
             Arc::clone(&self.control_snapshot),
             self.session_dispatcher.clone(),
             self.look_api.dispatcher.clone(),
+            self.secret_api.dispatcher.clone(),
             context.clone(),
         ) {
             Ok(server) => self.control_server = Some(server),
@@ -8399,7 +8407,7 @@ impl ButtonsApp {
             self.quick_secrets_busy = false;
             match event.result {
                 Ok(session)
-                    if self.quick_secrets_open
+                    if (self.quick_secrets_open || self.secret_api.is_asking())
                         && quick_secrets_available()
                         && self
                             .native_store
@@ -8425,6 +8433,7 @@ impl ButtonsApp {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn lock_quick_secrets(&mut self) {
+        self.secret_api.vault_locked();
         if let Some(mut session) = self.quick_secrets_session.take() {
             session.lock();
         }
@@ -8449,9 +8458,10 @@ impl ButtonsApp {
             self.quick_secrets_generation = self.quick_secrets_generation.wrapping_add(1);
             self.quick_secrets_busy = false;
             self.lock_quick_secrets();
+            self.close_secret_prompt("Quick Secrets is not available.");
             return;
         }
-        if !self.quick_secrets_open
+        if !(self.quick_secrets_open || self.secret_api.needs_vault())
             || self
                 .quick_secrets_session
                 .as_ref()
@@ -8467,6 +8477,7 @@ impl ButtonsApp {
         if let Some(session) = self.quick_secrets_session.as_mut() {
             if session.expire_if_idle(std::time::Instant::now(), auto_lock) {
                 self.quick_secrets_session = None;
+                self.secret_api.vault_locked();
                 self.quick_secrets_secret_draft.zeroize();
                 self.quick_secrets_message = None;
             } else if let Some(deadline) = session.idle_deadline(auto_lock) {
@@ -8680,7 +8691,9 @@ impl ButtonsApp {
                             session
                                 .entries()
                                 .iter()
-                                .map(|entry| (entry.id.clone(), entry.label.clone()))
+                                .map(|entry| {
+                                    (entry.id.clone(), entry.label.clone(), entry.handle())
+                                })
                                 .collect()
                         })
                         .unwrap_or_default();
@@ -8689,8 +8702,26 @@ impl ButtonsApp {
                     }
                     let mut delivery = None;
                     let mut remove_entry = None;
-                    for (id, label) in entries {
+                    if !entries.is_empty() {
+                        ui.spaced_small(crate::i18n::literal(
+                            &self.locale,
+                            "Agents can ask to paste a secret by its handle. They do not get the value, and you are asked first.",
+                        ));
+                    }
+                    for (id, label, handle) in entries {
                         ui.group(|ui| {
+                            ui.horizontal(|ui| {
+                                ui.spaced_small(&handle);
+                                if ui
+                                    .spaced_small_button(crate::i18n::literal(
+                                        &self.locale,
+                                        "Copy handle",
+                                    ))
+                                    .clicked()
+                                {
+                                    ui.ctx().copy_text(handle.clone());
+                                }
+                            });
                             ui.horizontal(|ui| {
                                 ui.spaced_label(&label);
                                 if ui
@@ -18932,6 +18963,8 @@ mod release_picks;
 #[cfg(not(target_arch = "wasm32"))]
 mod rich_chat;
 #[cfg(not(target_arch = "wasm32"))]
+mod secret_api;
+#[cfg(not(target_arch = "wasm32"))]
 mod shader_window;
 #[cfg(not(target_arch = "wasm32"))]
 mod shuffle;
@@ -19061,6 +19094,10 @@ impl eframe::App for ButtonsApp {
         self.process_look_requests(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.look_request_window(ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.process_secret_requests(ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.secret_request_window(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.theme_repair_window(ctx);
         #[cfg(not(target_arch = "wasm32"))]
