@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2a3a78",
+        "#e98f8a",
+        "#ffd9a0",
+        "#1a2450",
+        "#d9484a"
+      ],
+      "custom": {
+        "expression": "let hz = -0.14;\nvar col = mix(mix(c2, c1, 0.35) * 0.82, c1 * 0.72, smoothstep(hz, 0.22, p.y));\ncol = mix(col, c4 * 0.72, smoothstep(0.12, 0.52, p.y));\nlet cl = noise(vec2<f32>(p.x * 1.5 + 0.015 * t, p.y * 10.0));\ncol = mix(col, mix(c2, c4, 0.35) * 0.8, smoothstep(0.55, 0.9, cl) * smoothstep(0.3, 0.0, p.y) * 0.55);\ncol += c3 * (stars(p * 14.0, t) + 0.5 * stars(p * 26.0 + 5.0, t)) * smoothstep(0.02, 0.3, p.y) * 0.75;\nlet L = vec2<f32>(0.2, 0.235);\n// the beam turns around: wide and bright toward you, thin and faint at the sides\nlet v = p - L;\nlet turn = t * 0.32 * beam;\nfor (var i = 0; i < 2; i++) {\n    let side = 1.0 - 2.0 * f32(i);\n    let reach = sin(turn) * side;\n    let along = v.x * sign(reach);\n    let w = 0.012 + along * (0.1 + 0.22 * (1.0 - abs(reach)));\n    let core = exp(-pow(v.y / max(w, 0.004), 2.0) * 1.6) * smoothstep(0.0, 0.03, along);\n    col += c3 * core * exp(-along * 1.1) * 0.42 * smoothstep(0.02, 0.35, abs(reach)) * min(beam, 1.0) * step(0.0, along) * 0.75;\n}\nlet face = pow(saturate(cos(turn)), 26.0) + pow(saturate(-cos(turn)), 26.0);\ncol += c3 * exp(-length(v) * (15.0 - 9.0 * face)) * (0.42 + 0.6 * face);\n// sea\nlet d = hz - p.y;\nlet pz = 1.0 / (d + 0.05);\nlet sw = noise(vec2<f32>(p.x * pz * 0.9 + 0.1 * t * waves, pz * 2.6 + 0.25 * t * waves));\nlet sw2 = noise(vec2<f32>(p.x * pz * 2.6 - 0.14 * t * waves, pz * 7.0 + 0.3 * t * waves));\nvar sea = mix(mix(c2, c1, 0.5) * 0.72, c4 * 0.72, smoothstep(0.0, 0.26, d));\nsea += mix(c2, c3, 0.35) * pow(sw * 0.55 + sw2 * 0.5, 4.0) * (0.95 - 1.1 * d);\nlet gl = exp(-pow((p.x - L.x) * 5.0 / (1.0 + d * 3.0), 2.0)) * smoothstep(0.45, 0.8, sw2);\nsea += c3 * gl * (0.18 + 0.4 * face);\ncol = mix(col, sea, saturate(0.5 + d * 500.0));\n// headland\nlet hx = p.x - 0.2;\nlet rock = hz + 0.075 - 1.05 * max(abs(hx) - 0.085, 0.0) + 0.05 * noise(vec2<f32>(p.x * 18.0, 3.0)) - 0.02;\nlet rk = noise(vec2<f32>(p.x * 26.0 + p.y * 14.0, p.y * 34.0));\ncol = mix(col, mix(c4 * 0.5, mix(c4, c2, 0.35) * 0.62, rk * smoothstep(0.09, 0.0, rock - p.y)), saturate(0.5 + (rock - p.y) * 420.0) * step(hz - 0.045 + 0.012 * sin(p.x * 30.0 + t * 0.5), p.y));\ncol += c3 * exp(-abs(p.y - hz + 0.045 - 0.012 * sin(p.x * 30.0 + t * 0.5)) * 160.0) * step(p.y, rock) * step(abs(hx), 0.3) * 0.18;\n// tower\nlet q = vec2<f32>(hx, p.y - hz - 0.07);\nlet W = 0.037 - 0.05 * q.y;\nlet tow = max(abs(q.x) - W, max(-q.y - 0.02, q.y - 0.26));\nlet stripe = step(0.5, fract((q.y + 0.035 * q.x / W * 0.4) * 10.5));\nlet round = 0.55 + 0.5 * smoothstep(1.0, -0.7, q.x / W);\ncol = mix(col, mix(vec3<f32>(0.95, 0.92, 0.9), c5, stripe) * round * 0.82, saturate(0.5 - tow * 500.0));\nlet gal = sd_box(q - vec2<f32>(0.0, 0.264), vec2<f32>(0.035, 0.0055));\nlet lamp = sd_box(q - vec2<f32>(0.0, 0.302), vec2<f32>(0.0195, 0.031));\nlet dome = max(length((q - vec2<f32>(0.0, 0.333)) * vec2<f32>(1.0, 1.15)) - 0.026, 0.333 - q.y);\nlet rod = max(abs(q.x) - 0.0016, abs(q.y - 0.368) - 0.014);\ncol = mix(col, mix(c3, vec3<f32>(1.0), 0.4) * (0.8 + 0.2 * face), saturate(0.5 - lamp * 500.0));\ncol = mix(col, c4 * 0.45, saturate(0.5 - max(lamp, abs(abs(q.x) - 0.0095) - 0.0012) * 600.0));\ncol = mix(col, c5 * 0.72, saturate(0.5 - min(dome, rod) * 500.0));\ncol = mix(col, c4 * 0.6, saturate(0.5 - gal * 500.0));\nlet win = max(abs(q.x) - 0.0052, abs(abs(q.y - 0.12) - 0.065) - 0.0095);\ncol = mix(col, c3, saturate(0.5 - win * 600.0));\n// keeper's cottage\nlet h = q - vec2<f32>(-0.082, -0.004);\nlet wall = max(abs(h.x) - 0.034, abs(h.y - 0.014) - 0.02);\nlet roof = max(abs(h.x) - 0.042 + 0.9 * (h.y - 0.03), max(0.03 - h.y, h.y - 0.062));\ncol = mix(col, vec3<f32>(0.85, 0.82, 0.84) * 0.55, saturate(0.5 - wall * 500.0));\ncol = mix(col, c5 * 0.55, saturate(0.5 - roof * 500.0));\nlet cw = max(abs(abs(h.x) - 0.016) - 0.0062, abs(h.y - 0.015) - 0.0075);\ncol = mix(col, c3 * 1.05, saturate(0.5 - cw * 600.0));\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-ce99e30163d7a2e8",
+        "name": "Lighthouse Evening",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "beam",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "waves",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "A striped lighthouse sweeps its beam over a calm violet sea.",
+    "id": "lighthouse-evening",
+    "name": "Lighthouse Evening",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "water"
+    ],
+    "releasePickFrom": "personal:tom-1:lighthouse-evening"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffc89a",
+        "background": "#192241",
+        "buttonBackground": "#293454",
+        "buttonHover": "#3a4567",
+        "buttonText": "#f7f3fa"
+      },
+      "settings": {
+        "background": "#192241"
+      },
+      "shell": {
+        "accent": "#ffc89a",
+        "accentHover": "#fedec5",
+        "background": "#0f1735",
+        "backgroundSecondary": "#192241",
+        "border": "#3c4972",
+        "buttonBackground": "#293454",
+        "paneDivider": {
+          "color": "#c39c81",
+          "thickness": 2.0
+        },
+        "textDim": "#acacbb",
+        "textMain": "#f7f3fa"
+      },
+      "statusBar": {
+        "background": "#192241",
+        "border": "#3c4972",
+        "text": "#acacbb",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0f1735",
+        "activeBorder": "#ffc89a",
+        "background": "#192241",
+        "idleBackground": "#192241"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9fa7be",
+        "blue": "#e1ecfe",
+        "brightBlack": "#c3cde9",
+        "brightBlue": "#f0f5fe",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#fcf9fe",
+        "brightYellow": "#fff4e1",
+        "cyan": "#8ef9fe",
+        "green": "#b7f9b2",
+        "magenta": "#fee2f4",
+        "red": "#fee4e1",
+        "white": "#f6f4f8",
+        "yellow": "#fee8c2"
+      },
+      "background": "#0f1735",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f7f3fa",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0f1735",
+        "#2a3a78",
+        "#602e35",
+        "#0f1735"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

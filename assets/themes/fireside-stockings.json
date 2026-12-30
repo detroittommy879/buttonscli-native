@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#8c3b2e",
+        "#5c3420",
+        "#ffb648",
+        "#cf3540",
+        "#2f7a52"
+      ],
+      "custom": {
+        "expression": "let cream = vec3<f32>(0.9, 0.85, 0.76);\nlet b = vec2<f32>(p.x * 7.0 + 0.5 * floor(p.y * 17.0), p.y * 17.0);\nlet bf = 0.5 - abs(fract(b) - 0.5);\nlet seam = min(bf.x * 2.4, bf.y);\nvar col = mix(c1 * 0.16, c1 * (0.3 + 0.22 * hash(floor(b))), smoothstep(0.05, 0.13, seam));\nlet ox = abs(p.x);\nlet flick = 0.88 + 0.08 * sin(t * 5.1) + 0.06 * sin(t * 8.3 + 1.0);\ncol += c3 * exp(-length(vec2<f32>(p.x * 0.8, p.y + 0.36)) * 4.5) * 0.4 * flick * fire;\n// hearth opening and fire\nlet hole = max(ox - 0.36, p.y + 0.13 + 0.55 * ox * ox);\nlet inside = saturate(0.5 - hole * 500.0);\nlet fy = (p.y + 0.46) / 0.3;\nlet n = cloud(vec2<f32>(p.x * 7.0, p.y * 5.0 - t * 0.85));\nlet n2 = noise(vec2<f32>(p.x * 16.0 + 4.0, p.y * 11.0 - t * 1.5));\nlet f = (n * 1.1 + n2 * 0.35 + 0.18 - fy * 0.8 - ox * 1.9) * fire;\nvar hearth = c1 * 0.06 + c4 * 0.25 * exp(-fy * 1.6) * flick;\nhearth += mix(c4, c3, smoothstep(0.15, 0.6, f)) * smoothstep(0.02, 0.35, f) * 1.05;\nhearth += vec3<f32>(0.5, 0.42, 0.25) * smoothstep(0.55, 0.95, f);\nlet logs = min(sd_segment(p, vec2<f32>(-0.17, -0.455), vec2<f32>(0.13, -0.43)), sd_segment(p, vec2<f32>(-0.1, -0.425), vec2<f32>(0.18, -0.46))) - 0.02;\nhearth = mix(hearth, mix(c2 * 0.35, c3 * 0.5, smoothstep(0.006, 0.02, logs + 0.02)), saturate(0.5 - logs * 500.0));\ncol = mix(col, hearth, inside);\ncol = mix(col, c1 * 0.75, saturate(0.5 - (abs(hole - 0.014) - 0.012) * 500.0));\n// stockings\nlet gx = p.x / 0.2;\nlet id = floor(gx);\nlet odd = step(0.5, fract(id * 0.5));\nvar q = vec2<f32>((fract(gx) - 0.5) * 0.2 + 0.018, p.y - 0.165);\nq = rotate(q, 0.035 * sin(t * 0.7 + id * 1.9));\nlet leg = smin(sd_segment(q, vec2<f32>(0.0, -0.03), vec2<f32>(0.0, -0.13)) - 0.027, sd_segment(q, vec2<f32>(0.0, -0.137), vec2<f32>(0.043, -0.15)) - 0.024, 0.02);\nlet cuff = sd_box(q - vec2<f32>(0.0, -0.03), vec2<f32>(0.032, 0.02)) - 0.005;\nlet knit = mix(c4 * 0.72, c5 * 0.72, odd);\nlet pat = mix(knit, cream * 0.8, step(0.72, sin(q.y * 190.0)) * step(0.45, fract(id * 0.37)));\nlet toe = saturate((q.x * 0.8 - q.y - 0.165) * 60.0);\nlet shade = 0.68 + 0.32 * smoothstep(-0.03, 0.03, q.x + 0.02);\ncol = mix(col, mix(pat, mix(c5, c4, odd) * 0.8, toe) * shade, saturate(0.5 - leg * 500.0));\ncol = mix(col, cream * 0.8, saturate(0.5 - cuff * 500.0));\n// mantel, garland, lights\nlet wood = c2 * (0.6 + 0.3 * noise(vec2<f32>(p.x * 5.0, p.y * 90.0)));\ncol = mix(col, wood + c3 * 0.05, saturate(0.5 - (abs(p.y - 0.195) - 0.024) * 500.0));\nlet swag = 0.215 - 0.022 * cos(p.x * 15.7);\nlet green = abs(p.y - swag) - 0.016 - 0.02 * noise(p * 75.0);\ncol = mix(col, c5 * (0.22 + 0.4 * noise(p * 95.0)), saturate(0.5 - green * 300.0));\nlet li = floor(p.x / 0.045);\nlet lx = (li + 0.5) * 0.045;\nlet ld = length(p - vec2<f32>(lx, 0.215 - 0.022 * cos(lx * 15.7) + 0.013 * sin(li * 2.6)));\ncol += mix(c3, c4, step(0.6, hash(vec2<f32>(li, 5.0)))) * exp(-ld * 95.0) * 1.3 * lights * (0.65 + 0.35 * sin(t * 1.3 + li * 2.1));\nlet final_color = tonemap(col * 1.1);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-ad646f81f27e273a",
+        "name": "Fireside Stockings",
+        "variables": [
+          {
+            "max": 1.6,
+            "min": 0.3,
+            "name": "fire",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "lights",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.45
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Stockings on the mantel, a garland with lights and a slow, crackling fire below.",
+    "id": "fireside-stockings",
+    "name": "Fireside Stockings",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "christmas",
+      "winter"
+    ],
+    "releasePickFrom": "personal:tom-1:fireside-stockings"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffb648",
+        "background": "#251613",
+        "buttonBackground": "#372723",
+        "buttonHover": "#483733",
+        "buttonText": "#fbeede"
+      },
+      "settings": {
+        "background": "#251613"
+      },
+      "shell": {
+        "accent": "#ffb648",
+        "accentHover": "#fdcd8f",
+        "background": "#1a0c09",
+        "backgroundSecondary": "#251613",
+        "border": "#394a38",
+        "buttonBackground": "#372723",
+        "paneDivider": {
+          "color": "#c68b38",
+          "thickness": 2.0
+        },
+        "textDim": "#b2a599",
+        "textMain": "#fbeede"
+      },
+      "statusBar": {
+        "background": "#251613",
+        "border": "#394a38",
+        "text": "#b2a599",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1a0c09",
+        "activeBorder": "#ffb648",
+        "background": "#251613",
+        "idleBackground": "#251613"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#b69a94",
+        "blue": "#c1e3fe",
+        "brightBlack": "#ddbbb4",
+        "brightBlue": "#e1f1fe",
+        "brightCyan": "#bcfcff",
+        "brightGreen": "#cdfeca",
+        "brightMagenta": "#ffebf8",
+        "brightRed": "#feedea",
+        "brightWhite": "#fdf9f4",
+        "brightYellow": "#fff0d3",
+        "cyan": "#6ff2f7",
+        "green": "#adefa9",
+        "magenta": "#fdd3ef",
+        "red": "#fed7d0",
+        "white": "#fbf4ec",
+        "yellow": "#fedd9a"
+      },
+      "background": "#1a0c09",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbeede",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1a0c09",
+        "#722418",
+        "#452618",
+        "#1a0c09"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

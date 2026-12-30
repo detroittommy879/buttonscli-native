@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0d3b4a",
+        "#1f9e9a",
+        "#e3b459",
+        "#164f8c",
+        "#f4ead2"
+      ],
+      "custom": {
+        "expression": "let q0 = p * 4.6 + vec2<f32>(0.03, 0.02) * t * drift;\nlet id = floor(q0);\nlet q = fract(q0) - 0.5;\nlet a = abs(q);\n// square plus turned square makes the eight-pointed star\nlet sq = max(a.x, a.y);\nlet di = (a.x + a.y) * 0.70711;\nlet star = min(sq, di) - 0.27;\nlet inner = min(sq, di) - 0.17;\nlet oct = max(sq, di) - 0.115;\n// the cross between four stars\nlet c = 0.5 - a;\nlet csq = max(c.x, c.y);\nlet cdi = (c.x + c.y) * 0.70711;\nlet knot = min(csq, cdi) - 0.125;\nlet ang = atan2(q.y, q.x) / 6.28318 * 8.0;\nlet spoke = abs(fract(ang) - 0.5);\nlet h = hash(id);\nlet grain = 0.9 + 0.2 * noise(q0 * 21.0);\nvar col = mix(c4, c1, 0.35 + 0.3 * h) * 0.55;\ncol = mix(col, c1 * 0.8, saturate(0.5 - (abs(a.x - a.y) - 0.055) * 90.0));\ncol = mix(col, mix(c2, c4, 0.25 * h) * (0.62 + 0.16 * step(0.25, spoke)), saturate(0.5 - star * 90.0));\ncol = mix(col, mix(c1, c4, 0.5) * 0.72, saturate(0.5 - inner * 90.0));\nlet petal = length(vec2<f32>(length(q) - 0.115, (fract(ang) - 0.5) * length(q) * 0.785) * vec2<f32>(0.8, 1.7)) - 0.034;\ncol = mix(col, c5 * 0.72, saturate(0.5 - petal * 90.0));\ncol = mix(col, c2 * 0.8, saturate(0.5 - (length(q) - 0.05) * 90.0));\ncol = mix(col, c5 * 0.62, saturate(0.5 - knot * 90.0));\ncol = mix(col, c4 * 0.8, saturate(0.5 - (knot + 0.045) * 90.0));\ncol *= grain;\n// raised gold lines between the tiles\nlet lines = min(min(abs(star), abs(inner)), min(abs(knot), abs(knot + 0.045) + 0.004));\nlet gold = saturate(0.5 - (lines - 0.011) * 90.0);\nlet sweep = p.x * 0.8 + p.y * 0.6 - 0.09 * t * shimmer;\nlet band = exp(-pow((fract(sweep * 0.55) - 0.5) * 6.0, 2.0));\nlet glint = 0.5 + 0.5 * sin((q0.x - q0.y) * 5.0 + 0.5 * t * shimmer + h * 6.0);\ncol = mix(col, c3 * (0.55 + 0.25 * glint + 0.5 * band * shimmer), gold);\ncol += c3 * band * 0.1 * shimmer * (0.4 + 0.6 * saturate(0.5 - star * 20.0));\nlet bev = saturate(0.5 - (lines - 0.026) * 40.0) * (1.0 - gold);\ncol *= 1.0 - 0.35 * bev;\ncol *= 1.08 - 0.5 * min(dot(p, p), 0.8);\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-1d1b00a738fa11ac",
+        "name": "Eight-Point Stars",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "shimmer",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drift",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "A turquoise and gold star mosaic, like a tiled courtyard, with light gliding across it.",
+    "id": "eight-point-stars",
+    "name": "Eight-Point Stars",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "muslim-holidays",
+      "shapes"
+    ],
+    "releasePickFrom": "personal:tom-1:eight-point-stars"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e8be6c",
+        "background": "#112b35",
+        "buttonBackground": "#233d48",
+        "buttonHover": "#344e5a",
+        "buttonText": "#f6f2e6"
+      },
+      "settings": {
+        "background": "#112b35"
+      },
+      "shell": {
+        "accent": "#e8be6c",
+        "accentHover": "#f9ce7c",
+        "background": "#06202a",
+        "backgroundSecondary": "#112b35",
+        "border": "#22585d",
+        "buttonBackground": "#233d48",
+        "paneDivider": {
+          "color": "#b0965c",
+          "thickness": 2.0
+        },
+        "textDim": "#a8aeaa",
+        "textMain": "#f6f2e6"
+      },
+      "statusBar": {
+        "background": "#112b35",
+        "border": "#22585d",
+        "text": "#a8aeaa",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#06202a",
+        "activeBorder": "#e8be6c",
+        "background": "#112b35",
+        "idleBackground": "#112b35"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#a1bcc9",
+        "blue": "#edf7ff",
+        "brightBlack": "#c3e4f3",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#fff4dd",
+        "cyan": "#d9fdff",
+        "green": "#e2fee0",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#f7f5ef",
+        "yellow": "#fff4dd"
+      },
+      "background": "#06202a",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f6f2e6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#06202a",
+        "#0d3b4a",
+        "#014545",
+        "#06202a"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

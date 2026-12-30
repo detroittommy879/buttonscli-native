@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#123840",
+        "#2e7f7c",
+        "#8cc7b0",
+        "#4f86a6",
+        "#ecf5e8"
+      ],
+      "custom": {
+        "expression": "let q = p * 4.2 + 0.25 * vec2<f32>(noise(p * 3.0), noise(p * 3.0 + 5.0));\nlet v = voronoi(q);\nlet e = vec2<f32>(0.03, 0.0);\nlet vx = voronoi(q + e.xy);\nlet vy = voronoi(q + e.yx);\nlet n = vec2<f32>(vx.x * vx.x - v.x * v.x, vy.x * vy.x - v.x * v.x) / 0.03;\nlet round0 = 1.0 - smoothstep(0.0, 0.75, v.x);\nlet rim = smin(v.y, 0.6 - v.x, 0.14);\nlet stone = smoothstep(0.02, 0.055, rim);\nlet lip = smoothstep(0.02, 0.2, rim);\nlet tint = mix(mix(c2, c3, smoothstep(0.25, 0.75, v.z)), c4, step(0.68, v.z));\nlet l = clamp(0.5 + dot(n, vec2<f32>(-0.6, 0.8)) * 0.42, 0.0, 1.2);\nvar body = tint * (0.3 + 0.5 * l) * (0.62 + 0.38 * lip);\nbody += tint * 0.1 * round0 + c5 * 0.05 * noise(p * 50.0);\nlet wave = 0.5 + 0.5 * sin(p.x * 1.6 + p.y * 2.4 - t * 0.16 * tide + noise(p * 2.0) * 3.0);\nbody += c5 * light * 0.12 * smoothstep(0.5, 1.0, wave) * smoothstep(0.45, 0.95, l);\nlet col = mix(c1 * 0.5, body, stone);\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-cb45f7469dd70635",
+        "name": "Sea Glass",
+        "variables": [
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "light",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "tide",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Smooth frosted pebbles in sea colors with soft light rolling over them.",
+    "id": "sea-glass",
+    "name": "Sea Glass",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "summer"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#a4dcc4",
+        "background": "#1b3a41",
+        "buttonBackground": "#2e4c54",
+        "buttonHover": "#3f5e66",
+        "buttonText": "#f0f8f4"
+      },
+      "settings": {
+        "background": "#1b3a41"
+      },
+      "shell": {
+        "accent": "#a4dcc4",
+        "accentHover": "#b4edd4",
+        "background": "#0f2e35",
+        "backgroundSecondary": "#1b3a41",
+        "border": "#3f5f6e",
+        "buttonBackground": "#2e4c54",
+        "paneDivider": {
+          "color": "#68968b",
+          "thickness": 2.0
+        },
+        "textDim": "#a8b7b7",
+        "textMain": "#f0f8f4"
+      },
+      "statusBar": {
+        "background": "#1b3a41",
+        "border": "#3f5f6e",
+        "text": "#a8b7b7",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0f2e35",
+        "activeBorder": "#a4dcc4",
+        "background": "#1b3a41",
+        "idleBackground": "#1b3a41"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#90aeb6",
+        "blue": "#b8defe",
+        "brightBlack": "#b1d5de",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a1f8fe",
+        "brightGreen": "#bbf7cd",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffded7",
+        "brightWhite": "#f5fcf9",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#7beef6",
+        "green": "#a1eeba",
+        "magenta": "#f5c6fe",
+        "red": "#feccc2",
+        "white": "#e9f1ed",
+        "yellow": "#efd987"
+      },
+      "background": "#0f2e35",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f0f8f4",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0f2e35",
+        "#123840",
+        "#044647",
+        "#0f2e35"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

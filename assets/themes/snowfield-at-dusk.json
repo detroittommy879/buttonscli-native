@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#232a4a",
+        "#4c5687",
+        "#a99bc4",
+        "#e3b7b0",
+        "#dfe4f5"
+      ],
+      "custom": {
+        "expression": "let hz = 0.07;\nvar col = mix(mix(c4, c3, 0.45) * 0.86, c2 * 0.8, smoothstep(hz, 0.3, p.y));\ncol = mix(col, c1, smoothstep(0.2, 0.62, p.y));\ncol += vec3<f32>(0.55) * stars(p * 13.0, t) * smoothstep(0.2, 0.5, p.y);\nlet far = hz + 0.03 * noise(vec2<f32>(p.x * 2.2, 2.0)) + 0.012 * noise(vec2<f32>(p.x * 7.0, 5.0));\ncol = mix(col, mix(c2, c3, 0.4) * 0.72, 1.0 - smoothstep(far - 0.002, far + 0.002, p.y));\nlet g = hz - 0.012 - p.y;\nlet z = 0.24 / max(g, 0.004);\nlet w = vec2<f32>(p.x * z * 1.3 + t * 0.012 * drift, z * 1.15);\nlet h0 = noise(w * 0.9) + 0.35 * noise(w * 2.6);\nlet h1 = noise(w * 0.9 + vec2<f32>(0.32, 0.22)) + 0.35 * noise(w * 2.6 + vec2<f32>(0.32, 0.22));\nlet lit = clamp(0.5 + (h0 - h1) * 1.5, 0.0, 1.0);\nvar snow = mix(c2 * 0.72, mix(c5, c4, 0.25) * 0.74, lit);\nsnow = mix(snow, mix(c3, c4, 0.3) * 0.75, exp(-g * 9.0) * 0.8);\nlet sg = p * vec2<f32>(38.0, 70.0);\nlet sp = hash(floor(sg));\nlet sd = length((fract(sg) - 0.5) / vec2<f32>(38.0, 70.0));\nsnow += c5 * exp(-sd * sd * 400000.0) * step(0.93, sp) * (0.5 + 0.5 * sin(t * 1.1 + sp * 900.0)) * sparkle * smoothstep(0.05, 0.2, g);\ncol = mix(col, snow, smoothstep(0.0, 0.004, g));\ncol = mix(vec3<f32>(dot(col, vec3<f32>(0.3, 0.6, 0.1))), col, 1.3);\ncol = max((col - 0.28) * 1.1 + 0.28, vec3<f32>(0.0));\nlet final_color = (col) * 0.80;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-e836f7d88fba21f3",
+        "name": "Snowfield at Dusk",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drift",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "sparkle",
+            "value": 0.7
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Untouched drifts run back to a lavender horizon with a faint sparkle on the crust.",
+    "id": "snowfield-at-dusk",
+    "name": "Snowfield at Dusk",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "snow",
+      "winter"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#c3b2e6",
+        "background": "#282e4c",
+        "buttonBackground": "#394160",
+        "buttonHover": "#4a5273",
+        "buttonText": "#f3f1fa"
+      },
+      "settings": {
+        "background": "#282e4c"
+      },
+      "shell": {
+        "accent": "#c3b2e6",
+        "accentHover": "#d3c2f7",
+        "background": "#1d2340",
+        "backgroundSecondary": "#282e4c",
+        "border": "#605565",
+        "buttonBackground": "#394160",
+        "paneDivider": {
+          "color": "#8179a4",
+          "thickness": 2.0
+        },
+        "textDim": "#aeafbf",
+        "textMain": "#f3f1fa"
+      },
+      "statusBar": {
+        "background": "#282e4c",
+        "border": "#605565",
+        "text": "#aeafbf",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1d2340",
+        "activeBorder": "#c3b2e6",
+        "background": "#282e4c",
+        "idleBackground": "#282e4c"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#adb3cb",
+        "blue": "#c4dbfe",
+        "brightBlack": "#d0d8f4",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#bef0fe",
+        "brightGreen": "#b4f8d4",
+        "brightMagenta": "#fdd8fe",
+        "brightRed": "#ffdddf",
+        "brightWhite": "#faf9ff",
+        "brightYellow": "#fee2b8",
+        "cyan": "#97e7fe",
+        "green": "#98efc3",
+        "magenta": "#fbc3fd",
+        "red": "#fdcace",
+        "white": "#efedf6",
+        "yellow": "#fed18f"
+      },
+      "background": "#1d2340",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f3f1fa",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1d2340",
+        "#232a4a",
+        "#343c65",
+        "#1d2340"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2f5168",
+        "#f3c6a5",
+        "#9fc0cf",
+        "#14303c",
+        "#e8f1f2"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c3, 0.12) * 0.84, mix(c1, c3, 0.22) * 0.85, smoothstep(0.1, 0.5, p.y));\nlet sd = length(p - vec2<f32>(0.2, 0.275));\ncol += c2 * exp(-sd * 3.6) * 0.42;\ncol = mix(col, mix(c2, c5, 0.6), saturate(0.5 - (sd - 0.042) * 220.0) * 0.75);\nfor (var i = 0; i < 7; i++) {\n    let k = f32(i);\n    let f = k / 6.0;\n    let x = p.x * (1.25 + 0.3 * k) + k * 3.7;\n    let top = 0.19 - 0.098 * k + 0.085 * (noise(vec2<f32>(x * 1.5, k)) - 0.4) + 0.035 * noise(vec2<f32>(x * 4.3, k + 9.0)) + 0.012 * sin(x * 7.0);\n    // the nearest ridges get a tree line\n    let tx = p.x * (150.0 - 17.0 * k);\n    let th = hash(vec2<f32>(floor(tx), k));\n    let tree = (0.004 + 0.05 * f * f * f * (0.35 + th)) * (1.0 - abs(fract(tx) - 0.5) * 1.9);\n    let gd = top + tree * step(2.5, k) - p.y;\n    let tone = mix(mix(c3, c2, 0.28) * 0.78, c4 * 0.72, pow(f, 0.72));\n    var ridge = tone * (0.94 + 0.12 * noise(vec2<f32>(p.x * 30.0, p.y * 40.0 + k * 5.0)) * f);\n    let n = noise(vec2<f32>(p.x * (1.9 + 0.3 * k) - 0.025 * t * drift * (1.0 + 0.4 * k) + k * 6.0, p.y * 6.0 - 0.02 * t));\n    let pool = smoothstep(0.015, 0.13, gd) * (0.35 + 0.85 * n);\n    ridge = mix(ridge, mix(c3, c5, 0.28) * (0.8 - 0.26 * f), saturate(pool * fog * (0.78 - 0.32 * f)));\n    ridge += c2 * 0.1 * exp(-gd * 60.0) * (1.0 - f);\n    col = mix(col, ridge, saturate(0.5 + gd * 420.0));\n}\nfor (var j = 0; j < 5; j++) {\n    let k = f32(j);\n    let c = vec2<f32>(-1.1 + 2.2 * fract(t * 0.008 * drift + 0.3) + 0.035 * abs(k - 2.0), 0.3 + 0.02 * (k - 2.0));\n    let g = p - c;\n    let gw = abs(g.x);\n    let bird = abs(g.y - 0.45 * gw + 11.0 * gw * gw - 0.15 * gw * sin(t * 2.8 + k * 1.3)) - 0.0017;\n    col = mix(col, c4, saturate(0.5 - max(bird, gw - 0.018) * 500.0) * 0.8);\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-b883f72176a61df1",
+        "name": "Smoky Mountain Morning",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "fog",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drift",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.45
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Blue ridges fade one behind another while fog fills the valleys.",
+    "id": "smoky-mountain-morning",
+    "name": "Smoky Mountain Morning",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "sky",
+      "land"
+    ],
+    "releasePickFrom": "personal:tom-1:smoky-mountain-morning"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f3c6a5",
+        "background": "#182a33",
+        "buttonBackground": "#293c46",
+        "buttonHover": "#3a4d57",
+        "buttonText": "#f3f8f8"
+      },
+      "settings": {
+        "background": "#182a33"
+      },
+      "shell": {
+        "accent": "#f3c6a5",
+        "accentHover": "#fdd8be",
+        "background": "#0d1f28",
+        "backgroundSecondary": "#182a33",
+        "border": "#3c5862",
+        "buttonBackground": "#293c46",
+        "paneDivider": {
+          "color": "#b99c86",
+          "thickness": 2.0
+        },
+        "textDim": "#a9b2b5",
+        "textMain": "#f3f8f8"
+      },
+      "statusBar": {
+        "background": "#182a33",
+        "border": "#3c5862",
+        "text": "#a9b2b5",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0d1f28",
+        "activeBorder": "#f3c6a5",
+        "background": "#182a33",
+        "idleBackground": "#182a33"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#b2ccda",
+        "blue": "#f0f5fe",
+        "brightBlack": "#e4f5ff",
+        "brightBlue": "#f0f5ff",
+        "brightCyan": "#dcfdfe",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fef0f9",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#f4fcfc",
+        "brightYellow": "#fff4e1",
+        "cyan": "#dafdfe",
+        "green": "#e5fde3",
+        "magenta": "#fff0f9",
+        "red": "#fff2f0",
+        "white": "#f3f6f6",
+        "yellow": "#fff4e1"
+      },
+      "background": "#0d1f28",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f3f8f8",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0d1f28",
+        "#1f4157",
+        "#4d3a29",
+        "#0d1f28"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

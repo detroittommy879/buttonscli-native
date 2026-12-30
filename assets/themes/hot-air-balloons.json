@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#4f66b0",
+        "#ffad8a",
+        "#f25f5c",
+        "#ffd36e",
+        "#3fa7a0"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c4, 0.25) * 0.86, c1 * 0.78, smoothstep(-0.22, 0.36, p.y));\nlet sun = length(p - vec2<f32>(-0.36, -0.12));\ncol += c4 * exp(-sun * 4.2) * 0.34;\ncol = mix(col, mix(c4, vec3<f32>(1.0), 0.35) * 0.95, saturate(0.5 - (sun - 0.05) * 300.0) * 0.85);\nlet cl = noise(vec2<f32>(p.x * 1.6 + 0.012 * t, p.y * 9.0));\ncol = mix(col, mix(c2, vec3<f32>(1.0), 0.25) * 0.82, smoothstep(0.55, 0.92, cl) * 0.45);\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    // balloons drift between the ridges\n    let s = 6.4 - 1.35 * k;\n    let gx = p.x * s - (0.012 + 0.008 * k) * t * float_speed + k * 0.47 + 0.1;\n    let id = floor(gx);\n    let h = hash2(vec2<f32>(id, 5.0 + k * 9.0));\n    let here = step(0.36 - 0.04 * k, h.x);\n    let cy = 0.3 - 0.13 * k + 0.16 * (h.y - 0.4) + 0.012 * sin(t * 0.35 * float_speed + h.x * 30.0);\n    let q = vec2<f32>(fract(gx) - 0.5 + 0.14 * (h.y - 0.5), (p.y - cy) * s) / 0.33;\n    let aa = 420.0 * 0.33 / s;\n    let up = max(q.y, 0.0);\n    let dn = max(-q.y, 0.0);\n    let W = sqrt(saturate(1.0 - up * up)) * step(0.0, q.y) + step(q.y, 0.0) * (0.16 + 0.84 * sqrt(saturate(1.0 - pow(dn / 1.32, 1.75))));\n    let env = max(abs(q.x) - W, max(q.y - 1.0, -q.y - 1.18));\n    let th = asin(clamp(q.x / max(W, 0.05), -1.0, 1.0));\n    let gore = th * 2.55 + 0.5;\n    let odd = step(0.5, fract(floor(gore) * 0.5));\n    let c = fract(h.x * 7.0);\n    let a = select(select(c5, c4, c < 0.66), c3, c < 0.33);\n    let b = select(select(vec3<f32>(0.98, 0.95, 0.9), c1, c < 0.66), c4, c < 0.33);\n    var cloth = mix(a, b, odd);\n    let zig = abs(q.y - 0.02 - 0.16 * abs(fract(gore) * 2.0 - 1.0)) - 0.1;\n    cloth = mix(cloth, mix(b, a, odd), step(zig, 0.0) * step(0.5, h.y));\n    let shade = 0.55 + 0.42 * saturate(0.55 - 0.55 * q.x + 0.18 * q.y) - 0.12 * smoothstep(0.42, 0.5, abs(fract(gore) - 0.5));\n    let haze = 0.42 * (1.0 - k / 3.0);\n    let glow = c4 * exp(-length(q - vec2<f32>(0.0, -1.1)) * 3.2) * (0.35 + 0.35 * smoothstep(0.6, 1.0, sin(t * 0.7 + h.y * 30.0)));\n    col = mix(col, mix(cloth * shade + glow, mix(c2, c1, 0.4) * 0.8, haze), saturate(0.5 - env * aa) * here);\n    let bk = sd_box(q - vec2<f32>(0.0, -1.62), vec2<f32>(0.125, 0.1)) - 0.02;\n    let ropes = max(abs(abs(q.x) - 0.13) - 0.012, abs(q.y + 1.35) - 0.17);\n    let wick = mix(vec3<f32>(0.42, 0.26, 0.17), c4, 0.2 * step(0.5, fract(q.y * 13.0)));\n    col = mix(col, mix(wick, mix(c2, c1, 0.4) * 0.8, haze), saturate(0.5 - min(bk, ropes) * aa) * here);\n    // ridge with mist pooled behind it\n    let top = -0.13 - 0.1 * k + 0.05 * sin(p.x * (2.1 + 0.6 * k) + k * 2.2) + 0.022 * sin(p.x * 6.3 + k * 4.0) + 0.012 * noise(vec2<f32>(p.x * 40.0, k));\n    let gd = top - p.y;\n    let ms = noise(vec2<f32>(p.x * 2.6 - 0.03 * t + k * 4.0, p.y * 7.0));\n    col = mix(col, mix(c2, vec3<f32>(1.0), 0.2) * 0.8, exp(-abs(gd) * 17.0) * step(gd, 0.0) * 0.55 * mist * (0.45 + 0.7 * ms));\n    let ridge = mix(mix(c1, c2, 0.42), mix(c5, c1, 0.55) * 0.42, (k + 1.0) / 4.0);\n    col = mix(col, mix(ridge, mix(c2, vec3<f32>(1.0), 0.15) * 0.72, smoothstep(0.02, 0.2, gd) * 0.5 * mist * ms), saturate(0.5 + gd * 450.0));\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-f6a2c7203ceb256f",
+        "name": "Balloon Sunrise",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "float_speed",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "mist",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.6
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Striped hot-air balloons float over misty valleys at sunrise.",
+    "id": "hot-air-balloons",
+    "name": "Balloon Sunrise",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "sky"
+    ],
+    "releasePickFrom": "personal:tom-1:hot-air-balloons"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffb994",
+        "background": "#232b4d",
+        "buttonBackground": "#353e61",
+        "buttonHover": "#454f74",
+        "buttonText": "#fdf5f0"
+      },
+      "settings": {
+        "background": "#232b4d"
+      },
+      "shell": {
+        "accent": "#ffb994",
+        "accentHover": "#ffd0b8",
+        "background": "#192041",
+        "backgroundSecondary": "#232b4d",
+        "border": "#3f596d",
+        "buttonBackground": "#353e61",
+        "paneDivider": {
+          "color": "#c6937f",
+          "thickness": 2.0
+        },
+        "textDim": "#b3b0b9",
+        "textMain": "#fdf5f0"
+      },
+      "statusBar": {
+        "background": "#232b4d",
+        "border": "#3f596d",
+        "text": "#b3b0b9",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#192041",
+        "activeBorder": "#ffb994",
+        "background": "#232b4d",
+        "idleBackground": "#232b4d"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bfc6df",
+        "blue": "#f0f5fe",
+        "brightBlack": "#edf1fe",
+        "brightBlue": "#f0f5ff",
+        "brightCyan": "#dcfdfe",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fef0f9",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#fff9f5",
+        "brightYellow": "#fff4e1",
+        "cyan": "#dafdfe",
+        "green": "#e5fde3",
+        "magenta": "#fff0f9",
+        "red": "#fff2f0",
+        "white": "#f8f4f2",
+        "yellow": "#fff4e1"
+      },
+      "background": "#192041",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fdf5f0",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#192041",
+        "#26387d",
+        "#5e3329",
+        "#192041"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

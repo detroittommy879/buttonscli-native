@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#5a1f2b",
+        "#f2a62c",
+        "#c92f3b",
+        "#8fae45",
+        "#ffe2a0"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 0.5, c1 * 1.05, smoothstep(-0.6, 0.4, p.y));\ncol += c2 * exp(-length((p - vec2<f32>(0.0, 0.5)) * vec2<f32>(0.6, 1.4)) * 3.0) * 0.32;\nlet bk = p * 3.4 + vec2<f32>(0.0, 0.03 * t);\nlet bh = hash2(floor(bk));\ncol += c2 * (1.0 - smoothstep(0.14, 0.24, length(fract(bk) - 0.3 - 0.4 * bh))) * 0.07;\n// table\ncol = mix(col, mix(c1 * 0.55, c2 * 0.35, 0.4) * (0.8 + 0.3 * noise(vec2<f32>(p.x * 4.0, p.y * 60.0))), saturate(0.5 + (-0.36 - p.y) * 400.0));\n// fruit in two rows\nfor (var i = 0; i < 2; i++) {\n    let k = f32(i);\n    let s = 5.0 - 1.35 * k;\n    let gx = p.x * s + 0.37 * k + 0.2;\n    let id = floor(gx);\n    let h = hash2(vec2<f32>(id, 6.0 + k * 4.0));\n    let q = vec2<f32>(fract(gx) - 0.5, (p.y + 0.36 + 0.075 * k) * s - 0.3);\n    let aa = 420.0 / s;\n    let kind = fract(id * 0.334 + k * 0.4 + 0.1);\n    let near = 0.6 + 0.35 * k;\n    let sh = length((q + vec2<f32>(0.0, 0.33)) * vec2<f32>(1.0, 5.0));\n    col *= 1.0 - 0.5 * (1.0 - smoothstep(0.2, 0.42, sh));\n    let ax = abs(q.x);\n    let apple = smin(length(vec2<f32>(ax - 0.1, q.y - 0.03)) - 0.23, length(vec2<f32>(ax - 0.06, q.y + 0.1)) - 0.22, 0.08) + 0.05 * exp(-ax * 22.0) * step(0.0, q.y);\n    let pom = length(q * vec2<f32>(1.0, 1.05)) - 0.3;\n    let crown = max(ax - 0.05 - 0.55 * max(q.y - 0.27, 0.0), abs(q.y - 0.32) - 0.055 + 0.04 * abs(sin(q.x * 48.0)));\n    let isPom = step(0.62, kind);\n    let d = mix(apple, min(pom, crown), isPom);\n    let skin = mix(mix(c3, c4, step(0.34, kind)), mix(c3, c1, 0.35), isPom);\n    let n = q / 0.33;\n    var fruit = skin * (0.35 + 0.65 * saturate(0.6 + dot(n, vec2<f32>(-0.4, 0.45)))) * (1.0 - 0.35 * dot(n, n));\n    fruit += skin * 0.18 * noise(vec2<f32>(atan2(q.y - 0.3, q.x) * 14.0, length(q) * 3.0));\n    let hi = n - vec2<f32>(-0.4, 0.38);\n    fruit += c5 * exp(-dot(hi, hi) * 18.0) * 0.45 * shine;\n    fruit += c2 * 0.16 * saturate(n.y);\n    col = mix(col, fruit * near, saturate(0.5 - d * aa));\n    let stem = sd_segment(q, vec2<f32>(0.0, 0.2), vec2<f32>(0.03, 0.36)) - 0.014;\n    col = mix(col, c1 * 0.5, saturate(0.5 - stem * aa) * (1.0 - isPom));\n    let lf = rotate(q - vec2<f32>(0.11, 0.33), -0.5);\n    let leaf = length(vec2<f32>(lf.x, lf.y * 2.6 + 6.0 * lf.x * lf.x)) - 0.09;\n    col = mix(col, c4 * 0.6 * near, saturate(0.5 - leaf * aa) * (1.0 - isPom));\n}\n// honey\nvar hd = 0.43 - p.y + 0.012 * sin(p.x * 5.0 + 0.2 * t);\nvar drop = 1.0;\nfor (var j = 0; j < 3; j++) {\n    let id = floor(p.x * 8.0) + f32(j) - 1.0;\n    let h = hash2(vec2<f32>(id, 3.0));\n    let x = (id + 0.5 + (h.y - 0.5) * 0.5) / 8.0;\n    let len = 0.04 + 0.27 * h.x * h.x * (0.88 + 0.12 * sin(t * 0.25 * honey_flow + h.y * 20.0));\n    let r = 0.011 + 0.012 * h.y;\n    let seg = sd_segment(p, vec2<f32>(x, 0.5), vec2<f32>(x, 0.42 - len)) - r * (0.75 + 0.5 * smoothstep(0.44 - len + 0.05, 0.42 - len, p.y));\n    hd = smin(hd, seg, 0.045);\n    let c = fract(t * 0.07 * honey_flow + h.y * 5.0);\n    drop = min(drop, length((p - vec2<f32>(x, 0.4 - len - 1.1 * c * c)) * vec2<f32>(1.25, 0.85)) - 0.009 + step(h.x, 0.55));\n}\nlet hh = min(hd, drop);\nlet deep = saturate(-hh * 38.0);\nvar honey = mix(c5, c2 * vec3<f32>(1.08, 0.94, 0.8), smoothstep(0.0, 0.5, deep)) * mix(0.95, 0.8, deep);\nhoney = mix(honey, c2 * 0.62, 0.5 * smoothstep(0.47, 0.5, p.y));\nlet grad = vec2<f32>(dpdx(hh), dpdy(hh));\nhoney += c5 * smoothstep(0.35, 0.55, deep) * smoothstep(0.85, 0.6, deep) * 0.35 * shine * step(0.0, grad.x + 0.0001);\ncol = mix(col, honey * 0.86, saturate(0.5 - hh * 500.0));\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-275cadf9fa2ec04e",
+        "name": "Apples and Honey",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "honey_flow",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "shine",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Honey drips slowly over apples and pomegranates for a sweet Rosh Hashanah.",
+    "id": "rosh-hashanah-honey",
+    "name": "Apples and Honey",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "jewish-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:rosh-hashanah-honey"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f5b54a",
+        "background": "#2c161c",
+        "buttonBackground": "#3f272d",
+        "buttonHover": "#51373e",
+        "buttonText": "#fff3df"
+      },
+      "settings": {
+        "background": "#2c161c"
+      },
+      "shell": {
+        "accent": "#f5b54a",
+        "accentHover": "#fcc979",
+        "background": "#210c12",
+        "backgroundSecondary": "#2c161c",
+        "border": "#514b30",
+        "buttonBackground": "#3f272d",
+        "paneDivider": {
+          "color": "#c08b3c",
+          "thickness": 2.0
+        },
+        "textDim": "#b7a89d",
+        "textMain": "#fff3df"
+      },
+      "statusBar": {
+        "background": "#2c161c",
+        "border": "#514b30",
+        "text": "#b7a89d",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#210c12",
+        "activeBorder": "#f5b54a",
+        "background": "#2c161c",
+        "idleBackground": "#2c161c"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#d6b8bf",
+        "blue": "#edf7ff",
+        "brightBlack": "#fee3e9",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#fff4df",
+        "cyan": "#d9fdff",
+        "green": "#e2fee0",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#faf4ea",
+        "yellow": "#fff4df"
+      },
+      "background": "#210c12",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fff3df",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#210c12",
+        "#5a1f2b",
+        "#5b3702",
+        "#210c12"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

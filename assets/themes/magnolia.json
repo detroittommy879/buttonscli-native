@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#4a3440",
+        "#b98a92",
+        "#e9c9c2",
+        "#8d6f86",
+        "#f9efe6"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 0.95, c4 * 0.72, smoothstep(-0.6, 0.6, p.x + 0.5 * p.y));\nlet c = vec2<f32>(0.32, -0.3);\nlet breathe = open_petals * (1.0 + 0.012 * sin(t * 0.22));\nfor (var i = 0; i < 11; i++) {\n    let k = f32(i) / 10.0;\n    let ang = f32(i) * 2.399 + 0.5 + 0.02 * sin(t * 0.17 + f32(i));\n    let L = mix(0.98, 0.26, k) * breathe;\n    var q = rotate(p - c, -ang);\n    q.y += 0.16 * q.x * q.x / L * sin(f32(i) * 2.0);\n    let u = q.x / L;\n    let w = 0.47 * L * pow(clamp(u, 0.0, 1.0), 0.55) * sqrt(max(1.0 - pow(clamp(u, 0.0, 1.0), 2.6), 0.0));\n    let d = select(abs(q.y) - w, 1.0, u < 0.0 || u > 1.0);\n    let s = q.y / max(w, 0.02);\n    let shadow = 1.0 - smoothstep(-0.01, 0.075, d);\n    col = mix(col, col * 0.6, shadow * 0.55 * smoothstep(0.0, 0.1, u));\n    let cup = 0.72 + 0.2 * s * sin(f32(i) * 2.0 + 0.6) + 0.12 * (1.0 - s * s);\n    let vein = 0.5 + 0.5 * sin(s * 15.0 + u * 3.0);\n    let tint = mix(c2, mix(c3, c5, 0.35 + 0.4 * k), smoothstep(0.02, 0.75, u));\n    let body = tint * (cup * light * 0.82 - 0.03 * vein * (1.0 - u)) + c5 * 0.06 * smoothstep(0.86, 1.0, abs(s));\n    col = mix(col, body, 1.0 - smoothstep(-0.002, 0.003, d));\n}\nlet r = length(p - c);\ncol = mix(col, mix(c4, c3, 0.4) * 0.8, 1.0 - smoothstep(0.035, 0.05, r));\ncol = mix(vec3<f32>(dot(col, vec3<f32>(0.3, 0.6, 0.1))), col, 1.6);\ncol = max((col - 0.4) * 1.12 + 0.4, vec3<f32>(0.0));\nlet final_color = (col) * 0.80;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-686ebc6618342004",
+        "name": "Magnolia",
+        "variables": [
+          {
+            "max": 1.4,
+            "min": 0.5,
+            "name": "open_petals",
+            "value": 1.0
+          },
+          {
+            "max": 1.3,
+            "min": 0.4,
+            "name": "light",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Oversized cream and blush petals overlap with gentle folds and shadow.",
+    "id": "magnolia",
+    "name": "Magnolia",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "spring"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f0ccc6",
+        "background": "#3f2f38",
+        "buttonBackground": "#52414b",
+        "buttonHover": "#64535d",
+        "buttonText": "#fdf7f4"
+      },
+      "settings": {
+        "background": "#3f2f38"
+      },
+      "shell": {
+        "accent": "#f0ccc6",
+        "accentHover": "#ffddd7",
+        "background": "#33242d",
+        "backgroundSecondary": "#3f2f38",
+        "border": "#645161",
+        "buttonBackground": "#52414b",
+        "paneDivider": {
+          "color": "#a48989",
+          "thickness": 2.0
+        },
+        "textDim": "#bcb3b4",
+        "textMain": "#fdf7f4"
+      },
+      "statusBar": {
+        "background": "#3f2f38",
+        "border": "#645161",
+        "text": "#bcb3b4",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#33242d",
+        "activeBorder": "#f0ccc6",
+        "background": "#3f2f38",
+        "idleBackground": "#3f2f38"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#cbb2c1",
+        "blue": "#c5dafe",
+        "brightBlack": "#edcfe0",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddda",
+        "brightWhite": "#fff9f5",
+        "brightYellow": "#fee2b8",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6eb",
+        "red": "#fecbc7",
+        "white": "#f3edea",
+        "yellow": "#fdd18e"
+      },
+      "background": "#33242d",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fdf7f4",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#33242d",
+        "#4a3440",
+        "#55353d",
+        "#33242d"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

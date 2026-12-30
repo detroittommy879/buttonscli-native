@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#3c6ea8",
+        "#ffb52e",
+        "#6a3d1e",
+        "#3f7f3f",
+        "#ffdf8a"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c5, c2, 0.5) * 0.64, c1 * 0.72, smoothstep(-0.08, 0.36, p.y));\nlet sd = length(p - vec2<f32>(-0.34, 0.03));\ncol += c2 * exp(-sd * 3.2) * 0.42 * sun_glow;\nlet puff = cloud(vec2<f32>(p.x * 1.8 + 0.012 * t, p.y * 5.5));\ncol = mix(col, mix(c5, vec3<f32>(1.0), 0.4) * 0.78, smoothstep(0.52, 0.78, puff) * smoothstep(0.0, 0.2, p.y) * 0.5);\nfor (var i = 0; i < 2; i++) {\n    let k = f32(i);\n    let top = 0.01 - 0.05 * k + 0.035 * sin(p.x * (2.3 + k) + 1.0 + k * 3.0);\n    col = mix(col, mix(c4, mix(c1, c2, 0.4), 0.55 - 0.2 * k) * 0.55, saturate(0.5 + (top - p.y) * 450.0));\n}\n// distant rows: golden dots\nlet far = -0.075 + 0.008 * sin(p.x * 5.0);\nlet fd = max(far - p.y, 0.0);\nlet fz = 0.07 / (fd + 0.022);\nlet fg = vec2<f32>(p.x * fz * 9.0, fz * 10.0);\nlet fh = hash2(floor(fg));\nlet fr = length((fract(fg) - 0.35 - 0.3 * fh) * vec2<f32>(1.0, 1.2));\nvar field = c4 * (0.42 + 0.25 * noise(fg * 2.0));\nfield = mix(field, mix(c2, c3, smoothstep(0.17, 0.12, fr)) * 0.85, saturate(0.5 - (fr - 0.36) * 9.0) * smoothstep(0.24, 0.1, fd));\ncol = mix(col, field * (0.85 + 0.3 * exp(-sd * 2.0)), saturate(0.5 + (far - p.y) * 450.0));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 5.2 - 1.35 * k;\n    let near = 0.62 + 0.18 * k;\n    let sway = 0.035 * sin(t * 0.6 * breeze + p.x * 2.5 + k * 2.0) * (p.y + 0.6);\n    let gx = (p.x + sway) * s + k * 0.43;\n    let id = floor(gx);\n    let h = hash2(vec2<f32>(id, 7.0 + k * 3.0));\n    let topY = -0.16 - 0.055 * k + 0.13 * (h.y - 0.4);\n    let q = vec2<f32>(fract(gx) - 0.5 + 0.12 * (h.x - 0.5), (p.y - topY) * s);\n    let aa = 420.0 / s;\n    let stem = max(abs(q.x + 0.03 * sin(q.y * 2.0)) - 0.024, q.y);\n    let lf = vec2<f32>(abs(q.x) - 0.17, q.y + 0.52 + 0.2 * step(0.0, q.x) - 0.35 * abs(q.x));\n    let leaf = length(lf * vec2<f32>(0.85, 1.7 + 2.0 * max(lf.x, 0.0))) - 0.155;\n    let vein = 0.85 + 0.25 * step(0.0, lf.y) - 0.2 * exp(-abs(lf.y) * 60.0);\n    col = mix(col, c4 * 0.72 * near, saturate(0.5 - stem * aa));\n    col = mix(col, c4 * vein * 0.9 * near, saturate(0.5 - leaf * aa));\n    let e = rotate(q, 0.12 * sin(t * 0.5 * breeze + h.x * 20.0));\n    let r = length(e);\n    let a = atan2(e.y, e.x) / 6.28318;\n    let R = 0.36 + 0.05 * h.x;\n    for (var j = 0; j < 2; j++) {\n        let m = f32(j);\n        let f = abs(fract(a * (17.0 - 2.0 * m) + 0.5 * m + h.y) - 0.5) * 2.0;\n        let edge = R * (1.0 - 0.08 * m) * (1.0 - 0.42 * pow(f, 1.6));\n        let pet = mix(mix(c2, c3, 0.22), c5, 0.12 + 0.4 * m * r / R) * (0.56 + 0.44 * smoothstep(0.35, 1.0, r / R)) * (1.0 - 0.25 * f * f) * (0.88 + 0.12 * m);\n        col = mix(col, pet * near * 1.12, saturate(0.5 - (r - edge) * aa));\n    }\n    let disc = r - R * 0.46;\n    let sp = vec2<f32>(a * 34.0 + r * 40.0, a * 21.0 - r * 34.0);\n    let seeds = 0.55 + 0.45 * abs(sin(sp.x * 3.14159)) * abs(sin(sp.y * 3.14159));\n    let ring = smoothstep(R * 0.2, R * 0.42, r);\n    col = mix(col, mix(mix(c4, c3, 0.72) * 0.5, c3 * 0.95, ring) * seeds * near, saturate(0.5 - disc * aa));\n    col = mix(col, c2 * 0.72 * near, saturate(0.5 - (abs(disc + 0.012) - 0.012) * aa) * step(0.5, fract(a * 44.0)));\n}\nlet g = p * 11.0 + vec2<f32>(-0.1 * t, 0.06 * t);\nlet gh = hash2(floor(g));\ncol += c5 * exp(-length(fract(g) - 0.25 - 0.5 * gh) * 20.0) * step(gh.x, 0.16) * 0.55 * sun_glow;\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-06d239f061299113",
+        "name": "Sunflower Field",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "sun_glow",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.45
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Big sunflowers nod in golden-hour light with hills behind them.",
+    "id": "sunflower-field",
+    "name": "Sunflower Field",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "summer",
+      "land"
+    ],
+    "releasePickFrom": "personal:tom-1:sunflower-field"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffc64d",
+        "background": "#1f2b3b",
+        "buttonBackground": "#303d4d",
+        "buttonHover": "#414e5f",
+        "buttonText": "#fdf7e6"
+      },
+      "settings": {
+        "background": "#1f2b3b"
+      },
+      "shell": {
+        "accent": "#ffc64d",
+        "accentHover": "#fddb9c",
+        "background": "#14202f",
+        "backgroundSecondary": "#1f2b3b",
+        "border": "#40584c",
+        "buttonBackground": "#303d4d",
+        "paneDivider": {
+          "color": "#c49c46",
+          "thickness": 2.0
+        },
+        "textDim": "#b2b2ac",
+        "textMain": "#fdf7e6"
+      },
+      "statusBar": {
+        "background": "#1f2b3b",
+        "border": "#40584c",
+        "text": "#b2b2ac",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#14202f",
+        "activeBorder": "#ffc64d",
+        "background": "#1f2b3b",
+        "idleBackground": "#1f2b3b"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bbcce2",
+        "blue": "#edf7ff",
+        "brightBlack": "#eff6ff",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#fff4dd",
+        "cyan": "#d9fdff",
+        "green": "#e2fee0",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#f8f5ed",
+        "yellow": "#fff4dd"
+      },
+      "background": "#14202f",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fdf7e6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#14202f",
+        "#063d73",
+        "#553a00",
+        "#14202f"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

@@ -46,6 +46,11 @@ or delete them — save a copy under a new name instead. In the Library they
 sit folded under **◆ Built-in bundles** so they don't push the theme list
 down.
 
+Folders (Weather, Seasons, Holidays…) above the list show only what fits, and
+**Newest first** / **Name A–Z** change the order. The **Quiet Hours** and
+**Cozy Seasons** bundles put up to eight matching looks in your panes: rain,
+snow, fall, Christmas and more.
+
 ## Everyday looks
 
 Ten calm themes made to look at home on any desk. Search the Library for

@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#191a2c",
+        "#3a3d5c",
+        "#6a6c92",
+        "#b9a7c9",
+        "#ece6f2"
+      ],
+      "custom": {
+        "expression": "let fs = t * 0.1 + 0.0;\nlet fh = hash2(vec2<f32>(floor(fs), 4.0));\nlet fp = fract(fs);\nlet fl = (0.4 + 0.6 * fh.y) * smoothstep(0.02, 0.12, fp) * exp(-max(fp - 0.12, 0.0) * 9.0) * (0.85 + 0.15 * sin(fp * 60.0));\nlet q = p * vec2<f32>(1.5, 2.1) + vec2<f32>(t * 0.02 * drift, 0.0);\nlet w = vec2<f32>(noise(q * 1.1 + 3.0), noise(q * 1.1 + vec2<f32>(9.0, t * 0.02 * drift))) * 0.9;\nlet a = fbm(q + w);\nlet b = fbm(q + w + vec2<f32>(-0.14, 0.24));\nlet lit = clamp(0.45 + (a - b) * 2.3, 0.0, 1.0);\nlet deep = smoothstep(0.25, 0.72, a);\nvar col = mix(c1, c2, deep);\ncol = mix(col, c3 * 0.85, lit * deep * 0.75);\ncol += c4 * 0.13 * smoothstep(0.62, 0.95, lit) * deep;\nlet c = p - vec2<f32>((fh.x - 0.5) * 1.3, 0.05 + 0.3 * (fh.y - 0.5));\ncol += mix(c4, c5, 0.5) * fl * lightning * exp(-dot(c, c) * 7.0) * (1.0 - 0.75 * deep + 0.25 * lit) * 1.0;\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-b0acf69aab59ae5b",
+        "name": "Behind the Clouds",
+        "variables": [
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "lightning",
+            "value": 0.8
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drift",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Slow gray-violet clouds with an occasional soft glow somewhere deep inside.",
+    "id": "behind-the-clouds",
+    "name": "Behind the Clouds",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "storms",
+      "sky"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#c9b5e0",
+        "background": "#212333",
+        "buttonBackground": "#323446",
+        "buttonHover": "#434558",
+        "buttonText": "#f1eef6"
+      },
+      "settings": {
+        "background": "#212333"
+      },
+      "shell": {
+        "accent": "#c9b5e0",
+        "accentHover": "#d9c5f1",
+        "background": "#171828",
+        "backgroundSecondary": "#212333",
+        "border": "#444b65",
+        "buttonBackground": "#323446",
+        "paneDivider": {
+          "color": "#827696",
+          "thickness": 2.0
+        },
+        "textDim": "#aaa9b4",
+        "textMain": "#f1eef6"
+      },
+      "statusBar": {
+        "background": "#212333",
+        "border": "#444b65",
+        "text": "#aaa9b4",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#171828",
+        "activeBorder": "#c9b5e0",
+        "background": "#212333",
+        "idleBackground": "#212333"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#8b8da5",
+        "blue": "#adccfe",
+        "brightBlack": "#acafcb",
+        "brightBlue": "#d2e2fd",
+        "brightCyan": "#a6eafd",
+        "brightGreen": "#acf0cc",
+        "brightMagenta": "#ffd7ff",
+        "brightRed": "#ffdadd",
+        "brightWhite": "#fbf9ff",
+        "brightYellow": "#ffe0b3",
+        "cyan": "#6ed8f4",
+        "green": "#86ddb1",
+        "magenta": "#f6b9f6",
+        "red": "#fdb9bf",
+        "white": "#e4e1e9",
+        "yellow": "#f5c57d"
+      },
+      "background": "#171828",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f1eef6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#171828",
+        "#191a2c",
+        "#2e304a",
+        "#171828"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

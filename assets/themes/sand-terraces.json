@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#4a3a30",
+        "#8f745c",
+        "#c9a884",
+        "#7c8387",
+        "#f3e6d2"
+      ],
+      "custom": {
+        "expression": "let q = p * 1.5 + vec2<f32>(t * 0.006, 0.0) * motion;\nlet w = 0.25 * vec2<f32>(noise(q * 1.4 + 3.0), noise(q * 1.4 + 8.0));\nvar hv = vec3<f32>(0.0);\nfor (var i = 0; i < 3; i++) {\n    let o = select(vec2<f32>(0.0), select(vec2<f32>(-0.026, 0.034), vec2<f32>(-0.075, 0.095), i == 2), i > 0) * depth;\n    let u = q + o + w;\n    let h = noise(u * 1.5) * 0.7 + noise(u * 3.1 + 5.0) * 0.3 + 0.1 * sin(t * 0.03 * motion);\n    hv += vec3<f32>(f32(i == 0), f32(i == 1), f32(i == 2)) * h;\n}\nlet n = 9.0;\nlet lv = hv.x * n;\nlet st = floor(lv);\nlet f = fract(lv);\nlet up1 = clamp(floor(hv.y * n) - st, 0.0, 1.0);\nlet up2 = clamp(floor(hv.z * n) - st, 0.0, 1.0);\nlet near = smoothstep(0.0, 0.28, fract(hv.y * n)) ;\nlet k = clamp(st / n * 1.5 - 0.25, 0.0, 1.0);\nvar col = mix(mix(c1, c4, 0.35) * 0.92, mix(c2, c3, 0.35 + 0.6 * k), smoothstep(0.0, 0.65, k));\ncol *= 0.92 + 0.12 * noise(vec2<f32>(p.x * 14.0, p.y * 90.0 + st * 9.0));\ncol *= 1.0 - (0.34 * up1 + 0.16 * up2);\ncol += c5 * 0.11 * (1.0 - smoothstep(0.0, 0.12, f)) * (1.0 - up1);\nlet final_color = (col * 0.86) * 0.85;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-11680eeec53925b1",
+        "name": "Sand Terraces",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "motion",
+            "value": 1.0
+          },
+          {
+            "max": 1.4,
+            "min": 0.2,
+            "name": "depth",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Rounded steps of pale sandstone climb and dip, each edge catching a little sun.",
+    "id": "sand-terraces",
+    "name": "Sand Terraces",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e2c39c",
+        "background": "#42362f",
+        "buttonBackground": "#554941",
+        "buttonHover": "#675b53",
+        "buttonText": "#faf5ed"
+      },
+      "settings": {
+        "background": "#42362f"
+      },
+      "shell": {
+        "accent": "#e2c39c",
+        "accentHover": "#f3d3ac",
+        "background": "#362b24",
+        "backgroundSecondary": "#42362f",
+        "border": "#5e5b58",
+        "buttonBackground": "#554941",
+        "paneDivider": {
+          "color": "#9d866c",
+          "thickness": 2.0
+        },
+        "textDim": "#bbb4ac",
+        "textMain": "#faf5ed"
+      },
+      "statusBar": {
+        "background": "#42362f",
+        "border": "#5e5b58",
+        "text": "#bbb4ac",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#362b24",
+        "activeBorder": "#e2c39c",
+        "background": "#42362f",
+        "idleBackground": "#42362f"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#cab2a3",
+        "blue": "#b8defe",
+        "brightBlack": "#efd3c1",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffded8",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#ffe3ab",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc3",
+        "white": "#f3eee6",
+        "yellow": "#fad486"
+      },
+      "background": "#362b24",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#faf5ed",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#362b24",
+        "#4a3a30",
+        "#4e3a28",
+        "#362b24"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

@@ -53,9 +53,24 @@ instructions never contain the token.
 | `read` | Read recent output from a tab |
 | `wait_for_text`, `wait_for_quiet` | Wait until text appears, or until output stops changing |
 | `presets`, `preset_run` | Use your command buttons |
+| `secrets`, `secret_paste` | Paste a password or token from Quick Secrets by its handle, after you agree |
 
 Read tools are marked read-only and input tools as changing things, so MCP
 clients can ask you before an agent types into a terminal.
+
+## Passwords and tokens
+
+Save a secret in **View → Quick Secrets** and give the agent its handle, for
+example `SECRET_GITHUB_F5A4BB6`. When the agent asks to paste it, a window
+shows which secret, which terminal and who is asking; nothing is pasted until
+you agree. The agent does not get the value, and in the output it reads the
+value is replaced by the handle.
+
+That stops accidents, not a dishonest agent: whatever runs in that terminal has
+the real value and could send it somewhere or print it in another form. Look at
+the terminal before you agree, and prefer prompts that hide what you type
+(`sudo`, `gh auth login`): on a command line the shell saves the value in its
+history.
 
 ## Several steps, several tabs
 

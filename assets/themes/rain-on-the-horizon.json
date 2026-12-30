@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#18283a",
+        "#38597a",
+        "#c9a88f",
+        "#7f9db6",
+        "#e6eaec"
+      ],
+      "custom": {
+        "expression": "let hz = -0.17;\nvar col = mix(mix(c3, c4, 0.35) * 0.82, c2 * 0.85, smoothstep(hz, 0.24, p.y));\nlet base = 0.17 + 0.07 * (noise(vec2<f32>(p.x * 1.6 + t * 0.012 * drift, 2.0)) - 0.5);\nlet q = vec2<f32>(p.x * 1.3 + t * 0.012 * drift, p.y * 3.2);\nlet a = fbm(q);\nlet lid = smoothstep(base - 0.05, base + 0.07, p.y + 0.16 * (a - 0.5));\nlet x = p.x + (p.y - hz) * -0.22 + t * 0.012 * drift;\nlet sh = smoothstep(0.42, 0.85, noise(vec2<f32>(x * 2.3, 1.0))) * (0.72 + 0.28 * noise(vec2<f32>(x * 34.0, p.y * 1.5 + t * 0.12)));\ncol = mix(col, c2 * 0.52, sh * 0.72 * showers * smoothstep(hz - 0.01, base, p.y + 0.12));\nlet lit = clamp(0.5 + (a - cloud(q + vec2<f32>(0.05, -0.3))) * 2.0, 0.0, 1.0);\ncol = mix(col, mix(c1 * 1.05, mix(c4, c3, 0.3) * 0.62, lit), lid);\nlet d = hz - p.y;\nlet z = 0.1 / max(d, 0.002);\nlet sea = noise(vec2<f32>(p.x * z * 5.0, z * 9.0 + t * 0.35)) * 0.6 + noise(vec2<f32>(p.x * 7.0, z * 21.0 - t * 0.3)) * 0.4;\nlet water = mix(c1, mix(c3, c4, 0.4) * 0.72, clamp(0.1 + exp(-d * 9.0) * 0.8 + (sea - 0.5) * 0.7, 0.0, 1.0)) * (1.0 - 0.28 * sh);\ncol = mix(col, water, smoothstep(0.0, 0.003, d));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-2efd39c8d26455cf",
+        "name": "Rain on the Horizon",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "drift",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "showers",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Far showers hang below a long cloud and slide across an open sea.",
+    "id": "rain-on-the-horizon",
+    "name": "Rain on the Horizon",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "rain"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e0bfa4",
+        "background": "#202e40",
+        "buttonBackground": "#314053",
+        "buttonHover": "#425265",
+        "buttonText": "#eff3f6"
+      },
+      "settings": {
+        "background": "#202e40"
+      },
+      "shell": {
+        "accent": "#e0bfa4",
+        "accentHover": "#f1cfb4",
+        "background": "#152334",
+        "backgroundSecondary": "#202e40",
+        "border": "#3e546a",
+        "buttonBackground": "#314053",
+        "paneDivider": {
+          "color": "#8f8177",
+          "thickness": 2.0
+        },
+        "textDim": "#a9b0b8",
+        "textMain": "#eff3f6"
+      },
+      "statusBar": {
+        "background": "#202e40",
+        "border": "#3e546a",
+        "text": "#a9b0b8",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#152334",
+        "activeBorder": "#e0bfa4",
+        "background": "#202e40",
+        "idleBackground": "#202e40"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9cadc1",
+        "blue": "#c5dafe",
+        "brightBlack": "#bcd0e8",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddd8",
+        "brightWhite": "#f5fbff",
+        "brightYellow": "#ffe2af",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc4",
+        "white": "#ebeff2",
+        "yellow": "#fcd387"
+      },
+      "background": "#152334",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#eff3f6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#152334",
+        "#18283a",
+        "#27415c",
+        "#152334"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

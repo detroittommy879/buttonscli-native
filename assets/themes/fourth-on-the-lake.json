@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0f1c40",
+        "#e8434f",
+        "#f4f3ec",
+        "#4d86e8",
+        "#ffcf7a"
+      ],
+      "custom": {
+        "expression": "let hz = -0.17;\nlet water = step(p.y, hz);\nlet y = mix(p.y, 2.0 * hz - p.y, water);\nlet x = p.x + water * 0.01 * sin(p.y * 150.0 + t * 1.1 + 2.0 * sin(p.x * 6.0));\nlet q0 = vec2<f32>(x, y);\nvar col = mix(mix(c4, c1, 0.68) * 0.9, c1 * 0.62, smoothstep(hz, 0.4, y));\ncol += c3 * (stars(q0 * 15.0, t) + 0.5 * stars(q0 * 27.0 + 4.0, t)) * 0.6;\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i);\n    let cyc = t * 0.13 * fireworks + k * 0.43;\n    let a = fract(cyc);\n    let h = hash2(vec2<f32>(floor(cyc), k * 5.3 + 1.0));\n    let c = vec2<f32>((h.x - 0.5) * 1.45, 0.12 + 0.2 * h.y);\n    let up = saturate(a / 0.16);\n    let b = saturate((a - 0.16) / 0.84);\n    let q = q0 - c;\n    let tint = mix(mix(c2, c3, step(0.5, fract(k * 0.333 + 0.1))), c4, step(0.6, fract(k * 0.333 + 0.2)));\n    // rising shell\n    let ry = mix(hz, c.y, up);\n    let shell = vec2<f32>(x - c.x - 0.008 * sin(y * 40.0), y - ry);\n    col += c5 * (exp(-length(shell) * 130.0) + 0.5 * exp(-abs(shell.x) * 420.0) * smoothstep(-0.16, 0.0, shell.y) * step(shell.y, 0.0)) * step(a, 0.16);\n    // willow burst: each spark curves down as it slows\n    let R = 0.26 * (1.0 - exp(-3.6 * b)) + 0.0001;\n    let drop = 0.2 * b * b;\n    let r = length(q + vec2<f32>(0.0, drop * saturate(length(q) / R)));\n    let e = q + vec2<f32>(0.0, drop * pow(saturate(r / R), 2.0));\n    let rr = length(e);\n    let n = 22.0;\n    let ang = atan2(e.y, e.x) / 6.28318 * n + h.y;\n    let len = 0.72 + 0.28 * hash(vec2<f32>(floor(ang), k));\n    let side = (fract(ang) - 0.5) * 6.28318 * rr / n;\n    let trail = smoothstep(R * len * 0.25, R * len, rr) * smoothstep(R * len + 0.004, R * len, rr);\n    let glit = 0.6 + 0.4 * sin(rr * 260.0 - t * 16.0 + floor(ang) * 2.0);\n    let fade = pow(1.0 - b, 1.25) * step(0.16, a);\n    var g = trail * exp(-abs(side) * 380.0) * glit * 1.1 + exp(-length(vec2<f32>(side, rr - R * len)) * 200.0) * 1.8;\n    col += mix(tint, c5, 0.45 * b * (1.0 - smoothstep(0.4, 1.0, rr / R))) * (g + 0.26 * exp(-length(q) * 7.0)) * fade * (1.0 - 0.4 * water);\n    col += c3 * exp(-length(q) * 38.0) * exp(-b * 18.0) * step(0.16, a) * 1.2;\n}\n// far shore with pines and cabins\nlet sx = x * 34.0;\nlet th = hash(vec2<f32>(floor(sx), 2.0));\nlet shore = hz + 0.028 + 0.02 * sin(x * 3.1) + 0.012 * sin(x * 8.0);\nlet v = (y - shore) / (0.025 + 0.055 * th);\nlet pine = abs(fract(sx) - 0.5) - 0.5 * (1.0 - v) * (0.72 + 0.28 * fract(-v * 4.0));\nlet land = max(step(y, shore), step(pine, 0.0) * step(v, 1.0) * step(0.0, v));\ncol = mix(col, c1 * 0.34, land);\nlet cb = x * 5.0;\nlet ch = hash2(vec2<f32>(floor(cb), 6.0));\nlet cq = vec2<f32>(fract(cb) - 0.3 - 0.4 * ch.x, (y - hz - 0.012) * 5.0);\nlet win = max(abs(cq.x) - 0.035, abs(cq.y) - 0.025);\ncol += c5 * (saturate(0.5 - win * 90.0) + exp(-max(win, 0.0) * 18.0) * 0.25) * step(0.45, ch.y) * 0.9;\nlet dep = hz - p.y;\ncol *= 1.0 - water * (0.3 + 0.35 * saturate(dep * 2.0) + 0.1 * sin(p.y * 260.0 + 2.0 * sin(p.x * 9.0 + t * 0.7)));\ncol += mix(c4, c3, 0.4) * water * pow(noise(vec2<f32>(p.x * 9.0, p.y * 85.0 - t * 0.35)), 5.0) * 0.32;\n// bunting\nfor (var j = 0; j < 1; j++) {\n    let w = 0.46;\n    let u = fract(p.x / w + 0.5) - 0.5;\n    let f = vec2<f32>(u * w, p.y - 0.5);\n    let fr = length(f * vec2<f32>(1.0, 1.75));\n    let fan = 0.86 + 0.14 * cos(atan2(f.x, -f.y) * 34.0);\n    var cloth = select(select(c2, c3 * 0.92, fr < 0.165), c4 * 0.72, fr < 0.105);\n    let sg = f * 30.0;\n    let sd = fract(sg) - 0.5;\n    let star = length(sd) - 0.2 * (0.6 + 0.4 * cos(atan2(sd.x, sd.y) * 5.0));\n    cloth = mix(cloth, c3, saturate(0.5 - star * 14.0) * step(fr, 0.09));\n    col = mix(col, cloth * fan * 0.72, saturate(0.5 - (fr - 0.222) * 500.0) * bunting);\n}\nlet final_color = tonemap(col * 1.15);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-b34bff9480e7b1f5",
+        "name": "Fourth on the Lake",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.3,
+            "name": "fireworks",
+            "value": 1.0
+          },
+          {
+            "max": 1.0,
+            "min": 0.0,
+            "name": "bunting",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Red, white and blue fireworks droop like willows over a pine-ringed lake with bunting above.",
+    "id": "fourth-on-the-lake",
+    "name": "Fourth on the Lake",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "fourth-of-july",
+      "summer"
+    ],
+    "releasePickFrom": "personal:tom-1:fourth-on-the-lake"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ff7a80",
+        "background": "#111a32",
+        "buttonBackground": "#212b44",
+        "buttonHover": "#313b56",
+        "buttonText": "#f3f5fc"
+      },
+      "settings": {
+        "background": "#111a32"
+      },
+      "shell": {
+        "accent": "#ff7a80",
+        "accentHover": "#fd989a",
+        "background": "#080f26",
+        "backgroundSecondary": "#111a32",
+        "border": "#30436b",
+        "buttonBackground": "#212b44",
+        "paneDivider": {
+          "color": "#c15f6a",
+          "thickness": 2.0
+        },
+        "textDim": "#a6abb7",
+        "textMain": "#f3f5fc"
+      },
+      "statusBar": {
+        "background": "#111a32",
+        "border": "#30436b",
+        "text": "#a6abb7",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#080f26",
+        "activeBorder": "#ff7a80",
+        "background": "#111a32",
+        "idleBackground": "#111a32"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#8c95ac",
+        "blue": "#b8d2fe",
+        "brightBlack": "#acb7d2",
+        "brightBlue": "#dce8fe",
+        "brightCyan": "#baeffe",
+        "brightGreen": "#b5fab0",
+        "brightMagenta": "#ffdcf4",
+        "brightRed": "#ffdfde",
+        "brightWhite": "#f8faff",
+        "brightYellow": "#fee4bd",
+        "cyan": "#6ce0fd",
+        "green": "#90e78b",
+        "magenta": "#febceb",
+        "red": "#fec3c1",
+        "white": "#e6e8ef",
+        "yellow": "#fecb7d"
+      },
+      "background": "#080f26",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f3f5fc",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#080f26",
+        "#0f1c40",
+        "#7c1129",
+        "#080f26"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

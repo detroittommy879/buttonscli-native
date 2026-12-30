@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#17202f",
+        "#3d506a",
+        "#d9ad5f",
+        "#8296ac",
+        "#f3e4bc"
+      ],
+      "custom": {
+        "expression": "let fs = t * 0.09 + 0.0;\nlet fh = hash2(vec2<f32>(floor(fs), 4.0));\nlet fp = fract(fs);\nlet fl = (0.4 + 0.6 * fh.y) * smoothstep(0.02, 0.12, fp) * exp(-max(fp - 0.12, 0.0) * 9.0) * (0.85 + 0.15 * sin(fp * 60.0));\nlet q = vec2<f32>(p.x * 1.1 + t * 0.018, p.y * 2.1);\nlet a = fbm(q);\nlet b = cloud(q + vec2<f32>(0.05, -0.3));\nvar col = mix(mix(c4, c3, 0.25) * 0.68, c1, smoothstep(-0.18, 0.22, p.y + 0.2 * (a - 0.5)));\ncol = mix(col, c2 * 0.95, clamp(0.35 + (a - b) * 2.0, 0.0, 1.0) * 0.7 * smoothstep(-0.12, 0.1, p.y));\nlet c = p - vec2<f32>((fh.x - 0.5) * 1.3, 0.2);\nlet bv = clamp((0.3 - p.y) / (0.3 - -0.16), 0.0, 1.0);\nlet bn = 0.17 * (noise(vec2<f32>(p.y * 7.0, fh.x * 90.0)) - 0.5) + 0.06 * (noise(vec2<f32>(p.y * 24.0, fh.x * 50.0)) - 0.5);\nlet b0 = abs(p.x - (fh.x - 0.5) * 1.3 - bn * smoothstep(0.0, 0.2, bv));\nlet b1 = abs(p.x - (fh.x - 0.5) * 1.3 - bn - (bv - 0.45) * 0.38 - 0.07 * (noise(vec2<f32>(p.y * 15.0, 3.0)) - 0.5));\nlet bolt = (exp(-b0 * 600.0) + 0.5 * exp(-b1 * 600.0 * 1.3) * smoothstep(0.44, 0.48, bv) * (1.0 - smoothstep(0.7, 0.95, bv)) + 0.16 * exp(-b0 * 26.0)) * step(-0.16, p.y);\ncol += c5 * fl * lightning * (exp(-dot(c, c) * 8.0) * (0.2 + 0.4 * a) + 0.5 * bolt);\nfor (var i = 0; i < 14; i++) {\n    let k = f32(i) / 13.0;\n    let y0 = -0.17 - 0.37 * k * k - 0.03 * k;\n    let gust = noise(vec2<f32>(p.x * 1.7 - t * 0.28 * wind, k * 5.0)) - 0.4;\n    let H = 0.02 + 0.085 * k;\n    let v = max(p.y - y0 + H, 0.0) / H;\n    let z = mix(210.0, 62.0, k);\n    let gx = (p.x - gust * 0.05 * (0.3 + k) * v * v) * z + f32(i) * 5.1;\n    let h = hash(vec2<f32>(floor(gx), f32(i)));\n    let top = 0.75 + 0.75 * h;\n    let ear = smoothstep(top - 0.6, top - 0.35, v) * (1.0 - smoothstep(top - 0.12, top, v));\n    let w = max(0.5 * (1.0 - smoothstep(0.2, 0.8, v)), 0.3 * ear + 0.07 * step(v, top));\n    let m = (1.0 - smoothstep(w - 0.08, w + 0.08, abs(fract(gx) - 0.5))) * step(v, top);\n    let tint = mix(mix(c3, c4, 0.4) * 0.5, c3 * 0.7, k) * (0.4 + 0.55 * smoothstep(0.1, 0.9, v) + 0.5 * (gust + 0.1)) * (0.8 + 0.3 * h);\n    col = mix(col, tint, m);\n}\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-c85f278315d8f214",
+        "name": "Prairie Storm",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "wind",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "lightning",
+            "value": 0.7
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Gold wheat bends under a wide blue-black sky before the rain arrives.",
+    "id": "prairie-storm",
+    "name": "Prairie Storm",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "storms"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e8c583",
+        "background": "#1f2836",
+        "buttonBackground": "#313a49",
+        "buttonHover": "#414b5b",
+        "buttonText": "#f4f1e6"
+      },
+      "settings": {
+        "background": "#1f2836"
+      },
+      "shell": {
+        "accent": "#e8c583",
+        "accentHover": "#f9d593",
+        "background": "#151d2b",
+        "backgroundSecondary": "#1f2836",
+        "border": "#414f62",
+        "buttonBackground": "#313a49",
+        "paneDivider": {
+          "color": "#948260",
+          "thickness": 2.0
+        },
+        "textDim": "#acadaa",
+        "textMain": "#f4f1e6"
+      },
+      "statusBar": {
+        "background": "#1f2836",
+        "border": "#414f62",
+        "text": "#acadaa",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#151d2b",
+        "activeBorder": "#e8c583",
+        "background": "#1f2836",
+        "idleBackground": "#1f2836"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9ca8be",
+        "blue": "#b8defe",
+        "brightBlack": "#bfcfe9",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffded7",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#fee3ab",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#feccc2",
+        "white": "#f2efe4",
+        "yellow": "#f9d486"
+      },
+      "background": "#151d2b",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f4f1e6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#151d2b",
+        "#17202f",
+        "#2f3e54",
+        "#151d2b"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#1d2a4d",
+        "#f4efe2",
+        "#c98f6b",
+        "#6f7fa8",
+        "#ffe9bd"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c4, c3, 0.45) * 0.62, c1 * 0.6, smoothstep(-0.1, 0.42, p.y));\ncol = mix(col, c1 * 0.95, smoothstep(0.5, 0.95, noise(vec2<f32>(p.x * 1.6 + t * 0.01, p.y * 6.0))) * 0.35);\n// the three stars that end the fast\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let c = vec2<f32>(-0.16 + 0.17 * k, 0.36 + 0.05 * sin(k * 2.2 + 0.6));\n    let q = p - c;\n    let tw = 0.8 + 0.2 * sin(t * 0.9 + k * 2.0);\n    let r = length(q);\n    col += c2 * (exp(-r * 210.0) * 1.4 + exp(-r * 30.0) * 0.22 + 0.4 * exp(-abs(q.x) * 700.0 - abs(q.y) * 55.0) + 0.4 * exp(-abs(q.y) * 700.0 - abs(q.x) * 55.0)) * tw;\n}\n// city wall\nlet gx = abs(p.x);\nlet merlon = step(0.5, fract(p.x * 11.0)) * 0.022;\nlet tower = 0.055 * step(abs(gx - 0.23), 0.055);\nlet top = 0.1 + tower + merlon;\nlet row = floor(p.y * 24.0);\nlet b = vec2<f32>(p.x * 10.0 + 0.5 * row, p.y * 24.0);\nlet bf = 0.5 - abs(fract(b) - 0.5);\nlet seam = smoothstep(0.02, 0.1, min(bf.x * 2.2, bf.y));\nlet glow = exp(-length(vec2<f32>(p.x * 1.1, p.y + 0.1)) * 3.6);\nvar wall = mix(c4, c3, 0.35) * (0.23 + 0.1 * hash(floor(b))) * (0.7 + 0.3 * seam);\nwall += c5 * glow * 0.3 * light * (0.6 + 0.4 * seam);\ncol = mix(col, wall, saturate(0.5 + (top - p.y) * 500.0));\n// gate\nlet ay = p.y + 0.09;\nlet arch = select(gx, length(vec2<f32>(gx, ay)), ay > 0.0) - 0.135;\nlet gap = 0.03 + 0.085 * doors + 0.012 * sin(t * 0.15);\nlet frame = abs(arch - 0.016) - 0.014;\ncol = mix(col, mix(c2, c3, 0.3) * (0.5 + 0.25 * light), saturate(0.5 - frame * 500.0));\nlet panel = smoothstep(0.0, 0.012, abs(abs(fract(p.y * 9.0) - 0.5) - 0.38)) * smoothstep(0.0, 0.006, abs(gx - 0.5 * (gap + 0.135)));\nvar door = mix(c3 * 0.34, c3 * 0.22, panel) + c5 * 0.5 * exp(-(gx - gap) * 60.0) * step(gap, gx) * light;\nlet beam = c2 * (0.62 + 0.2 * smoothstep(gap, 0.0, gx)) + c5 * 0.12;\ndoor = mix(door, beam * light, saturate(0.5 + (gap - gx) * 400.0));\ncol = mix(col, door, saturate(0.5 - arch * 500.0));\n// ground and the light that falls on it\nlet gy = -0.34 - p.y;\nlet steps = 0.85 + 0.15 * step(0.12, fract(sqrt(max(gy, 0.0)) * 14.0));\nvar ground = mix(c1, c3, 0.2) * 0.42 * steps;\nlet spread = gap + gy * 1.25;\nground += mix(c2, c5, 0.6) * smoothstep(spread + 0.02 + gy * 0.3, spread - gy * 0.35, gx) * exp(-gy * 5.0) * 0.55 * light * steps;\ncol = mix(col, ground, saturate(0.5 + gy * 500.0));\nlet ray = noise(vec2<f32>(atan2(p.x, p.y + 0.55) * 11.0, t * 0.12));\ncol += c5 * ray * glow * 0.16 * light;\nlet m = vec2<f32>(p.x * 9.0 + 0.3 * sin(t * 0.2 + p.y * 4.0), p.y * 9.0 - t * 0.12);\nlet mh = hash2(floor(m));\ncol += c2 * exp(-length(fract(m) - 0.25 - 0.5 * mh) * 26.0) * step(mh.x, 0.4) * glow * 1.6;\nlet final_color = tonemap(col * 1.1);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-a10815d4c974c562",
+        "name": "Closing of the Gates",
+        "variables": [
+          {
+            "max": 1.8,
+            "min": 0.2,
+            "name": "light",
+            "value": 1.0
+          },
+          {
+            "max": 1.0,
+            "min": 0.0,
+            "name": "doors",
+            "value": 0.5
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Quiet dusk for Yom Kippur: white light through a great gate, and the first three stars.",
+    "id": "yom-kippur-gates",
+    "name": "Closing of the Gates",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "jewish-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:yom-kippur-gates"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e9d3a4",
+        "background": "#192238",
+        "buttonBackground": "#2a334a",
+        "buttonHover": "#3a445d",
+        "buttonText": "#f5f3ec"
+      },
+      "settings": {
+        "background": "#192238"
+      },
+      "shell": {
+        "accent": "#e9d3a4",
+        "accentHover": "#fae3b4",
+        "background": "#0f172c",
+        "backgroundSecondary": "#192238",
+        "border": "#404b65",
+        "buttonBackground": "#2a334a",
+        "paneDivider": {
+          "color": "#b2a486",
+          "thickness": 2.0
+        },
+        "textDim": "#aaacaf",
+        "textMain": "#f5f3ec"
+      },
+      "statusBar": {
+        "background": "#192238",
+        "border": "#404b65",
+        "text": "#aaacaf",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0f172c",
+        "activeBorder": "#e9d3a4",
+        "background": "#192238",
+        "idleBackground": "#192238"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9ba4bb",
+        "blue": "#cee9fe",
+        "brightBlack": "#bcc7e2",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#dcfdfe",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fef0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#fff4de",
+        "cyan": "#9bf3f7",
+        "green": "#c1f1bd",
+        "magenta": "#ffdcf3",
+        "red": "#ffe0da",
+        "white": "#f6f5f2",
+        "yellow": "#fee1a3"
+      },
+      "background": "#0f172c",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f5f3ec",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0f172c",
+        "#1d2a4d",
+        "#3f3e3e",
+        "#0f172c"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

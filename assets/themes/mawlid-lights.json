@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0c3b2e",
+        "#38c98a",
+        "#f5f2dc",
+        "#f0c35e",
+        "#0a1f2a"
+      ],
+      "custom": {
+        "expression": "var col = mix(c5 * 0.9, c1 * 0.8, smoothstep(0.5, -0.45, p.y));\ncol += c3 * stars(p * 15.0, t) * smoothstep(0.1, 0.45, p.y) * 0.5;\n// arcade of pointed arches\nlet s = 3.1;\nlet gx = p.x * s + 0.5;\nlet id = floor(gx);\nlet ax = abs(fract(gx) - 0.5);\nlet y = (p.y + 0.02) * s;\nlet cy = y + 0.12;\nlet arch = select(ax, length(vec2<f32>(ax + 0.16, cy)) - 0.16, cy > 0.0) - 0.33;\nlet rim = abs(arch - 0.045) - 0.022;\nlet wallTop = p.y - 0.235;\nlet zig = min(max(abs(fract(gx * 6.0) - 0.5), abs(fract(y * 6.0) - 0.5)), (abs(fract(gx * 6.0) - 0.5) + abs(fract(y * 6.0) - 0.5)) * 0.707);\nvar wall = mix(c1, c3, 0.13) * (0.52 + 0.22 * smoothstep(0.26, 0.24, zig));\nwall = wall * 0.7 + c2 * 0.1 * exp(-max(arch, 0.0) * 6.0) * glow;\nwall = mix(wall, c4 * 0.55, saturate(0.5 - rim * 130.0));\nwall = mix(wall, c4 * 0.5, saturate(0.5 - (abs(p.y - 0.215) - 0.007) * 500.0));\nlet scal = 0.235 + 0.03 * sqrt(saturate(1.0 - pow(fract(gx * 4.0) * 2.0 - 1.0, 2.0)));\nlet solid = max(-arch, p.y - scal);\nlet floorY = -0.36;\ncol = mix(col, wall, saturate(0.5 - max(solid * 0.33, wallTop - 0.05) * 420.0));\n// garden glow inside the arches\nlet inside = saturate(0.5 + (-arch) * 130.0) * step(p.y, 0.2);\nlet cyp = vec2<f32>(abs(ax - 0.17), y + 0.98);\nlet tree = cyp.x - 0.075 * sqrt(saturate(cyp.y * (1.0 - cyp.y / 0.85) * 3.2)) * (0.9 + 0.25 * noise(vec2<f32>(p.x * 90.0, p.y * 60.0)));\nvar yard = mix(c5 * 0.55, c1 * 0.95, smoothstep(0.1, -1.0, y));\nyard = mix(yard, c1 * 0.5, saturate(0.5 - tree * 130.0));\nlet lamp = vec2<f32>(ax, y + 0.27);\nyard = mix(yard, c4 * 0.45, saturate(0.5 - (ax - 0.006) * 130.0) * step(-0.27, y));\nlet bulb = length(lamp * vec2<f32>(1.0, 0.8)) - 0.045;\nyard += mix(c4, c3, saturate(0.5 - bulb * 40.0)) * (saturate(0.5 - bulb * 130.0) + exp(-max(bulb, 0.0) * 9.0) * 0.4) * glow * (0.92 + 0.08 * sin(t * 1.3 + id * 2.0));\ncol = mix(col, yard, inside);\n// falling strings of lights\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let z = 23.0 - 5.0 * k;\n    let lx = (p.x + 0.004 * sin(t * 0.5 + p.y * 5.0 + k)) * z + k * 0.4;\n    let col_id = floor(lx);\n    let h = hash2(vec2<f32>(col_id, 33.0 + k));\n    let len = 0.28 + 0.42 * h.x;\n    let u = vec2<f32>(fract(lx) - 0.5, p.y * z * 0.95);\n    let row = floor(u.y);\n    let v = fract(u.y) - 0.5;\n    let run = fract(p.y * 1.3 + t * 0.13 * cascade + h.y);\n    let wave = 0.35 + 0.65 * pow(run, 3.0);\n    let r = length(vec2<f32>(u.x, v));\n    let on = step(0.5 - len, p.y) * step(0.22, h.y);\n    let pick = hash(vec2<f32>(col_id, row));\n    let tint = mix(mix(c2, c3, step(0.52, pick)), c4, step(0.86, pick));\n    let near = 0.5 + 0.25 * k;\n    col = mix(col, c1 * 0.5, saturate(0.5 - (abs(u.x) - 0.02) * 20.0) * on * 0.6);\n    col += tint * (exp(-r * 15.0) * 2.0 + exp(-r * 5.0) * 0.2 * smoothstep(0.5, 0.2, r)) * wave * on * near * glow;\n}\n// still pool in front\nlet d = floorY - p.y;\nlet ripple = 0.5 + 0.5 * sin(p.y * 260.0 + 3.0 * sin(p.x * 8.0 + t * 0.5));\nlet rx = ax + 0.02 * sin(p.y * 170.0 + 1.3 * t);\nlet refl = exp(-rx * rx * 60.0) * exp(-d * 5.0);\nlet tiny = pow(noise(vec2<f32>(p.x * 42.0, p.y * 130.0 + t * 0.5)), 5.0);\nvar pool = mix(c5 * 0.6, c1 * 0.7, ripple * 0.4) + c4 * refl * 0.5 * glow * (0.5 + 0.5 * ripple) + mix(c2, c3, 0.4) * tiny * 0.7 * glow;\npool += c4 * 0.3 * exp(-d * 90.0);\ncol = mix(col, pool, saturate(0.5 + d * 500.0));\nlet final_color = tonemap(col * 1.2);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-b8febdefc9206dc6",
+        "name": "Garden of Green Lights",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "cascade",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "glow",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Curtains of green, white and gold lights in an arched courtyard, for Mawlid evenings.",
+    "id": "mawlid-lights",
+    "name": "Garden of Green Lights",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "muslim-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:mawlid-lights"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#6fdca8",
+        "background": "#0f2521",
+        "buttonBackground": "#213633",
+        "buttonHover": "#314743",
+        "buttonText": "#f3f7ee"
+      },
+      "settings": {
+        "background": "#0f2521"
+      },
+      "shell": {
+        "accent": "#6fdca8",
+        "accentHover": "#80edb8",
+        "background": "#051a17",
+        "backgroundSecondary": "#0f2521",
+        "border": "#505336",
+        "buttonBackground": "#213633",
+        "paneDivider": {
+          "color": "#54ac84",
+          "thickness": 2.0
+        },
+        "textDim": "#a5b0a8",
+        "textMain": "#f3f7ee"
+      },
+      "statusBar": {
+        "background": "#0f2521",
+        "border": "#505336",
+        "text": "#a5b0a8",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#051a17",
+        "activeBorder": "#6fdca8",
+        "background": "#0f2521",
+        "idleBackground": "#0f2521"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9dbcb6",
+        "blue": "#edf7ff",
+        "brightBlack": "#bfe4dd",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#dbfdff",
+        "brightGreen": "#dfffe7",
+        "brightMagenta": "#fcf1ff",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#f9fbf5",
+        "brightYellow": "#fff6d3",
+        "cyan": "#dbfdff",
+        "green": "#deffe7",
+        "magenta": "#fcf1ff",
+        "red": "#fff2ef",
+        "white": "#f4f6f1",
+        "yellow": "#fff6d3"
+      },
+      "background": "#051a17",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f3f7ee",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#051a17",
+        "#0c3b2e",
+        "#00472d",
+        "#051a17"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

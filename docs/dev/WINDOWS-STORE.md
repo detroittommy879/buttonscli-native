@@ -6,14 +6,14 @@ icons and `scripts/build-msix.ps1` the builder. It needs the Windows SDK.
 ```powershell
 cargo build --release --locked --bin buttonscli
 ./scripts/build-msix.ps1 -SelfSign   # for testing on your own PC
-./scripts/build-msix.ps1 -IdentityName ... -Publisher ... -PublisherDisplayName ...   # for the Store
+./scripts/build-msix.ps1 -Store      # for the Store
 ```
 
 - **For the Store: unsigned.** Microsoft signs MSIX packages after
-  certification. The three identity values come from Partner Center → Product
-  identity and must match exactly. Save them as the repository variables
-  `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` and `MSIX_PUBLISHER_DISPLAY_NAME`;
-  *Release builds* then also makes a `microsoft-store` artifact to upload.
+  certification. `-Store` in the script holds the identity from Partner Center →
+  Product identity. The display name there must be one reserved under *Manage
+  app names* (today "Buttons CLI", with the space), or the upload is refused.
+  *Release builds* makes the file to upload: its `microsoft-store` artifact.
 - **For testing: self-signed.** Each build makes a new certificate and deletes
   its key afterwards. Never put this package on the website or a GitHub
   release: people would have to trust a certificate for their whole PC.

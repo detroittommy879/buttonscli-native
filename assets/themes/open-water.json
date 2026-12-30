@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#17324a",
+        "#2b6480",
+        "#7fb7bd",
+        "#e6c9a4",
+        "#f3f1e2"
+      ],
+      "custom": {
+        "expression": "let hz = 0.1;\nvar col = mix(mix(c4, c3, 0.45) * 0.78, mix(c2, c3, 0.25) * 0.82, smoothstep(hz, 0.34, p.y));\ncol = mix(col, c2 * 0.75, smoothstep(0.25, 0.65, p.y));\nlet g = max(hz - p.y, 0.0005);\nlet z = 0.12 / (g + 0.004);\nlet w = vec2<f32>(p.x * z * 2.2, z * 4.0);\nlet a = noise(w + vec2<f32>(t * 0.12, t * 0.3) * waves);\nlet b = noise(w * vec2<f32>(2.3, 2.1) + vec2<f32>(-t * 0.16, t * 0.42) * waves);\nlet c = noise(vec2<f32>(p.x * 3.0 + t * 0.03, z * 0.8));\nlet n = a * 0.55 + b * 0.3 + c * 0.15;\nvar sea = mix(c1 * 0.92, c2 * 0.95, smoothstep(0.25, 0.8, n) * 0.75 + 0.2 * exp(-g * 5.0));\nsea = mix(sea, mix(c3, c4, 0.4) * 0.7, exp(-g * 24.0) * 0.8);\nsea += c5 * shimmer * 0.42 * smoothstep(0.62, 0.86, a * 0.5 + b * 0.5) * exp(-pow(abs(p.x - 0.1) * (2.8 - 2.6 * g), 2.0) * 1.5) * exp(-g * 2.6);\ncol = mix(col, sea, smoothstep(0.0, 0.003, hz - p.y));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-0c480c515cfc157c",
+        "name": "Open Water",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "waves",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "shimmer",
+            "value": 0.8
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Two calm fields of blue meet at the horizon, with a slow shimmer between them.",
+    "id": "open-water",
+    "name": "Open Water",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "summer",
+      "water"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#9fd3d6",
+        "background": "#1f374c",
+        "buttonBackground": "#314960",
+        "buttonHover": "#435b73",
+        "buttonText": "#f1f6f5"
+      },
+      "settings": {
+        "background": "#1f374c"
+      },
+      "shell": {
+        "accent": "#9fd3d6",
+        "accentHover": "#afe3e6",
+        "background": "#142b40",
+        "backgroundSecondary": "#1f374c",
+        "border": "#596164",
+        "buttonBackground": "#314960",
+        "paneDivider": {
+          "color": "#67909a",
+          "thickness": 2.0
+        },
+        "textDim": "#aab5bc",
+        "textMain": "#f1f6f5"
+      },
+      "statusBar": {
+        "background": "#1f374c",
+        "border": "#596164",
+        "text": "#aab5bc",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#142b40",
+        "activeBorder": "#9fd3d6",
+        "background": "#1f374c",
+        "idleBackground": "#1f374c"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#aabdd0",
+        "blue": "#b9defe",
+        "brightBlack": "#c5dcf3",
+        "brightBlue": "#d2eafe",
+        "brightCyan": "#acf5ff",
+        "brightGreen": "#b6f8d2",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffded7",
+        "brightWhite": "#f5fcfa",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#7cedfc",
+        "green": "#9aefc0",
+        "magenta": "#f5c6fe",
+        "red": "#feccc2",
+        "white": "#ebf0ef",
+        "yellow": "#efd987"
+      },
+      "background": "#142b40",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f1f6f5",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#142b40",
+        "#17324a",
+        "#14425c",
+        "#142b40"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

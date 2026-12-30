@@ -1,25 +1,36 @@
 # Builds the Windows MSIX package from already built release binaries:
 #
 #   cargo build --release --locked --bin buttonscli
-#   ./scripts/build-msix.ps1 -SelfSign
+#   ./scripts/build-msix.ps1 -SelfSign   # to test on your own PC
+#   ./scripts/build-msix.ps1 -Store      # to upload to Partner Center
 #
-# Without -SelfSign the package is unsigned: that is the one to upload to
-# Partner Center, because Microsoft signs Store packages itself. -SelfSign
-# makes a throwaway certificate for testing on your own PC and writes
+# -Store uses the identity reserved in Partner Center and leaves the package
+# unsigned, because Microsoft signs Store packages itself. -SelfSign makes a throwaway certificate for testing on your own PC and writes
 # ButtonsCLI-test.cer beside the package. Details: docs/dev/WINDOWS-STORE.md.
 [CmdletBinding()]
 param(
     # X.Y.Z; the package gets X.Y.Z.0 (the Store wants the last part to be 0).
     [string]$Version,
-    # These three come from Partner Center > Product identity.
+    [string]$DisplayName = 'ButtonsCLI',
     [string]$IdentityName = 'ButtonsCLI.Test',
     [string]$Publisher = 'CN=ButtonsCLI Test',
     [string]$PublisherDisplayName = 'ButtonsCLI Test',
     [string]$BinaryDir,
     [string]$OutDir,
-    [switch]$SelfSign
+    [switch]$SelfSign,
+    [switch]$Store
 )
 $ErrorActionPreference = 'Stop'
+if ($Store) {
+    if ($SelfSign) { throw 'Use -Store or -SelfSign, not both: a test certificate must not carry the Store identity.' }
+    # From Partner Center > Product identity. Not secret: every installed copy
+    # shows them. They must match exactly, and the display name must be one
+    # reserved there (Manage app names), including the space.
+    $DisplayName = 'Buttons CLI'
+    $IdentityName = 'detroittommy879.ButtonsCLI'
+    $Publisher = 'CN=EBF1BBC2-E22D-485F-BE0D-2EB5F17C4EC0'
+    $PublisherDisplayName = 'detroittommy879'
+}
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $BinaryDir) { $BinaryDir = Join-Path $root 'target\release' }
 if (-not $OutDir) { $OutDir = Join-Path $root 'target\msix' }
@@ -55,6 +66,7 @@ $manifest = [IO.File]::ReadAllText((Join-Path $root 'packaging\msix\AppxManifest
 $manifest = $manifest.Replace('@IDENTITY_NAME@', (& $escape $IdentityName)).
     Replace('@PUBLISHER@', (& $escape $Publisher)).
     Replace('@PUBLISHER_DISPLAY_NAME@', (& $escape $PublisherDisplayName)).
+    Replace('@DISPLAY_NAME@', (& $escape $DisplayName)).
     Replace('@VERSION@', "$Version.0").Replace('@ARCH@', 'x64')
 [IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $manifest)
 
@@ -70,7 +82,7 @@ $xml.Save($config)
 Invoke-Tool $makepri @('new', '/pr', $stage, '/cf', $config, '/mn', (Join-Path $stage 'AppxManifest.xml'),
     '/of', (Join-Path $stage 'resources.pri'), '/o')
 
-$package = Join-Path $OutDir "ButtonsCLI-$Version-x64$(if ($SelfSign) { '-test' }).msix"
+$package = Join-Path $OutDir "ButtonsCLI-$Version-x64$(if ($SelfSign) { '-test' } elseif ($Store) { '-store' }).msix"
 Invoke-Tool (Find-SdkTool 'makeappx.exe') @('pack', '/d', $stage, '/p', $package, '/o')
 
 if ($SelfSign) {

@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#3b2413",
+        "#c9302c",
+        "#2f8f4e",
+        "#f0b23f",
+        "#8a5a2c"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 1.05, c1 * 0.42, smoothstep(0.05, 0.95, length(p - vec2<f32>(0.0, 0.1))));\n// strip-woven cloth on the wall\nlet sx = p.x * 7.0;\nlet st = floor(sx);\nlet odd = fract(st * 0.5) * 2.0;\nlet cy = p.y * 7.0 + odd * 0.5;\nlet cell = vec2<f32>(fract(sx), fract(cy));\nlet block = floor(cy);\nlet kind = hash(vec2<f32>(st, block));\nlet bars = step(0.5, fract(cell.y * 5.0));\nlet dia = abs(cell.x - 0.5) + abs(cell.y - 0.5);\nlet zig = fract(cell.y * 4.0 + abs(cell.x - 0.5) * 2.0);\nlet pat = select(select(bars, step(dia, 0.36) - step(dia, 0.18), kind > 0.36), step(0.5, zig), kind > 0.7);\nlet tone = mix(mix(c2, c3, step(0.4, fract(kind * 7.0))), c4, step(0.72, fract(kind * 7.0)));\nlet weave = 0.85 + 0.15 * sin(p.x * 420.0) * sin(p.y * 420.0);\nlet cloth = mix(vec3<f32>(0.07, 0.05, 0.045), tone, pat) * weave;\ncol = mix(col, cloth * 0.42, 0.62 * smoothstep(0.02, 0.05, min(cell.x, 1.0 - cell.x)));\n// table with mkeka mat\nlet ty = -0.3 - p.y;\nlet m = vec2<f32>(p.x / (0.55 + ty), ty * 4.0) * 16.0;\nlet over = step(0.5, fract((floor(m.x) + floor(m.y)) * 0.5));\nlet straw = mix(c4, c5, 0.45 + 0.35 * over) * (0.34 + 0.16 * abs(sin(mix(m.x, m.y, over) * 3.14159)));\nlet edge = step(0.42, abs(p.x / (0.55 + ty)) * 0.55);\nlet table = mix(mix(straw, mix(c2, c3, step(0.5, fract(m.x * 0.25))) * 0.45, step(abs(ty - 0.03), 0.012)), c5 * (0.24 + 0.1 * noise(vec2<f32>(p.x * 4.0, p.y * 60.0))), edge);\ncol = mix(col, table, saturate(0.5 + ty * 500.0));\n// kinara: a carved wooden holder\nlet k = p - vec2<f32>(0.0, -0.17);\nlet ax = abs(k.x);\nlet steps = 0.045 - 0.036 * floor((ax + 0.0375) / 0.075);\nlet holder = max(max(ax - 0.265, k.y - steps), -k.y - 0.055 + 0.3 * ax * ax);\nlet foot = max(ax - 0.12 - 0.5 * max(-k.y - 0.1, 0.0), abs(k.y + 0.095) - 0.055);\nlet cut = max(abs(abs(fract(k.x / 0.075 + 0.5) - 0.5) * 0.075 - 0.0) + abs(k.y + 0.018) * 0.8 - 0.014, -1.0);\nlet grain = 0.72 + 0.5 * noise(vec2<f32>(k.x * 9.0, k.y * 95.0));\nvar wood = c5 * grain * (0.62 + 2.2 * (k.y + 0.06));\nwood = mix(wood, c4 * 0.85, saturate(0.5 - (abs(cut) - 0.002) * 500.0) * step(ax, 0.25));\ncol *= 1.0 - 0.5 * exp(-length(vec2<f32>(p.x * 0.8, (p.y + 0.335) * 5.0)) * 5.0);\ncol = mix(col, wood, saturate(0.5 - min(holder, foot) * 500.0));\nvar light = vec3<f32>(0.0);\nfor (var j = 0; j < 7; j++) {\n    let n = f32(j) - 3.0;\n    let c = vec2<f32>(n * 0.075, -0.125 - 0.036 * abs(n));\n    let a = p - c;\n    let wax = max(abs(a.x) - 0.0125, abs(a.y - 0.077) - 0.077);\n    let tint = select(select(c3, c2, n < 0.0), vec3<f32>(0.09, 0.085, 0.09), abs(n) < 0.5);\n    let shade = 0.62 + 0.5 * exp(-pow((a.x + 0.004) * 170.0, 2.0)) + 0.35 * smoothstep(0.1, 0.155, a.y);\n    col = mix(col, tint * shade, saturate(0.5 - wax * 600.0));\n    let w = (0.005 * sin(t * 4.1 + n * 2.3) + 0.0025 * sin(t * 8.7 + n * 5.0)) * flicker;\n    let f = a - vec2<f32>(w * saturate((a.y - 0.16) * 30.0), 0.182);\n    let fl = length(f * vec2<f32>(1.0 + 24.0 * max(f.y, 0.0), 0.5)) - 0.0105;\n    light += mix(vec3<f32>(1.0, 0.45, 0.08), vec3<f32>(1.0, 0.9, 0.55), smoothstep(0.004, -0.008, fl)) * saturate(0.5 - fl * 450.0) * 1.7;\n    light += c4 * (exp(-length(f) * 30.0) * 0.5 + exp(-length(f) * 6.5) * 0.07) * candle_glow * (0.93 + 0.07 * sin(t * 5.3 + n * 3.0));\n}\n// corn on both sides of the mat\nlet q = rotate(vec2<f32>(abs(p.x) - 0.4, p.y + 0.37), 0.32);\nlet ear = length(q * vec2<f32>(0.36, 1.0)) - 0.031;\nlet kg = q * vec2<f32>(95.0, 110.0);\nlet ker = 0.62 + 0.45 * smoothstep(0.55, 0.15, length(fract(kg + vec2<f32>(0.0, 0.5 * floor(kg.x))) - 0.5));\nlet husk = length((q - vec2<f32>(0.058, 0.0)) * vec2<f32>(0.42, 0.92)) - 0.03;\ncol = mix(col, c4 * ker * (0.95 - 14.0 * abs(q.y - 0.006)), saturate(0.5 - ear * 500.0));\ncol = mix(col, mix(c3, c4, 0.35) * (0.5 + 0.2 * sin(q.y * 330.0)), saturate(0.5 - husk * 500.0));\nlet final_color = tonemap(col * 1.18 + light);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-9dced7a9aa7d8257",
+        "name": "Kwanzaa Kinara",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "flicker",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "candle_glow",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Seven candles, three red, one black and three green, on a woven mat with ears of corn.",
+    "id": "kwanzaa-kinara",
+    "name": "Kwanzaa Kinara",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "world-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:kwanzaa-kinara"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f0b23f",
+        "background": "#211710",
+        "buttonBackground": "#322821",
+        "buttonHover": "#433830",
+        "buttonText": "#fbf1df"
+      },
+      "settings": {
+        "background": "#211710"
+      },
+      "shell": {
+        "accent": "#f0b23f",
+        "accentHover": "#fec35f",
+        "background": "#160d07",
+        "backgroundSecondary": "#211710",
+        "border": "#344931",
+        "buttonBackground": "#322821",
+        "paneDivider": {
+          "color": "#ba8931",
+          "thickness": 2.0
+        },
+        "textDim": "#b1a799",
+        "textMain": "#fbf1df"
+      },
+      "statusBar": {
+        "background": "#211710",
+        "border": "#344931",
+        "text": "#b1a799",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#160d07",
+        "activeBorder": "#f0b23f",
+        "background": "#211710",
+        "idleBackground": "#211710"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#ad9687",
+        "blue": "#b6ddfc",
+        "brightBlack": "#d3b8a6",
+        "brightBlue": "#d4ebfe",
+        "brightCyan": "#9afbff",
+        "brightGreen": "#c4f8c0",
+        "brightMagenta": "#ffe1f4",
+        "brightRed": "#fee5e0",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#ffe5b0",
+        "cyan": "#68ebf1",
+        "green": "#a7e8a3",
+        "magenta": "#fdc8eb",
+        "red": "#fecec5",
+        "white": "#fbf1df",
+        "yellow": "#fed57e"
+      },
+      "background": "#160d07",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbf1df",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#160d07",
+        "#3b2413",
+        "#7d1613",
+        "#160d07"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

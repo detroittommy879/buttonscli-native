@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0d1c2b",
+        "#1d4257",
+        "#6fa3b5",
+        "#a9c4d0",
+        "#edf5f7"
+      ],
+      "custom": {
+        "expression": "let hz = 0.14;\nlet m = p - vec2<f32>(-0.3, 0.3);\nvar col = mix(c2 * 0.95, c1, smoothstep(hz, 0.5, p.y));\ncol += c4 * (0.75 * (1.0 - smoothstep(0.036, 0.041, length(m))) + 0.26 * exp(-length(m) * 6.0));\nlet ridge = hz + 0.055 * noise(vec2<f32>(p.x * 2.6, 1.0)) + 0.02 * noise(vec2<f32>(p.x * 8.0, 4.0));\ncol = mix(col, mix(c1, c2, 0.55), 1.0 - smoothstep(ridge - 0.002, ridge + 0.002, p.y));\nlet g = max(hz - p.y, 0.002);\nlet z = 0.3 / g;\nlet w = vec2<f32>(p.x * z, z + t * 0.02 * glide);\nlet v0 = voronoi(w * 0.75 + 0.25 * noise(w * 2.0));\nlet v1 = voronoi(w * 1.1 + vec2<f32>(4.0, 7.3 + 0.12 * z));\nvar ice = mix(c1, c2 * 0.9, 0.35 + 0.5 * noise(w * 0.6));\nice += c3 * 0.2 * exp(-v1.y * 9.0) * cracks;\nice += c5 * 0.5 * exp(-v0.y * 42.0) * cracks * (0.4 + 0.6 * noise(w * 1.3));\nice = mix(ice, c2 * 1.15, exp(-g * 11.0));\nice += c4 * 0.4 * exp(-abs(p.x + 0.3 + 0.03 * noise(w * 3.0)) * 9.0) * exp(-g * 2.4);\ncol = mix(col, ice, smoothstep(0.0, 0.004, hz - p.y));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-0fbb972b10fe942d",
+        "name": "Frozen Lake",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "glide",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "cracks",
+            "value": 0.9
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Pale cracks sit at two depths inside dark lake ice under a low winter moon.",
+    "id": "frozen-lake",
+    "name": "Frozen Lake",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "snow",
+      "winter"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#8cc9da",
+        "background": "#162533",
+        "buttonBackground": "#273646",
+        "buttonHover": "#384758",
+        "buttonText": "#ebf3f6"
+      },
+      "settings": {
+        "background": "#162533"
+      },
+      "shell": {
+        "accent": "#8cc9da",
+        "accentHover": "#9cd9ea",
+        "background": "#0c1a28",
+        "backgroundSecondary": "#162533",
+        "border": "#475465",
+        "buttonBackground": "#273646",
+        "paneDivider": {
+          "color": "#598393",
+          "thickness": 2.0
+        },
+        "textDim": "#a3adb4",
+        "textMain": "#ebf3f6"
+      },
+      "statusBar": {
+        "background": "#162533",
+        "border": "#475465",
+        "text": "#a3adb4",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0c1a28",
+        "activeBorder": "#8cc9da",
+        "background": "#162533",
+        "idleBackground": "#162533"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#8294a7",
+        "blue": "#a4d3ff",
+        "brightBlack": "#a1b7cd",
+        "brightBlue": "#cfe8ff",
+        "brightCyan": "#b0f2fd",
+        "brightGreen": "#aff3cf",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffdddf",
+        "brightWhite": "#f5fbfe",
+        "brightYellow": "#f6e4a4",
+        "cyan": "#71e1f3",
+        "green": "#89e0b4",
+        "magenta": "#f4beff",
+        "red": "#fdbec3",
+        "white": "#dee6e9",
+        "yellow": "#e3cd7c"
+      },
+      "background": "#0c1a28",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#ebf3f6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0c1a28",
+        "#0d1c2b",
+        "#173447",
+        "#0c1a28"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

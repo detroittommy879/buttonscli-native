@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#7a5fc4",
+        "#f2a5b5",
+        "#ffd2a0",
+        "#4c3f8f",
+        "#6f8f6a"
+      ],
+      "custom": {
+        "expression": "let hz = 0.0;\nvar col = mix(mix(c3, c2, 0.45) * 0.82, mix(c4, c2, 0.18) * 0.85, smoothstep(hz, 0.38, p.y));\nlet streak = noise(vec2<f32>(p.x * 1.5 + 0.012 * t, p.y * 13.0));\ncol = mix(col, mix(c2, c3, 0.4) * 0.92, smoothstep(0.52, 0.9, streak) * smoothstep(hz, 0.12, p.y) * 0.6);\ncol += vec3<f32>(1.0, 0.95, 0.9) * stars(p * 14.0, t) * smoothstep(0.22, 0.48, p.y) * 0.5;\nfor (var i = 0; i < 2; i++) {\n    let k = f32(i);\n    let top = hz + 0.055 - 0.038 * k + 0.03 * sin(p.x * (2.2 + 1.3 * k) + 2.0 + k);\n    col = mix(col, mix(c4, c2, 0.32 - 0.14 * k) * 0.62, saturate(0.5 + (top - p.y) * 450.0));\n}\n// cottage and cypress trees\nlet q = p - vec2<f32>(-0.2, hz - 0.004);\nlet wall = max(abs(q.x) - 0.062, abs(q.y - 0.024) - 0.024);\nlet roof = max(abs(q.x) - 0.076 + 0.95 * (q.y - 0.046), max(0.046 - q.y, q.y - 0.085));\nlet chim = max(abs(q.x - 0.034) - 0.007, abs(q.y - 0.082) - 0.018);\nlet stone = 0.62 + 0.25 * noise(q * 160.0);\ncol = mix(col, mix(c3, c4, 0.35) * stone, saturate(0.5 - min(wall, chim) * 500.0));\ncol = mix(col, mix(c2, vec3<f32>(0.55, 0.25, 0.2), 0.65) * 0.72, saturate(0.5 - roof * 500.0));\nlet win = max(abs(abs(q.x) - 0.036) - 0.0085, abs(q.y - 0.026) - 0.0095);\nlet door = max(abs(q.x) - 0.0085, q.y - 0.03);\ncol = mix(col, c3 * 1.05, saturate(0.5 - win * 500.0));\ncol += c3 * exp(-max(win, 0.0) * 60.0) * 0.12;\ncol = mix(col, c4 * 0.6, saturate(0.5 - max(door, -q.y) * 500.0));\nlet cx = abs(abs(q.x - 0.01) - 0.108) ;\nlet cv = saturate(q.y / 0.15);\nlet cyp = max(cx - 0.0155 * sqrt(saturate(cv * (1.0 - cv) * 4.5)) - 0.003 * noise(q * 120.0), max(-q.y, q.y - 0.15));\ncol = mix(col, mix(c5, c4, 0.55) * 0.42, saturate(0.5 - cyp * 500.0));\n// rows of bushes, meeting at the cottage\nlet d = hz - p.y;\nlet z = 0.11 / max(d, 0.0008);\nlet u = (p.x + 0.2) * z * 1.05 + 0.5;\nlet f = (fract(u) - 0.5) * 2.0;\nlet row = floor(u);\nlet mound = sqrt(saturate(1.0 - f * f * 1.35));\nlet sway = 0.25 * sin(t * 0.7 * breeze + z * 2.0 + p.x * 3.0);\nlet tuftA = noise(vec2<f32>((u + sway * 0.04) * 13.0, z * 26.0));\nlet tuftB = noise(vec2<f32>((u + sway * 0.05) * 31.0, z * 57.0 + row * 7.0));\nlet bush = mix(c4 * 0.52, mix(c1, c2, 0.18 + 0.2 * tuftB), 0.2 + 0.8 * mound * (0.35 + 0.8 * tuftA * tuftB + 0.25 * tuftB));\nlet path = mix(c5, c3, 0.3) * (0.32 + 0.16 * noise(vec2<f32>(u * 22.0, z * 14.0)));\nvar land = mix(path, bush, smoothstep(0.84, 0.7, abs(f)));\nland *= 0.72 + 0.34 * smoothstep(0.9, -0.8, f * sign(p.x + 0.2));\nland += c2 * 0.2 * exp(-d * 12.0);\n// flower spikes standing up close to you\nlet sx = p.x * 30.0 + sway * (p.y + 0.55) * 5.0;\nlet sh = hash2(vec2<f32>(floor(sx), 5.0));\nlet sv = (p.y + 0.53) / (0.12 + 0.16 * sh.y);\ncol = mix(col, land, saturate(0.5 + d * 500.0));\nlet sw = abs(fract(sx) - 0.5 + 0.2 * (sh.x - 0.5));\nlet spike = 0.2 * (0.6 + 0.4 * abs(sin(sv * 26.0))) * smoothstep(1.02, 0.85, sv) * smoothstep(0.36, 0.48, sv);\ncol = mix(col, c5 * 0.5, saturate(0.5 - (sw - 0.035) * 14.0) * step(sv, 0.6) * step(0.35, sh.x));\ncol = mix(col, mix(c1, c2, 0.35 * sh.y + 0.25 * abs(sin(sv * 26.0))) * (0.62 + 0.4 * sv), saturate(0.5 + (spike - sw) * 14.0) * step(0.02, spike) * step(0.35, sh.x));\nfor (var j = 0; j < 4; j++) {\n    let k = f32(j);\n    let b = p - vec2<f32>(0.6 * sin(t * 0.11 + k * 2.2) + 0.04 * sin(t * 1.3 + k), -0.16 - 0.06 * k + 0.05 * sin(t * 0.83 + k * 1.7));\n    let bod = length(b * vec2<f32>(0.75, 1.0)) - 0.0072;\n    let wing = length((b - vec2<f32>(0.0, 0.009)) * vec2<f32>(1.0, 1.0 + 0.5 * sin(t * 30.0))) - 0.0062;\n    col = mix(col, vec3<f32>(0.95) , saturate(0.5 - wing * 600.0) * 0.55 * bees);\n    col = mix(col, mix(c3, c4 * 0.3, step(0.5, fract(b.x * 230.0))), saturate(0.5 - bod * 600.0) * bees);\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-303448a46e72fc5f",
+        "name": "Lavender Evening",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 1.0,
+            "min": 0.0,
+            "name": "bees",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.3
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Rows of lavender lead to a stone cottage as the sky turns pink.",
+    "id": "lavender-evening",
+    "name": "Lavender Evening",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "summer",
+      "land"
+    ],
+    "releasePickFrom": "personal:tom-1:lavender-evening"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#c9b0ff",
+        "background": "#242142",
+        "buttonBackground": "#353356",
+        "buttonHover": "#464468",
+        "buttonText": "#fbf4fb"
+      },
+      "settings": {
+        "background": "#242142"
+      },
+      "shell": {
+        "accent": "#c9b0ff",
+        "accentHover": "#d6c5fd",
+        "background": "#1a1636",
+        "backgroundSecondary": "#242142",
+        "border": "#634d5a",
+        "buttonBackground": "#353356",
+        "paneDivider": {
+          "color": "#9d8acd",
+          "thickness": 2.0
+        },
+        "textDim": "#b2acbc",
+        "textMain": "#fbf4fb"
+      },
+      "statusBar": {
+        "background": "#242142",
+        "border": "#634d5a",
+        "text": "#b2acbc",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1a1636",
+        "activeBorder": "#c9b0ff",
+        "background": "#242142",
+        "idleBackground": "#242142"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#cecee8",
+        "blue": "#eff6ff",
+        "brightBlack": "#f4f4fe",
+        "brightBlue": "#eff6ff",
+        "brightCyan": "#e6f9ff",
+        "brightGreen": "#e2fdee",
+        "brightMagenta": "#fef0ff",
+        "brightRed": "#fff1f2",
+        "brightWhite": "#fdf8fd",
+        "brightYellow": "#fff3e3",
+        "cyan": "#e5f9ff",
+        "green": "#ddffec",
+        "magenta": "#fff0ff",
+        "red": "#fff1f2",
+        "white": "#f7f4f7",
+        "yellow": "#fef3e4"
+      },
+      "background": "#1a1636",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbf4fb",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1a1636",
+        "#49298a",
+        "#5d3045",
+        "#1a1636"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

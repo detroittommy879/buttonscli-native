@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2f3a78",
+        "#f4f1fb",
+        "#ffe3a3",
+        "#6d7fd0",
+        "#1c2350"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c4, c1, 0.5) * 0.78, c5 * 0.92, smoothstep(-0.35, 0.45, p.y));\ncol += c3 * (stars(p * 11.0, t * 0.8) + 0.6 * stars(p * 21.0 + 5.0, t * 0.8)) * smoothstep(-0.2, 0.1, p.y) * 0.8 * stars_glow;\nlet m = p - vec2<f32>(0.24, 0.23);\nlet mr = length(m);\nlet cres = max(mr - 0.125, 0.1 - length(m - vec2<f32>(0.062, 0.03)));\ncol += c3 * exp(-max(mr - 0.12, 0.0) * 7.0) * 0.2 * step(0.0, cres);\ncol = mix(col, mix(c3, c2, 0.2) * (0.84 + 0.8 * m.y), saturate(0.5 - cres * 500.0));\nlet eye = max(abs(length(m - vec2<f32>(-0.066, 0.012)) - 0.017) - 0.0028, m.y - 0.012);\ncol = mix(col, c5, saturate(0.5 - eye * 500.0));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let gx = p.x * (1.7 + 0.5 * k) - 0.012 * t * (1.0 + k) + k * 1.7;\n    let h = hash2(vec2<f32>(floor(gx), 5.0 + k));\n    let q = vec2<f32>(fract(gx) - 0.5 + 0.2 * (h.x - 0.5), (p.y - 0.3 + 0.16 * k + 0.08 * (h.y - 0.5)) * (1.7 + 0.5 * k));\n    let d = max(smin(smin(length(q) - 0.1, length(q - vec2<f32>(0.12, -0.02)) - 0.075, 0.05), length(q - vec2<f32>(-0.12, -0.025)) - 0.07, 0.05), -q.y - 0.07);\n    col = mix(col, mix(c4, c2, 0.3) * (0.72 + 1.3 * q.y), smoothstep(0.012, -0.012, d) * 0.62 * step(0.25, h.x));\n}\nfor (var i = 0; i < 2; i++) {\n    let k = f32(i);\n    let top = -0.14 - 0.09 * k + 0.035 * sin(p.x * (2.2 + k) + 1.0 + k * 2.0);\n    col = mix(col, mix(mix(c4, vec3<f32>(0.25, 0.5, 0.55), 0.45), c5, 0.35 + 0.2 * k) * (0.7 + 1.0 * (p.y - top)), saturate(0.5 + (top - p.y) * 450.0));\n}\nlet gy = -0.31;\nlet gb = p.x * 85.0;\nlet blade = 0.012 * hash(vec2<f32>(floor(gb), 2.0)) * (1.0 - abs(fract(gb) - 0.5) * 2.0);\ncol = mix(col, mix(vec3<f32>(0.2, 0.42, 0.42), c5, 0.4) * (0.75 + 0.35 * noise(vec2<f32>(p.x * 75.0 + 6.0 * p.y, p.y * 26.0))), saturate(0.5 + (gy + blade - p.y) * 450.0));\nlet fq = p - vec2<f32>(0.0, gy);\nlet post = max(abs(abs(fq.x) - 0.062) - 0.0105, max(-fq.y - 0.012, fq.y - 0.108 + 0.6 * abs(abs(fq.x) - 0.062)));\nlet rail = max(abs(fq.x) - 0.095, abs(abs(fq.y - 0.056) - 0.024) - 0.0085);\nlet wood = mix(c2, c4, 0.35) * (0.66 + 0.18 * noise(fq * vec2<f32>(20.0, 120.0)));\ncol = mix(col, wood, saturate(0.5 - min(post, rail) * 500.0));\nlet S = 0.4;\nlet run = t * 0.05 * hop_speed;\nlet gx = (p.x - run) / S;\nlet id = floor(gx);\nlet h = hash2(vec2<f32>(id, 7.0));\nlet sx = (id + 0.5) * S + run;\nlet leap = pow(saturate(1.0 - abs(sx) / 0.24), 0.72);\nlet arc = 0.185 * leap * (2.0 - leap) * 0.95;\nlet walk = t * 7.0 * hop_speed + h.x * 9.0;\nvar q = p - vec2<f32>(sx, gy + 0.075 + arc + 0.004 * abs(sin(walk)) * (1.0 - leap));\nq = rotate(q, 0.42 * clamp(-sx / 0.2, -1.0, 1.0) * -leap);\nlet swing = mix(0.012 * sin(walk), 0.028, leap);\nlet leg = min(sd_segment(vec2<f32>(q.x - 0.036, q.y), vec2<f32>(0.0, -0.03), vec2<f32>(swing, -0.071)), sd_segment(vec2<f32>(q.x + 0.036, q.y), vec2<f32>(0.0, -0.03), vec2<f32>(-swing, -0.071))) - 0.0062;\nlet a = atan2(q.y * 1.35, q.x);\nlet wool = length(q * vec2<f32>(0.78, 1.0)) - 0.05 - 0.0065 * abs(sin(a * 5.0 + 0.4));\nlet hd = q - vec2<f32>(0.077, 0.018);\nlet head = length(rotate(hd, -0.35) * vec2<f32>(0.78, 1.15)) - 0.0215;\nlet ear = length(rotate(hd - vec2<f32>(-0.016, 0.01), 0.55) * vec2<f32>(0.65, 1.7)) - 0.0115;\nlet puff = length(hd - vec2<f32>(-0.01, 0.022)) - 0.0155;\nlet tl = length(q - vec2<f32>(-0.07, 0.008)) - 0.013;\nlet face = mix(c5, c4, 0.22);\ncol = mix(col, face * 0.8, saturate(0.5 - leg * 600.0));\nlet fluff = c2 * (0.62 + 0.26 * smoothstep(-0.05, 0.045, q.y) + 0.1 * noise(q * 95.0));\ncol = mix(col, fluff, saturate(0.5 - min(wool, tl) * 550.0));\ncol = mix(col, face, saturate(0.5 - min(head, ear) * 600.0));\ncol = mix(col, fluff, saturate(0.5 - puff * 600.0));\nlet ey = max(abs(length(hd - vec2<f32>(0.008, 0.004)) - 0.0048) - 0.0011, hd.y - 0.004);\ncol = mix(col, c2, saturate(0.5 - ey * 800.0));\nlet z = p - vec2<f32>(0.1, 0.1);\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-664f8228d9671fa0",
+        "name": "Counting Sheep",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "hop_speed",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "stars_glow",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Fluffy sheep hop a little fence one by one under a sleepy moon.",
+    "id": "counting-sheep",
+    "name": "Counting Sheep",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "cozy",
+      "animals"
+    ],
+    "releasePickFrom": "personal:tom-1:counting-sheep"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffe3a3",
+        "background": "#1a2046",
+        "buttonBackground": "#2a325a",
+        "buttonHover": "#3a446d",
+        "buttonText": "#f4f3ff"
+      },
+      "settings": {
+        "background": "#1a2046"
+      },
+      "shell": {
+        "accent": "#ffe3a3",
+        "accentHover": "#fff6e1",
+        "background": "#10153a",
+        "backgroundSecondary": "#1a2046",
+        "border": "#434a79",
+        "buttonBackground": "#2a325a",
+        "paneDivider": {
+          "color": "#c3b089",
+          "thickness": 2.0
+        },
+        "textDim": "#aaabc0",
+        "textMain": "#f4f3ff"
+      },
+      "statusBar": {
+        "background": "#1a2046",
+        "border": "#434a79",
+        "text": "#aaabc0",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#10153a",
+        "activeBorder": "#ffe3a3",
+        "background": "#1a2046",
+        "idleBackground": "#1a2046"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#949ab2",
+        "blue": "#bce0fd",
+        "brightBlack": "#b5bdd8",
+        "brightBlue": "#daeeff",
+        "brightCyan": "#b2f6f9",
+        "brightGreen": "#cef4cb",
+        "brightMagenta": "#fee6f6",
+        "brightRed": "#fee5e0",
+        "brightWhite": "#faf9ff",
+        "brightYellow": "#fee9bb",
+        "cyan": "#91e9ed",
+        "green": "#b7e7b3",
+        "magenta": "#fecded",
+        "red": "#fed2ca",
+        "white": "#f4f3ff",
+        "yellow": "#f4d89a"
+      },
+      "background": "#10153a",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f4f3ff",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#10153a",
+        "#2f3a78",
+        "#3d3c4c",
+        "#10153a"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

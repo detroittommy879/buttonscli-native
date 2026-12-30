@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Paste next to the mouse.** Right-clicking a terminal now opens two menus:
+  the usual one, and a small one with **Paste** just left of the mouse.
+- **176 new themes, each with its own shader**, in two Library sections:
+  **Quiet Hours** (105 calm scenes: rain, storms, snow, seasons, shapes) and
+  **Cozy Seasons** (71 for holidays and seasons). 13 new bundles use them.
+- **Folders for themes, shaders and bundles**: Weather, Seasons, Holidays,
+  Nature, Cozy, Shapes, Space, Retro, Neon and classic color schemes. Your own
+  are sorted by name.
+- Themes, shaders and bundles can be listed **newest first**.
+- **Agents can paste vault secrets without seeing them.** Each secret in Quick
+  Secrets has a handle such as `SECRET_GITHUB_F5A4BB6`. An agent (MCP,
+  `buttonsclictl secret-paste`) names the handle, and you are asked before
+  anything is pasted. What it does and does not protect is in
+  `docs/CONTROL-API.md`.
+- Fixed: agents and AI Help could read a vault secret back from terminal output
+  after you pasted it. They now see its handle instead.
 - **Shuffle button** in the status bar: one click fades to the next theme, the
   same as Look → Shuffle → Next. It uses the settings there.
 - **New defaults.** Auto contrast is on at 15:1, text backing has the softest
@@ -53,6 +69,8 @@
   row is level, reaches both edges, and uses equal columns where the labels
   fit. The buttons also have a soft shadow and a faint top light, and stay
   visible on themes that gave them the panel's own color.
+- Fixed: one left-panel button with a very long name widened the panel and cut
+  off everything below it. Long names now end in "…" and show whole on hover.
 - Light themes: buttons, disabled buttons and strong text are readable.
 - Fixed: a bundle, Look preset or theme picked outside Settings left the
   previous theme's button colors on the menu, status bar and top buttons.

@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#232a33",
+        "#a24a2a",
+        "#dba248",
+        "#7e8d97",
+        "#efe6d8"
+      ],
+      "custom": {
+        "expression": "let hz = 0.05;\nlet d = max(hz - p.y, 0.0);\nlet mir = step(p.y, hz);\nlet rz = 0.14 / (d + 0.012);\nlet rip = mir * ripple * (noise(vec2<f32>(p.x * 6.0, rz * 9.0 + t * 0.3)) - 0.5) * smoothstep(0.0, 0.3, d);\nlet s = vec2<f32>(p.x + rip * 0.035, abs(p.y - hz) + rip * 0.075);\nvar col = mix(c4 * 0.82, mix(c4, c1, 0.55) * 0.92, smoothstep(0.0, 0.42, s.y));\ncol = mix(col, c4 * 0.72, 0.4 * smoothstep(0.4, 0.75, cloud(vec2<f32>(s.x * 1.2 + t * 0.008, s.y * 4.0))));\nlet far = 0.13 + 0.09 * noise(vec2<f32>(s.x * 1.7, 2.0));\ncol = mix(col, mix(c4, c1, 0.4) * 0.76, 1.0 - smoothstep(far - 0.003, far + 0.003, s.y));\nfor (var i = 0; i < 7; i++) {\n    let k = f32(i) / 6.0;\n    let x = s.x * (25.0 - 1.3 * f32(i)) + f32(i) * 5.37;\n    let h = hash2(vec2<f32>(floor(x), f32(i) + 2.0));\n    let u = (fract(x) - 0.5) / (0.42 + 0.08 * h.y);\n    let H = (0.055 + 0.035 * h.x) * (1.0 - 0.62 * k) + 0.03 * noise(vec2<f32>(s.x * 3.0, 4.0)) * (1.0 - k);\n    let g = vec2<f32>(s.x * 120.0, s.y * 140.0 + f32(i) * 7.0);\n    let leaf = noise(g);\n    let edge = H * sqrt(max(1.0 - u * u, 0.0)) * (0.86 + 0.28 * noise(g * 0.6 + 3.0)) - 0.002;\n    let tint = mix(mix(c2, c3, h.y), mix(c1, c3, 0.35), step(0.74, h.x)) * (0.5 + 0.3 * leaf + 0.3 * smoothstep(0.0, H, s.y) - 0.12 * u);\n    col = mix(col, tint, 1.0 - smoothstep(edge - 0.002, edge + 0.003, s.y));\n}\ncol = mix(col, col * 0.66 + c1 * 0.14, mir);\ncol = mix(col, c4 * 0.68, mist * 0.6 * exp(-abs(p.y - hz) * 34.0) * (0.5 + 0.7 * noise(vec2<f32>(p.x * 2.4 + t * 0.03, 5.0))));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-f2785e477c05b3b0",
+        "name": "October Lake",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "ripple",
+            "value": 1.0
+          },
+          {
+            "max": 1.2,
+            "min": 0.0,
+            "name": "mist",
+            "value": 0.7
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "A lake holds the reflection of a red and gold shoreline under gray sky.",
+    "id": "october-lake",
+    "name": "October Lake",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "fall",
+      "water"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e3ae62",
+        "background": "#292f37",
+        "buttonBackground": "#3b414a",
+        "buttonHover": "#4c535c",
+        "buttonText": "#f6f2ec"
+      },
+      "settings": {
+        "background": "#292f37"
+      },
+      "shell": {
+        "accent": "#e3ae62",
+        "accentHover": "#f4be72",
+        "background": "#1e242c",
+        "backgroundSecondary": "#292f37",
+        "border": "#4a555e",
+        "buttonBackground": "#3b414a",
+        "paneDivider": {
+          "color": "#94774c",
+          "thickness": 2.0
+        },
+        "textDim": "#b0b0ae",
+        "textMain": "#f6f2ec"
+      },
+      "statusBar": {
+        "background": "#292f37",
+        "border": "#4a555e",
+        "text": "#b0b0ae",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1e242c",
+        "activeBorder": "#e3ae62",
+        "background": "#292f37",
+        "idleBackground": "#292f37"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#90a0b4",
+        "blue": "#b8defe",
+        "brightBlack": "#b0c3db",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffded8",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#ffe3ab",
+        "cyan": "#7aedf2",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc3",
+        "white": "#f2eee8",
+        "yellow": "#fad486"
+      },
+      "background": "#1e242c",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f6f2ec",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1e242c",
+        "#232a33",
+        "#652f1e",
+        "#1e242c"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

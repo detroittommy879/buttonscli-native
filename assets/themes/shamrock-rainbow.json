@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#1f6f8f",
+        "#4fbf5a",
+        "#f7cf4a",
+        "#bfe6ee",
+        "#14503a"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c4, c1, 0.5) * 0.85, c1 * 0.72, smoothstep(-0.2, 0.42, p.y));\nlet puff = cloud(vec2<f32>(p.x * 2.0 + 0.015 * t, p.y * 4.5));\ncol = mix(col, mix(c4, c1, 0.28) * 0.9, smoothstep(0.46, 0.72, puff) * 0.6);\nlet rc = p - vec2<f32>(-0.22, -0.42);\nlet rr = length(rc);\nlet band = (rr - 0.6) / 0.15;\nlet arc = smoothstep(0.0, 0.12, band) * smoothstep(1.0, 0.88, band);\nlet hue = hsv(0.8 - 0.8 * saturate(band), 0.72, 1.0);\ncol = mix(col, hue, arc * 0.62 * rainbow * (0.75 + 0.25 * noise(p * 5.0 + 0.05 * t)));\ncol += c3 * exp(-length(p - vec2<f32>(0.42, -0.24)) * 5.0) * 0.32 * rainbow;\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let top = -0.13 - 0.1 * k + 0.055 * sin(p.x * (2.5 + 0.5 * k) + k * 2.4 + 0.5);\n    let gd = top - p.y;\n    if i == 1 {\n        // pot of gold\n        let q = (p - vec2<f32>(0.43, -0.2)) / 0.085;\n        let coins = length((q - vec2<f32>(0.0, 0.45)) * vec2<f32>(0.92, 1.5)) - 0.78;\n        let cg = vec2<f32>(q.x * 3.2 + 0.5 * floor(q.y * 5.0), q.y * 5.0);\n        let rim = 0.55 + 0.5 * smoothstep(0.5, 0.2, length((fract(cg) - 0.5) * vec2<f32>(1.0, 0.8))) + 0.3 * pow(0.5 + 0.5 * sin(t * 1.7 + hash(floor(cg)) * 40.0), 8.0);\n        col = mix(col, c3 * rim, saturate(0.5 - coins * 36.0) * step(0.3, q.y));\n        let pot = length(q * vec2<f32>(0.95, 1.12) + vec2<f32>(0.0, 0.25)) - 0.9;\n        let shell = vec3<f32>(0.1, 0.11, 0.13) + c4 * 0.25 * exp(-dot(q - vec2<f32>(-0.4, 0.05), q - vec2<f32>(-0.4, 0.05)) * 7.0);\n        col = mix(col, shell, saturate(0.5 - max(pot, q.y - 0.42) * 36.0));\n        let lip = max(abs(q.x) - 0.88, abs(q.y - 0.4) - 0.1);\n        col = mix(col, shell * 1.4, saturate(0.5 - lip * 36.0));\n    }\n    let tuft = 0.016 * noise(vec2<f32>(p.x * (85.0 - 16.0 * k), k)) * (1.0 + 0.5 * k);\n    var land = mix(c5, c2, 0.35 + 0.18 * k) * (0.62 + 0.07 * k) * (0.8 + 0.4 * noise(vec2<f32>(p.x * 11.0, p.y * 24.0)));\n    land += mix(c2, c3, 0.45) * 0.3 * exp(-max(gd, 0.0) * 26.0);\n    col = mix(col, land, saturate(0.5 + (gd + tuft) * 420.0));\n}\nfor (var j = 0; j < 4; j++) {\n    let k = f32(j);\n    let z = 6.8 - 1.1 * k;\n    let g = vec2<f32>(p.x * z + 0.45 * sin(t * 0.4 + p.y * 2.2 + k * 2.0), p.y * z + t * (0.13 + 0.05 * k)) + k * 7.7;\n    let h = hash2(floor(g));\n    let q = rotate(fract(g) - 0.32 - 0.36 * h, 0.4 * sin(t * 0.5 + h.x * 20.0) + (h.y - 0.5) * 1.6) / 0.19;\n    // three heart-shaped leaves and a stem\n    let a = atan2(q.x, q.y) / 6.28318 * 3.0;\n    let f = (fract(a + 0.5) - 0.5) / 3.0 * 6.28318;\n    let r = length(q);\n    let u = vec2<f32>(sin(f) * r, cos(f) * r - 0.5);\n    let lobe = length(vec2<f32>(abs(u.x) - 0.17, u.y - 0.1)) - 0.25;\n    let point = max(abs(u.x) * 0.86 + (-u.y - 0.0) * 0.5 - 0.235, u.y - 0.1);\n    let leaf = min(lobe, point);\n    let stem = max(abs(q.x - 0.1 * q.y * q.y) - 0.045, max(q.y, -q.y - 0.95));\n    let vein = 1.0 + 0.3 * exp(-abs(u.x) * 26.0);\n    let tint = mix(mix(c2, c3, 0.18), mix(c5, c2, 0.55), h.y) * vein * (0.85 + 0.35 * saturate(r));\n    let here = step(h.x, 0.3 * shamrocks) * (0.6 + 0.13 * k);\n    col = mix(col, tint, saturate(0.5 - min(leaf, stem) * 0.19 * 420.0 / z) * here);\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-73903a5251c20ffb",
+        "name": "Shamrock Rainbow",
+        "variables": [
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "rainbow",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "shamrocks",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.8
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "A soft rainbow ends in a pot of gold behind green hills, with shamrocks drifting by.",
+    "id": "shamrock-rainbow",
+    "name": "Shamrock Rainbow",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "st-patricks"
+    ],
+    "releasePickFrom": "personal:tom-1:shamrock-rainbow"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f3cf62",
+        "background": "#172c26",
+        "buttonBackground": "#283e37",
+        "buttonHover": "#394f48",
+        "buttonText": "#f2f9ee"
+      },
+      "settings": {
+        "background": "#172c26"
+      },
+      "shell": {
+        "accent": "#f3cf62",
+        "accentHover": "#fde18d",
+        "background": "#0c211b",
+        "backgroundSecondary": "#172c26",
+        "border": "#315b42",
+        "buttonBackground": "#283e37",
+        "paneDivider": {
+          "color": "#b9a450",
+          "thickness": 2.0
+        },
+        "textDim": "#a8b3aa",
+        "textMain": "#f2f9ee"
+      },
+      "statusBar": {
+        "background": "#172c26",
+        "border": "#315b42",
+        "text": "#a8b3aa",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0c211b",
+        "activeBorder": "#f3cf62",
+        "background": "#172c26",
+        "idleBackground": "#172c26"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#abc9bf",
+        "blue": "#edf7ff",
+        "brightBlack": "#cef1e5",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#f8fbf6",
+        "brightYellow": "#fff4dd",
+        "cyan": "#d9fdff",
+        "green": "#e2fee0",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#f3f6f1",
+        "yellow": "#fff4dd"
+      },
+      "background": "#0c211b",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f2f9ee",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0c211b",
+        "#00435b",
+        "#024815",
+        "#0c211b"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

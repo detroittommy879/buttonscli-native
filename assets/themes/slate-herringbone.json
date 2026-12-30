@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#1e2730",
+        "#364653",
+        "#5e7484",
+        "#8a8f94",
+        "#e6edf0"
+      ],
+      "custom": {
+        "expression": "let q = rotate(p, 0.7854) * 7.2;\nlet cell = floor(q);\nlet f = fract(q);\nlet m = ((cell.x - cell.y) / 4.0 - floor((cell.x - cell.y) / 4.0)) * 4.0;\nlet horiz = m < 1.5;\nlet along = select(select(f.y + 1.0, f.y, m > 2.5), select(f.x + 1.0, f.x, m < 0.5), horiz);\nlet across = select(f.x, f.y, horiz);\nlet id = select(vec2<f32>(cell.x, cell.y - select(1.0, 0.0, m > 2.5)), vec2<f32>(cell.x - select(1.0, 0.0, m < 0.5), cell.y), horiz) + select(0.37, 0.0, horiz);\nlet h = hash2(id * 1.3);\nlet e = min(min(along, 2.0 - along), min(across, 1.0 - across));\nlet vein = noise(vec2<f32>(along * 2.0 + h.x * 30.0, across * 5.0 + h.y * 30.0)) * 0.6 + noise(p * 46.0) * 0.4;\nvar col = mix(c2 * 0.86, c3 * 0.8, 0.15 + 0.6 * h.x + 0.35 * (vein - 0.5));\ncol = mix(col, c4 * 0.6, 0.35 * step(0.82, h.y));\nlet tilt = (h.y - 0.5) * 0.35 + select(0.12, -0.12, horiz);\nlet s = p.x * 0.8 + p.y * 0.5 + tilt - 0.8 * sin(t * 0.05 * pace);\ncol += mix(c3, c5, 0.45) * sheen * 0.17 * exp(-s * s * 5.0) * (0.7 + 0.6 * vein);\ncol *= 0.94 + 0.1 * smoothstep(0.02, 0.1, e);\ncol = mix(c1 * 0.7, col, smoothstep(0.02, 0.045, e));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-f69c5cc101d94b8a",
+        "name": "Slate Herringbone",
+        "variables": [
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "sheen",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "pace",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Honed blue-gray tiles in a herringbone pattern with a slow sheen passing over.",
+    "id": "slate-herringbone",
+    "name": "Slate Herringbone",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#a9c3d4",
+        "background": "#262e36",
+        "buttonBackground": "#374049",
+        "buttonHover": "#48515b",
+        "buttonText": "#eff3f5"
+      },
+      "settings": {
+        "background": "#262e36"
+      },
+      "shell": {
+        "accent": "#a9c3d4",
+        "accentHover": "#b9d3e4",
+        "background": "#1b232b",
+        "backgroundSecondary": "#262e36",
+        "border": "#535657",
+        "buttonBackground": "#374049",
+        "paneDivider": {
+          "color": "#708390",
+          "thickness": 2.0
+        },
+        "textDim": "#abb0b4",
+        "textMain": "#eff3f5"
+      },
+      "statusBar": {
+        "background": "#262e36",
+        "border": "#535657",
+        "text": "#abb0b4",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1b232b",
+        "activeBorder": "#a9c3d4",
+        "background": "#262e36",
+        "idleBackground": "#262e36"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#94a7ba",
+        "blue": "#beddfd",
+        "brightBlack": "#b7cde4",
+        "brightBlue": "#d5e9fd",
+        "brightCyan": "#b6f2ff",
+        "brightGreen": "#b4f8d4",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffdddf",
+        "brightWhite": "#f5fbfe",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#87ebff",
+        "green": "#98efc3",
+        "magenta": "#f5c6fe",
+        "red": "#fdcace",
+        "white": "#ebeff1",
+        "yellow": "#efd987"
+      },
+      "background": "#1b232b",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#eff3f5",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1b232b",
+        "#1e2730",
+        "#2d3a45",
+        "#1b232b"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

@@ -303,3 +303,155 @@ fn the_pane_menu_shows_all_its_entries() {
     window.click("Terminal font");
     assert!(window.find("Use theme / default font").is_some());
 }
+
+impl Window {
+    /// Both "Paste" entries, left one first.
+    fn pastes(&self) -> Vec<egui::Rect> {
+        let mut found: Vec<_> = self
+            .texts
+            .iter()
+            .filter(|(text, _)| text == "Paste")
+            .map(|(_, rect)| *rect)
+            .collect();
+        found.sort_by(|a, b| a.left().total_cmp(&b.left()));
+        found
+    }
+
+    fn pane_menu_open(&self) -> bool {
+        self.find("Copy selection").is_some()
+    }
+}
+
+/// Paste sits just left of the mouse, level with it, and the full menu stays
+/// on the right. A click on it pastes into the pane that was right-clicked.
+#[test]
+fn right_click_opens_a_small_paste_menu_left_of_the_mouse() {
+    let mut window = Window::new();
+    let mouse = window.pane_center(1);
+    window.right_click_pane(1);
+    let pastes = window.pastes();
+    assert_eq!(pastes.len(), 2, "one in each menu");
+    assert!(pastes[0].right() < mouse.x && mouse.x - pastes[0].right() < 40.0);
+    assert!(pastes[0].y_range().contains(mouse.y));
+    assert!(window.find("Copy selection").unwrap().left() > mouse.x);
+
+    // The button goes down and up in different frames, as with a real mouse.
+    window.press(pastes[0].center(), egui::PointerButton::Primary);
+    assert!(!window.pane_menu_open(), "choosing closes both menus");
+    assert!(window.pastes().is_empty());
+    assert_eq!(
+        window.app.pending_menu_paste.map(|(id, _)| id),
+        Some(window.app.tabs[1].id),
+        "the paste is for the pane under the mouse"
+    );
+}
+
+/// The full menu still works beside the small one, and both close together.
+#[test]
+fn both_pane_menus_close_together() {
+    let mut window = Window::new();
+    window.right_click_pane(1);
+    window.escape();
+    assert!(!window.pane_menu_open() && window.pastes().is_empty());
+
+    // A click elsewhere, and a right-click on the other pane.
+    window.right_click_pane(1);
+    window.press(
+        window.pane_center(1) - egui::vec2(300.0, 0.0),
+        egui::PointerButton::Primary,
+    );
+    assert!(!window.pane_menu_open() && window.pastes().is_empty());
+    window.right_click_pane(1);
+    window.right_click_pane(0);
+    assert_eq!(window.pastes().len(), 2, "only the new pane's menus");
+    assert!(window.pastes()[0].right() < window.pane_center(0).x);
+
+    // Paste in the full menu is still there.
+    window.press(window.pastes()[1].center(), egui::PointerButton::Primary);
+    assert!(!window.pane_menu_open());
+    assert_eq!(
+        window.app.pending_menu_paste.map(|(id, _)| id),
+        Some(window.app.tabs[0].id)
+    );
+}
+
+/// At the window's edges the menus move apart instead of overlapping.
+#[test]
+fn pane_menus_do_not_overlap_at_the_window_edges() {
+    let mut window = Window::new();
+    let right = window.app.pane_rects[&window.app.tabs[1].id];
+    let left = window.app.pane_rects[&window.app.tabs[0].id];
+    for (index, mouse) in [
+        (1, right.right_center() - egui::vec2(20.0, 0.0)),
+        (1, right.right_bottom() - egui::vec2(20.0, 20.0)),
+        (0, left.left_center() + egui::vec2(12.0, 0.0)),
+        (0, left.left_bottom() + egui::vec2(12.0, -12.0)),
+    ] {
+        window.escape();
+        window.press(mouse, egui::PointerButton::Secondary);
+        let pastes = window.pastes();
+        assert_eq!(pastes.len(), 2, "at {mouse:?}");
+        let copy = window.find("Copy selection").expect("full menu");
+        let side = *pastes
+            .iter()
+            .find(|rect| (rect.left() - copy.left()).abs() > 1.0)
+            .expect("small menu");
+        assert!(
+            side.right() < copy.left() || copy.right() < side.left(),
+            "{side:?} overlaps {copy:?} at {mouse:?}"
+        );
+        assert!((side.center().y - mouse.y).abs() < 40.0, "at {mouse:?}");
+        window.press(side.center(), egui::PointerButton::Primary);
+        assert_eq!(
+            window.app.pending_menu_paste.take().map(|(id, _)| id),
+            Some(window.app.tabs[index].id),
+            "at {mouse:?}"
+        );
+    }
+}
+
+/// Folders in the shader and bundle menus: a click filters the list and leaves
+/// the menu open; a pick applies.
+#[test]
+fn shader_and_bundle_menus_sort_into_folders() {
+    let mut window = Window::new();
+    // Editing one pane's shader keeps its draft in a profile.
+    let base = std::env::temp_dir().join(format!("buttonscli-folders-{:032x}", fastrand::u128(..)));
+    window.app.native_store = Some(
+        NativeStore::open(
+            crate::storage::paths::NativeDataRoot(base.join("native")),
+            base.join("legacy"),
+        )
+        .unwrap(),
+    );
+    let starting = |window: &Window, text: &str| {
+        let found = window
+            .texts
+            .iter()
+            .find(|(label, _)| label.starts_with(text))
+            .map(|(label, _)| label.clone());
+        found.unwrap_or_else(|| panic!("{text} is not on screen"))
+    };
+    window.click("◆ Bundles");
+    let folder = starting(&window, "Holidays ");
+    window.click(&folder);
+    assert!(window.find("◆ Quiet Hours / Rain").is_none());
+    assert!(window.find("◆ Cozy Seasons / Jewish holidays").is_some());
+    window.click("◆ Cozy Seasons / Christmas");
+    let first = window.app.themes.get("fireside-stockings").id.clone();
+    let looks: Vec<_> = window.app.theme_overrides.values().cloned().collect();
+    assert!(looks.contains(&first), "{looks:?}");
+
+    window.click("✦ Shader");
+    window.click("Use a shader");
+    let folder = starting(&window, "Weather ");
+    window.click(&folder);
+    assert!(window.find("◆ After the Rain").is_some());
+    assert!(window.find("◆ Counting Sheep").is_none());
+    window.click("◆ After the Rain");
+    let id = window.app.tabs[window.app.focused].id;
+    let shader = window.app.terminal_presentation_for(id).effects;
+    let name = shader.shader_background.unwrap().custom.unwrap().name;
+    assert_eq!(name, "After the Rain");
+    let _ = std::fs::remove_dir_all(base);
+}

@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#1b2838",
+        "#42597a",
+        "#7f98b4",
+        "#2a3642",
+        "#e6e6e2"
+      ],
+      "custom": {
+        "expression": "let air = mix(c2, c3 * 0.8, 0.35 + 0.5 * (1.0 - smoothstep(-0.35, 0.4, p.y)));\nvar col = air * 0.82;\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i) / f32(5 - 1);\n    let z = mix(11.0, 2.3, k);\n    let gx = (p.x + t * 0.006 * (0.3 + k)) * z + f32(i) * 5.3 + 0.0;\n    let h = hash2(vec2<f32>(floor(gx), f32(i) * 3.0 + 1.0));\n    let lean = (h.y - 0.5) * 0.25 * p.y;\n    let x = fract(gx) - 0.5 - (h.x - 0.5) * 0.45 - lean;\n    let w = 0.13 * (0.45 + 0.6 * h.y) * (1.0 - 0.25 * p.y);\n    let u = x / w;\n    let bark = noise(vec2<f32>(u * 1.1 + h.x * 50.0, p.y * (26.0 - 14.0 * k) + h.y * 30.0));\n    let lit = 0.72 + 0.28 * sqrt(max(1.0 - u * u, 0.0)) * (1.0 + 0.5 * -1.0 * u);\n    let body = mix(c5 * 0.66 * lit, c1, smoothstep(0.62, 0.8, bark) * 0.7);\n    col = mix(col, mix(air * 0.86, body, 0.12 + 0.88 * k), (1.0 - smoothstep(w - 0.004 * z, w + 0.002 * z, abs(x))) * step(fract(h.x * 7.3 + h.y * 3.1), 0.62));\n}\nlet gy = -0.36 + 0.03 * noise(vec2<f32>(p.x * 2.0, 3.0));\ncol = mix(col, mix(c5, c3, 0.45) * 0.72, 1.0 - smoothstep(gy - 0.1, gy + 0.06, p.y));\ncol = mix(col, air, fog * 0.45 * smoothstep(0.3, 0.75, cloud(vec2<f32>(p.x * 1.2 - t * 0.015, p.y * 3.0))) * (1.0 - smoothstep(-0.35, 0.3, p.y)));\nvar snow = 0.0;\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i) / f32(5 - 1);\n    let z = mix(24.0, 5.0, sqrt(k));\n    let v = 0.09 * fall * mix(0.25, 1.0, k * k);\n    var g = vec2<f32>(p.x - 0.25 * v * t, p.y + v * t) * z + vec2<f32>(k * 57.3 + 0.0, 0.0);\n    g.y += 11.0 * hash(vec2<f32>(floor(g.x), k * 40.0 + 3.0));\n    let h = hash2(floor(g) + k * 91.0);\n    let d = length(fract(g) - 0.5 - (h - 0.5) * 0.36 - vec2<f32>(0.07 * sin(t * (0.3 + 0.4 * h.y) + h.x * 40.0), 0.0));\n    let b = abs(k - 0.6) * 0.5;\n    let s = 0.12 * (0.5 + 0.7 * h.y);\n    snow += (1.0 - smoothstep(s * (0.6 - b), s * (1.3 + b), d)) * step(fract(h.x * 7.3 + h.y * 3.1), 0.45) * mix(0.3, 0.7, k) / (1.0 + 2.0 * b);\n}\ncol = mix(col, c5, clamp(snow, 0.0, 0.8));\ncol = mix(vec3<f32>(dot(col, vec3<f32>(0.3, 0.6, 0.1))), col, 1.25);\ncol = max((col - 0.28) * 1.12 + 0.28, vec3<f32>(0.0));\nlet final_color = (col) * 0.80;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-1d2158ffa3635bf0",
+        "name": "Snow in the Birches",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "fall",
+            "value": 1.0
+          },
+          {
+            "max": 1.0,
+            "min": 0.0,
+            "name": "fog",
+            "value": 0.6
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Pale birch trunks fade back into winter fog while light snow drifts between them.",
+    "id": "snow-in-the-birches",
+    "name": "Snow in the Birches",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "snow",
+      "winter"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#a9c4d6",
+        "background": "#252e3a",
+        "buttonBackground": "#36404c",
+        "buttonHover": "#47525e",
+        "buttonText": "#f1f4f6"
+      },
+      "settings": {
+        "background": "#252e3a"
+      },
+      "shell": {
+        "accent": "#a9c4d6",
+        "accentHover": "#b9d4e6",
+        "background": "#1a232e",
+        "backgroundSecondary": "#252e3a",
+        "border": "#555657",
+        "buttonBackground": "#36404c",
+        "paneDivider": {
+          "color": "#708493",
+          "thickness": 2.0
+        },
+        "textDim": "#acb1b6",
+        "textMain": "#f1f4f6"
+      },
+      "statusBar": {
+        "background": "#252e3a",
+        "border": "#555657",
+        "text": "#acb1b6",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1a232e",
+        "activeBorder": "#a9c4d6",
+        "background": "#252e3a",
+        "idleBackground": "#252e3a"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#a2b3c7",
+        "blue": "#beddfd",
+        "brightBlack": "#c6daf2",
+        "brightBlue": "#d5e9fd",
+        "brightCyan": "#b6f2ff",
+        "brightGreen": "#b4f8d4",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffdddf",
+        "brightWhite": "#f5fbff",
+        "brightYellow": "#f8e6a6",
+        "cyan": "#87ebff",
+        "green": "#98efc3",
+        "magenta": "#f5c6fe",
+        "red": "#fdcace",
+        "white": "#eceff1",
+        "yellow": "#efd987"
+      },
+      "background": "#1a232e",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f1f4f6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1a232e",
+        "#1b2838",
+        "#2c3e57",
+        "#1a232e"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

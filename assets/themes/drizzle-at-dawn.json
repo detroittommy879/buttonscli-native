@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2b3046",
+        "#5c6480",
+        "#e0a78f",
+        "#a99fae",
+        "#f7e9e0"
+      ],
+      "custom": {
+        "expression": "var col = mix(c2 * 0.75, c1, smoothstep(0.0, 0.5, p.y));\nlet band = exp(-pow(abs((p.y + 0.12 + 0.05 * noise(vec2<f32>(p.x * 1.5, t * 0.02))) * 3.2), 2.0));\ncol = mix(col, c3 * 0.82, band * 0.75 * warmth);\nlet a = cloud(vec2<f32>(p.x * 0.8 + t * 0.012, p.y * 3.4));\ncol = mix(col, c4 * 0.62, 0.55 * smoothstep(0.38, 0.75, a));\ncol = mix(col, c1 * 0.85, 1.0 - smoothstep(-0.5, -0.16, p.y));\nvar rain = 0.0;\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i) / f32(5 - 1);\n    let z = mix(140.0, 46.0, k);\n    let gx = (p.x + 0.12 * p.y) * z + k * 37.0;\n    let h = hash2(vec2<f32>(floor(gx), k * 17.0 + 1.0));\n    let y = fract(p.y * mix(1.4, 0.8, k) + t * 0.35 * rain_fall * mix(0.6, 1.0, k) * (0.85 + 0.3 * h.x) + h.y * 9.0);\n    let x = (fract(gx) - 0.5 - (h.x - 0.5) * 0.5) / z;\n    let w = 0.0014 * mix(0.8, 1.7, k);\n    rain += exp(-x * x / (w * w)) * smoothstep(0.0, 0.02, y) * (1.0 - smoothstep(0.0, 0.1 * mix(0.6, 1.0, k), y)) * step(fract(h.x * 7.3 + h.y * 3.1), 0.6) * mix(0.2, 0.4, k);\n}\ncol += c5 * rain * 0.42;\ncol = mix(vec3<f32>(dot(col, vec3<f32>(0.3, 0.6, 0.1))), col, 1.35);\ncol = max((col - 0.28) * 1.1 + 0.28, vec3<f32>(0.0));\nlet final_color = (col) * 0.95;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-69eb81833f2db8e3",
+        "name": "Drizzle at Dawn",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "rain_fall",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "warmth",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "A fine drizzle hangs in peach and gray light before the day starts.",
+    "id": "drizzle-at-dawn",
+    "name": "Drizzle at Dawn",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "rain"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f0bda6",
+        "background": "#2d3146",
+        "buttonBackground": "#3f4359",
+        "buttonHover": "#50556c",
+        "buttonText": "#f8f2ef"
+      },
+      "settings": {
+        "background": "#2d3146"
+      },
+      "shell": {
+        "accent": "#f0bda6",
+        "accentHover": "#feceb8",
+        "background": "#22263a",
+        "backgroundSecondary": "#2d3146",
+        "border": "#505771",
+        "buttonBackground": "#3f4359",
+        "paneDivider": {
+          "color": "#9e817b",
+          "thickness": 2.0
+        },
+        "textDim": "#b3b0b6",
+        "textMain": "#f8f2ef"
+      },
+      "statusBar": {
+        "background": "#2d3146",
+        "border": "#505771",
+        "text": "#b3b0b6",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#22263a",
+        "activeBorder": "#f0bda6",
+        "background": "#2d3146",
+        "idleBackground": "#2d3146"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#b0b6ce",
+        "blue": "#c5dafe",
+        "brightBlack": "#d1d8f4",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddd9",
+        "brightWhite": "#fff9f5",
+        "brightYellow": "#fee2b4",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc5",
+        "white": "#f3edea",
+        "yellow": "#fed287"
+      },
+      "background": "#22263a",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f8f2ef",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#22263a",
+        "#2b3046",
+        "#383e57",
+        "#22263a"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

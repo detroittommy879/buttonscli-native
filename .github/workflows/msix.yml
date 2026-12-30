@@ -32,6 +32,17 @@ jobs:
       - name: Build the test package
         shell: pwsh
         run: ./scripts/build-msix.ps1 -SelfSign
+      # Only checks that it can be made. The file to upload comes from the
+      # Release builds workflow, which sets the version.
+      - name: Build the Store package
+        shell: pwsh
+        run: |
+          ./scripts/build-msix.ps1 -Store -OutDir target/msix-store
+          [xml]$manifest = Get-Content -Raw target/msix-store/layout/AppxManifest.xml
+          $manifest.Package.Identity | Format-List Name, Publisher, Version
+          $manifest.Package.Properties | Format-List DisplayName, PublisherDisplayName
+          $left = Select-String -Path target/msix-store/layout/AppxManifest.xml -Pattern '="@|>@'
+          if ($left) { throw "Not filled in: $left" }
       - name: Install it and check the app
         id: test
         shell: powershell

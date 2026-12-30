@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#26263f",
+        "#5b5488",
+        "#b79fdb",
+        "#6f8a6a",
+        "#f1e8fb"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c4, 0.35) * 0.72, c1, smoothstep(-0.5, 0.5, p.y));\ncol += c4 * 0.12 * smoothstep(0.45, 0.85, cloud(p * 1.4 + vec2<f32>(t * 0.006, 0.0)));\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i) / 3.0;\n    let z = mix(8.5, 2.9, k);\n    let y = 0.56 - p.y;\n    let sw = breeze * 0.05 * y * y * sin(t * 0.32 + p.x * 2.0 + f32(i) * 1.7);\n    let gx = (p.x + sw) * z + f32(i) * 4.3;\n    let h = hash2(vec2<f32>(floor(gx), f32(i) * 5.0));\n    let L = (0.42 + 0.42 * h.x) * mix(0.75, 1.0, k);\n    let u = clamp(y / L, 0.0, 1.2);\n    let x = fract(gx) - 0.5 - (h.y - 0.5) * 0.3;\n    let w = 0.3 * bloom * pow(max(1.0 - u, 0.0), 0.6) * smoothstep(0.02, 0.3, u);\n    let v = voronoi(vec2<f32>(x * 7.5 + floor(gx) * 9.0, y * z * 6.5 + f32(i) * 20.0));\n    let hb = v.z;\n    let soft = 0.08 + 0.3 * abs(k - 0.45);\n    let bud = 1.0 - smoothstep(0.1, 0.75, v.x);\n    let m = (1.0 - smoothstep(w * 0.75, w * 1.05 + 0.01, abs(x) + 0.09 * hb + 0.05 * v.x)) * step(0.001, w) * step(u, 1.0);\n    let tint = mix(c2, c3, 0.15 + 0.5 * hb + 0.35 * (1.0 - u)) * mix(0.72, 0.95, k);\n    col = mix(col, tint * (0.6 + 0.45 * bud), m * mix(0.7 + 0.3 * bud, 0.85, soft * 2.0) * mix(0.65, 0.95, 1.0 - abs(k - 0.5)));\n}\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-2203ea8b2f7c8509",
+        "name": "Wisteria",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 1.4,
+            "min": 0.4,
+            "name": "bloom",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Long lavender clusters hang down and sway, the closest ones softly blurred.",
+    "id": "wisteria",
+    "name": "Wisteria",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "spring"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#cbb6ee",
+        "background": "#2b2b42",
+        "buttonBackground": "#3c3d55",
+        "buttonHover": "#4e4e67",
+        "buttonText": "#f6f2fb"
+      },
+      "settings": {
+        "background": "#2b2b42"
+      },
+      "shell": {
+        "accent": "#cbb6ee",
+        "accentHover": "#dbc6ff",
+        "background": "#202036",
+        "backgroundSecondary": "#2b2b42",
+        "border": "#4c5758",
+        "buttonBackground": "#3c3d55",
+        "paneDivider": {
+          "color": "#877aa4",
+          "thickness": 2.0
+        },
+        "textDim": "#b1aebc",
+        "textMain": "#f6f2fb"
+      },
+      "statusBar": {
+        "background": "#2b2b42",
+        "border": "#4c5758",
+        "text": "#b1aebc",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#202036",
+        "activeBorder": "#cbb6ee",
+        "background": "#2b2b42",
+        "idleBackground": "#2b2b42"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9899b1",
+        "blue": "#c4dbfe",
+        "brightBlack": "#babbd7",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#bef0fe",
+        "brightGreen": "#b4f8d4",
+        "brightMagenta": "#ffd7ff",
+        "brightRed": "#ffdddf",
+        "brightWhite": "#fbf9ff",
+        "brightYellow": "#fee2b8",
+        "cyan": "#8fe7ff",
+        "green": "#96edc1",
+        "magenta": "#fec1ff",
+        "red": "#fdcace",
+        "white": "#f0ecf5",
+        "yellow": "#fed18f"
+      },
+      "background": "#202036",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f6f2fb",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#202036",
+        "#26263f",
+        "#3e3a62",
+        "#202036"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

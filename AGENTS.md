@@ -278,7 +278,9 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   closes on a press outside its own rectangle, so popup items outside it do
   nothing. Use `ui_text::drop_down` and an inline `color_picker_color32`. A
   `ScrollArea` in a menu needs `min_scrolled_height`, or it stays at egui's
-  first guess and hides entries. Drive menus with `src/app/menu_tests.rs`.
+  first guess and hides entries. A right-click on a pane opens two menus
+  (`src/app/pane_menu.rs`): egui knows only the full one, so presses on the
+  small one are kept from `context_click_interaction`. Drive menus with `src/app/menu_tests.rs`.
   egui's menu `inner` is only `Some` on the closing frame: tests record
   what the contents drew instead.
 - UI size is `ctx.set_zoom_factor` (`src/app/ui_scale.rs`, 0 = Auto from
@@ -301,6 +303,10 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   Pane Focus assets regenerate with `python scripts/generate-pane-focus-library.py`.
   The default looks (`everyday-*`) regenerate with
   `python scripts/generate-everyday-library.py`; edit the script, not the JSON.
+  Theme sets (Quiet Hours, Cozy Seasons) come in with
+  `python scripts/import-theme-set.py`; Library folders are decided by
+  `src/theme_topics.rs`. Lists of shaders or bundles use
+  `library_folders::FolderList`.
   Bundles queue at most eight looks (no cycling); applying one preserves the
   global shader-enable/Calm/font settings. Include static gradient fallbacks.
 
@@ -403,6 +409,9 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   Never use `ui.horizontal` for a row of buttons taller than
   `interact_size.y` (18): it re-centers on each taller widget, so every
   button sits lower than the one before. Fix the row height first.
+  A label must be truncated, never wider than its row: one overflow widens the
+  panel and cuts off everything below. In layout tests `set_max_width` can't
+  shrink a `CentralPanel`; use a `scope_builder` with a `max_rect`.
 - Shell integration (OSC 133/633): vte ignores these, so
   `session::marks::MarkScanner` finds them in `OutputCapture`'s raw observer
   and keeps a `CommandLog` (exit codes, absolute output positions). Scripts:
@@ -621,6 +630,13 @@ cargo build --locked --release --bin buttonscli
   `<theme>` tag (the shader's braces confuse `extract_json_object`), with the
   editor draft as base; `theme_generation::schema_text` is shared with the
   Generate tab. Gated by `theme_generation_available()`, not shader access.
+- Vault pastes by agents: `src/app/secret_api.rs` (prompt), queue
+  `src/session/secrets.rs`, masking `src/session/secret_mask.rs`. Terminal text
+  that leaves the app must come from `OutputCapture`'s read functions (they mask
+  whole secrets before cutting; never slice `tail` yourself) or go through
+  `mask_text`. Never mask partial matches: that lets a caller guess a secret one
+  character at a time. A text field in a window drawn before the panes must
+  consume Enter, or the terminal gets it too.
 - Provider endpoints: `validate_endpoint` allows plain HTTP only for loopback,
   private addresses and local names. Every request path calls it.
 - AI shader generation: `src/shader_ai.rs`; workers/editor: `src/app.rs`.

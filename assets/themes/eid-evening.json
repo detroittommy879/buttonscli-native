@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#1e5a6b",
+        "#f2a583",
+        "#f6d08a",
+        "#3c2a5c",
+        "#fff1d6"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c3, 0.25) * 0.9, c1 * 0.85, smoothstep(-0.32, 0.18, p.y));\ncol = mix(col, c1 * 0.42, smoothstep(0.12, 0.55, p.y));\ncol = mix(col, mix(c2, c4, 0.35), smoothstep(0.5, 0.9, noise(vec2<f32>(p.x * 1.8 + 0.012 * t, p.y * 8.0))) * smoothstep(0.25, -0.1, p.y) * 0.45);\nlet m = p - vec2<f32>(-0.24, 0.02);\nlet moon = max(length(m) - 0.062, 0.057 - length(m - vec2<f32>(0.02, 0.022)));\ncol += c5 * exp(-length(m) * 8.0) * 0.2;\ncol = mix(col, c5 * 1.1, saturate(0.5 - moon * 600.0));\ncol += c5 * stars(p * 15.0, t) * smoothstep(0.0, 0.35, p.y) * 0.6;\n// skyline: domes and minarets, three deep\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 3.3 - 0.75 * k;\n    let gx = p.x * s + k * 0.63 + 0.42;\n    let id = floor(gx);\n    let h = hash2(vec2<f32>(id, 14.0 + k * 5.0));\n    let q = vec2<f32>(fract(gx) - 0.5, (p.y + 0.3 + 0.085 * k) * s);\n    let aa = 420.0 / s;\n    let w = 0.17 + 0.07 * h.x;\n    let bh = 0.07 + 0.09 * h.y;\n    var d = min(q.y - 0.035 * noise(vec2<f32>(gx * 7.0, k)), max(abs(q.x) - w - 0.04, q.y - bh));\n    let dy = q.y - bh;\n    let ogee = w * (1.04 * sqrt(saturate(1.0 - pow(dy / (w * 1.13), 2.0))) - 0.05 * smoothstep(0.03, 0.0, dy));\n    d = min(d, max(abs(q.x) - ogee, max(-dy, dy - w * 1.13)));\n    d = min(d, max(abs(q.x) - 0.006, dy - w * 1.13 - 0.07));\n    let tx = abs(q.x - (0.36 * sign(h.x - 0.5)));\n    let mh = bh + 0.32 + 0.12 * h.x;\n    d = min(d, max(tx - 0.024, q.y - mh));\n    d = min(d, max(tx - 0.036, abs(q.y - mh + 0.07) - 0.011));\n    d = min(d, max(tx - 0.036, abs(q.y - mh) - 0.011));\n    d = min(d, max(tx - 0.026 * saturate((mh + 0.1 - q.y) * 10.0), q.y - mh - 0.1));\n    let tone = mix(mix(c4, c2, 0.42) * 0.72, c4 * 0.5, k * 0.5);\n    var wall = tone + c2 * 0.12 * smoothstep(0.02, 0.0, abs(d + 0.012)) * (1.0 - 0.3 * k);\n    let u = vec2<f32>(fract(q.x * 9.0) - 0.5, (q.y - 0.05) * 9.0);\n    let win = max(abs(u.x) - 0.17, select(abs(u.y) - 0.26, length(vec2<f32>(u.x, u.y - 0.2)) - 0.18, u.y > 0.2));\n    wall += c3 * saturate(0.5 - win * 12.0) * step(abs(q.x), w) * step(0.09, bh) * (0.55 + 0.2 * k);\n    col = mix(col, wall, saturate(0.5 - d * aa));\n}\n// garlands\nfor (var j = 0; j < 3; j++) {\n    let k = f32(j);\n    let span = 0.9 - 0.12 * k;\n    let x = p.x + 0.33 * k;\n    let sw = 0.005 * sin(t * 0.6 + k * 2.0);\n    let top = 0.5 - 0.075 * k;\n    let sag = 0.09 + 0.02 * k;\n    let u = fract(x / span) - 0.5;\n    let cord = abs(p.y - top + sag * (1.0 - 4.0 * u * u) - sw);\n    col = mix(col, c3 * 0.6, saturate(1.1 - cord * 700.0) * garland);\n    let step_x = 0.092;\n    for (var n = 0; n < 2; n++) {\n        let id = floor(x / step_x - 0.5) + f32(n);\n        let bx = (id + 0.5) * step_x;\n        let bu = fract(bx / span) - 0.5;\n        let by = top - sag * (1.0 - 4.0 * bu * bu) + sw;\n        let drop = 0.03 + 0.03 * hash(vec2<f32>(id, k));\n        var q = vec2<f32>(x - bx, p.y - by + drop);\n        col = mix(col, c3 * 0.5, saturate(1.0 - abs(q.x) * 900.0) * step(0.0, q.y) * step(q.y, drop) * garland);\n        q = rotate(q, 0.35 * sin(t * 0.8 + id * 1.7 + k));\n        let r = length(q);\n        let kind = fract(id * 0.5) + 0.0;\n        let f = abs(fract(atan2(q.x, q.y) / 6.28318 * 5.0 + 0.5) - 0.5) * 2.0;\n        let star = r - 0.021 * (0.46 + 0.54 * pow(1.0 - f, 1.3)) ;\n        let cres = max(r - 0.018, 0.0155 - length(q - vec2<f32>(0.0075, 0.003)));\n        let d = select(star, cres, kind > 0.25);\n        let gl = 0.7 + 0.3 * sin(t * 1.1 + id * 2.3) * sparkle;\n        col += c3 * exp(-r * 38.0) * 0.22 * sparkle * garland;\n        col = mix(col, mix(c3, c5, 0.35 + 0.3 * step(0.0, q.x)) * gl, saturate(0.5 - d * 700.0) * garland);\n    }\n}\nlet g = p * 19.0 + vec2<f32>(0.0, 0.15 * t);\nlet h = hash2(floor(g));\ncol += c3 * exp(-length(fract(g) - 0.25 - 0.5 * h) * 19.0) * step(h.x, 0.2) * (0.5 + 0.5 * sin(t * 1.5 + h.y * 30.0)) * sparkle;\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-edd73ec2a7a65195",
+        "name": "Eid Evening",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "garland",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "sparkle",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.3
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Eid al-Fitr: garlands of stars and moons over domes and minarets as the new crescent sets.",
+    "id": "eid-evening",
+    "name": "Eid Evening",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "muslim-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:eid-evening"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f6d08a",
+        "background": "#18303c",
+        "buttonBackground": "#2a424e",
+        "buttonHover": "#3b5460",
+        "buttonText": "#fdf6ea"
+      },
+      "settings": {
+        "background": "#18303c"
+      },
+      "shell": {
+        "accent": "#f6d08a",
+        "accentHover": "#ffe2af",
+        "background": "#0d2530",
+        "backgroundSecondary": "#18303c",
+        "border": "#315c63",
+        "buttonBackground": "#2a424e",
+        "paneDivider": {
+          "color": "#bca574",
+          "thickness": 2.0
+        },
+        "textDim": "#afb3af",
+        "textMain": "#fdf6ea"
+      },
+      "statusBar": {
+        "background": "#18303c",
+        "border": "#315c63",
+        "text": "#afb3af",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0d2530",
+        "activeBorder": "#f6d08a",
+        "background": "#18303c",
+        "idleBackground": "#18303c"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#b4cfdd",
+        "blue": "#edf7ff",
+        "brightBlack": "#eaf8ff",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#fff4dd",
+        "cyan": "#d9fdff",
+        "green": "#e2fee0",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#f8f5ef",
+        "yellow": "#fff4dd"
+      },
+      "background": "#0d2530",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fdf6ea",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0d2530",
+        "#004454",
+        "#5a3525",
+        "#0d2530"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}
