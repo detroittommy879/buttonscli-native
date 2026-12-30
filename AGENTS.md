@@ -405,6 +405,9 @@ Semantic Versioning (`MAJOR.MINOR.PATCH`); details in `docs/dev/RELEASING.md`.
   Never use `ui.horizontal` for a row of buttons taller than
   `interact_size.y` (18): it re-centers on each taller widget, so every
   button sits lower than the one before. Fix the row height first.
+  A label must be truncated, never wider than its row: one overflow widens the
+  panel and cuts off everything below. In layout tests `set_max_width` can't
+  shrink a `CentralPanel`; use a `scope_builder` with a `max_rect`.
 - Shell integration (OSC 133/633): vte ignores these, so
   `session::marks::MarkScanner` finds them in `OutputCapture`'s raw observer
   and keeps a `CommandLog` (exit codes, absolute output positions). Scripts:
