@@ -1,0 +1,233 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0f4a4a",
+        "#3f9a5f",
+        "#ff9fbf",
+        "#ff8a3d",
+        "#f7f3e6"
+      ],
+      "custom": {
+        "expression": "let w = .012 * vec2<f32>(sin(p.y * 13.0 + .6 * t * ripples), cos(p.x * 12.0 - .5 * t * ripples));\nlet q0 = p + w;\nvar col = mix(c1 * .52, c1 * .95, smoothstep(.25, .75, cloud(q0 * 1.7 + 2.0)));\nlet bed = noise(q0 * 15.0) * noise(q0 * 7.0 + 5.0);\ncol += mix(c1, c2, .4) * bed * .24;\nfor (var i = 0; i < 5; i++) {\n let k = f32(i);\n let s = t * (.09 + .014 * k) * swim + k * 2.3;\n let rad = vec2<f32>(.36 + .13 * fract(k * .618), .18 + .1 * fract(k * .37));\n let c = vec2<f32>(rad.x * cos(s) + .28 * sin(k * 2.0), rad.y * sin(s) + .13 * cos(k * 1.7));\n let v = vec2<f32>(-rad.x * sin(s), rad.y * cos(s));\n let an = atan2(v.y, v.x);\n let L = .075 + .014 * fract(k * .7);\n var q = rotate(q0 - c, -an) / L;\n let shq = rotate(q0 - c - vec2<f32>(.018, -.026), -an) / L;\n col *= 1.0 - .32 * smoothstep(.35, -.1, length(shq * vec2<f32>(.7, 2.0)) - .72);\n q.y += .13 * sin(q.x * 2.6 + t * 3.0 * swim + k) * smoothstep(.7, -1.2, q.x);\n let u = (q.x + 1.0) * .5;\n let wd = .34 * pow(saturate(u), .62) * sqrt(saturate(1.0 - u)) * 1.75;\n let body = max(abs(q.y) - wd, abs(q.x) - 1.0);\n let tail = max(abs(q.y) - .34 * saturate((-q.x - .82) * 1.9) - .03, max(q.x + .8, -q.x - 1.48 - .12 * cos(q.y * 9.0)));\n let fin = length((vec2<f32>(q.x - .28, abs(q.y) - .34) * mat2x2<f32>(.8, .6, -.6, .8)) * vec2<f32>(1.0, 2.0)) - .2;\n let spots = smoothstep(.44, .52, noise(q * vec2<f32>(2.1, 2.6) + k * 7.0));\n let base = select(c5, c4, fract(k * .4) > .55);\n let mark = select(c4, c5, fract(k * .4) > .55);\n let sk = mix(base, mark, spots) * (.86 - .9 * q.y * q.y) * (.92 + .08 * sin(q.x * 38.0) * sin(q.y * 38.0));\n col = mix(col, mix(base, c1, .35) * .75, saturate(.5 - min(tail, fin) * L * 450.0) * .72);\n col = mix(col, sk * .88, saturate(.5 - body * L * 450.0));\n let eye = length(vec2<f32>(q.x - .72, abs(q.y) - .13)) - .045;\n col = mix(col, c1 * .15, saturate(.5 - eye * L * 450.0));\n}\nlet sky = pow(1.0 - abs(noise(q0 * 5.0 + vec2<f32>(.05 * t, .03 * t)) * .7 + noise(q0 * 11.0 - .06 * t) * .3 - .5) * 2.0, 10.0);\ncol += c5 * sky * .11 * ripples;\nlet rg = p * 2.6 + 4.0;\nlet rc = t * .21 + hash(floor(rg)) * 9.0;\nlet rr = length(fract(rg) - .3 - .4 * hash2(floor(rg) + floor(rc)));\ncol += c5 * exp(-abs(rr - .34 * fract(rc)) * 60.0) * (1.0 - fract(rc)) * smoothstep(.45, .3, rr) * .2 * ripples;\nfor (var i = 0; i < 2; i++) {\n let k = f32(i);\n let s = 3.7 - .9 * k;\n let g = p * s + vec2<f32>(.5 * k + .02 * sin(t * .2 + k), .3 * k + .2);\n let id = floor(g);\n let h = hash2(id + 9.0 + k * 7.0);\n let here = step(.46 + .08 * k, h.x);\n let q = fract(g) - .5 - (h - .5) * .14;\n let r = length(q);\n let turn = h.y * 6.28 + .05 * sin(t * .25 + h.x * 9.0);\n let a = atan2(q.y, q.x) - turn;\n let an = abs(fract(a / 6.28318) - .5) * 6.28318;\n let R = .3 + .09 * h.y;\n let notch = (.2 - an) * r;\n let pad = max(r - R * (1.0 + .012 * sin(a * 9.0)), notch);\n let aa = 420.0 / s;\n let sh = length(q - vec2<f32>(.03, -.045)) - R;\n col *= 1.0 - .45 * smoothstep(.03, -.03, sh) * here;\n let veins = exp(-abs(fract(a / 6.28318 * 13.0) - .5) * r * 95.0);\n let gr = mix(c2, c1, .28 + .24 * h.x) * (.62 + .5 * r / R) + c2 * veins * .13;\n let lip = smoothstep(.022, .0, abs(pad + .012));\n col = mix(col, mix(gr, mix(c2, c5, .35) * .82, lip * .5), saturate(.5 - pad * aa) * here);\n if fract(h.x * 9.0) > .52 {\n  let b = q - .32 * R * vec2<f32>(cos(turn + 2.2), sin(turn + 2.2));\n  let br = length(b);\n  let ba = atan2(b.y, b.x) / 6.28318;\n  for (var j = 0; j < 3; j++) {\n   let m = f32(j);\n   let f = abs(fract(ba * (9.0 - m) + .5 * m) - .5) * 2.0;\n   let e = (.158 - .037 * m) * (1.0 - .55 * pow(f, 1.5));\n   col = mix(col, mix(c3, c5, .12 + .24 * m + 1.8 * (e - br)) * (.7 + .12 * m + .9 * br) * (1.0 - .22 * f), saturate(.5 - (br - e) * aa) * here);\n  }\n  col = mix(col, vec3<f32>(1.0, .8, .32), saturate(.5 - (br - .03) * aa) * here);\n }\n}\nlet final_color = clamp(col, vec3<f32>(.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(.3, .6, .1)) - .36, .0) * 2.0), strength);",
+        "id": "shader-afbc8ffc7182b430",
+        "name": "Lily Pad Pond",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "swim",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "ripples",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Koi drift under lily pads and pink water lilies on a still green pond.",
+    "id": "lily-pad-pond",
+    "name": "Lily Pad Pond",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "summer",
+      "water",
+      "animals"
+    ],
+    "releasePickFrom": "personal:tom-1:lily-pad-pond"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffb0c8",
+        "background": "#142f2e",
+        "buttonBackground": "#264140",
+        "buttonHover": "#375351",
+        "buttonText": "#f3faf2"
+      },
+      "settings": {
+        "background": "#142f2e"
+      },
+      "shell": {
+        "accent": "#ffb0c8",
+        "accentHover": "#ffcad9",
+        "background": "#082423",
+        "backgroundSecondary": "#142f2e",
+        "border": "#335f4f",
+        "buttonBackground": "#264140",
+        "paneDivider": {
+          "color": "#c18d9f",
+          "thickness": 2.0
+        },
+        "textDim": "#a7b5af",
+        "textMain": "#f3faf2"
+      },
+      "statusBar": {
+        "background": "#142f2e",
+        "border": "#335f4f",
+        "text": "#a7b5af",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#082423",
+        "activeBorder": "#ffb0c8",
+        "background": "#142f2e",
+        "idleBackground": "#142f2e"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9fbfbd",
+        "blue": "#f0f5ff",
+        "brightBlack": "#c1e7e5",
+        "brightBlue": "#f0f5fe",
+        "brightCyan": "#e5f9ff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0fb",
+        "brightRed": "#fff1f1",
+        "brightWhite": "#f7fcf7",
+        "brightYellow": "#fff3e4",
+        "cyan": "#e5f9ff",
+        "green": "#e2fee0",
+        "magenta": "#fff0fb",
+        "red": "#fff1f1",
+        "white": "#f3f6f2",
+        "yellow": "#fff3e4"
+      },
+      "background": "#082423",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f3faf2",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#082423",
+        "#064545",
+        "#004827",
+        "#082423"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

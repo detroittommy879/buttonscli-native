@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2a1a16",
+        "#8c3f22",
+        "#d98a3d",
+        "#5d5a2c",
+        "#f3d9a6"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 1.15, mix(c1, c4, 0.55), smoothstep(-0.5, 0.5, p.y + 0.3 * p.x));\nfor (var i = 0; i < 16; i++) {\n    let h = hash2(vec2<f32>(f32(i) * 1.7, 4.0));\n    let g = hash2(vec2<f32>(4.0 + 3.0, f32(i) * 2.3));\n    let c = vec2<f32>((h.x * 2.0 - 1.0) * 0.95, (g.x * 2.0 - 1.0) * 0.5) + 0.03 * vec2<f32>(sin(t * 0.01 * 9.0 + h.y * 6.3), cos(t * 0.01 * 7.0 + h.x * 6.3));\n    let r = 0.11 * (0.45 + 0.9 * g.y);\n    let d = length(p - c) / r;\n    col += mix(c3, c4, h.y) * (1.0 - smoothstep(1.0 - 0.45, 1.0 + 0.45, d)) * (0.65 + 0.35 * smoothstep(0.3, 1.0, d)) * 0.15 * light * (0.6 + 0.4 * sin(t * 0.25 + h.x * 20.0));\n}\nfor (var i = 0; i < 7; i++) {\n    let k = f32(i) / f32(7 - 1);\n    let z = mix(9.0, 1.9, sqrt(k));\n    let v = 0.065 * fall * mix(0.3, 1.0, k * k);\n    var g = vec2<f32>(p.x - 0.5 * v * t, p.y + v * t) * z + vec2<f32>(k * 57.3 + 0.0, 0.0);\n    g.y += 11.0 * hash(vec2<f32>(floor(g.x), k * 40.0 + 3.0));\n    let h = hash2(floor(g) + k * 91.0);\n    let an = h.y * 6.283 + 1.0 * (0.15 + 0.2 * h.x) * t;\n    let q = rotate(fract(g) - 0.5 - (h - 0.5) * 0.3 - vec2<f32>(0.05 * sin(t * 0.5 + h.x * 40.0), 0.0), an + 0.5 * sin(t * 0.4 + h.x * 20.0));\n    let s = 0.2 * (0.7 + 0.6 * h.x);\n    let tw = 0.7 * (0.35 + 0.65 * abs(cos(an * 0.8 + h.x * 9.0)));\n    let lx = q.x / s;\n    let ly = q.y / (s * tw);\n    let b = 0.05 + abs(k - 0.55) * 0.7;\n    let m = (1.0 - smoothstep(-b, b, abs(ly) - (1.0 - lx * lx) * (0.8 - 0.25 * clamp(lx, -1.0, 1.0)))) * step(fract(h.x * 7.3 + h.y * 3.1), 0.42);\n    col = mix(col, mix(mix(c2, c3, h.x), c5, 0.18 * lx + 0.1) * (0.55 + 0.4 * k), m * 0.85 / (1.0 + 1.5 * max(b - 0.1, 0.0)));\n}\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-a87d7628a99860d0",
+        "name": "Maple Drift",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "fall",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.2,
+            "name": "light",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Maple-colored leaves tumble past at different depths over warm blurred light.",
+    "id": "maple-drift",
+    "name": "Maple Drift",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "fall"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#eba55f",
+        "background": "#2e201d",
+        "buttonBackground": "#40322e",
+        "buttonHover": "#52433f",
+        "buttonText": "#f9f1e6"
+      },
+      "settings": {
+        "background": "#2e201d"
+      },
+      "shell": {
+        "accent": "#eba55f",
+        "accentHover": "#fcb56f",
+        "background": "#231613",
+        "backgroundSecondary": "#2e201d",
+        "border": "#574c35",
+        "buttonBackground": "#40322e",
+        "paneDivider": {
+          "color": "#9b6c41",
+          "thickness": 2.0
+        },
+        "textDim": "#b4aaa2",
+        "textMain": "#f9f1e6"
+      },
+      "statusBar": {
+        "background": "#2e201d",
+        "border": "#574c35",
+        "text": "#b4aaa2",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#231613",
+        "activeBorder": "#eba55f",
+        "background": "#2e201d",
+        "idleBackground": "#2e201d"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9d827c",
+        "blue": "#a0c2fc",
+        "brightBlack": "#bf9f98",
+        "brightBlue": "#c2d9ff",
+        "brightCyan": "#8ee5e9",
+        "brightGreen": "#b4e3b0",
+        "brightMagenta": "#ffc8ec",
+        "brightRed": "#fdcec7",
+        "brightWhite": "#fdf9f4",
+        "brightYellow": "#f3d398",
+        "cyan": "#5dd2d7",
+        "green": "#95cf91",
+        "magenta": "#f2aadb",
+        "red": "#fdaca0",
+        "white": "#e5ddd2",
+        "yellow": "#e2bb6f"
+      },
+      "background": "#231613",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f9f1e6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#231613",
+        "#2a1a16",
+        "#642e1a",
+        "#231613"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

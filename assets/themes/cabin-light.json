@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0f1a2b",
+        "#263a58",
+        "#4d6686",
+        "#f5bd72",
+        "#dfe8f2"
+      ],
+      "custom": {
+        "expression": "var col = mix(c3 * 0.75, c1, smoothstep(-0.05, 0.5, p.y));\ncol += vec3<f32>(0.5) * stars(p * 12.0, t) * smoothstep(0.1, 0.4, p.y);\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i) / f32(3 - 1);\n    let z = mix(15.0, 8.0, k);\n    let wx = p.x + t * 0.004 * (0.3 + k) + f32(i) * 3.7 + 0.0;\n    let y0 = 0.02 - 0.1 * f32(i) + 0.1 * (noise(vec2<f32>(wx * 1.6, f32(i) * 3.0)) - 0.5);\n    var m = smoothstep(-0.002, 0.002, y0 - p.y);\n    var s = m;\n    for (var j = 0; j < 3; j++) {\n        let gx = wx * z + f32(j) * 0.37;\n        let h = hash2(vec2<f32>(floor(gx), f32(i * 7 + j)));\n        let H = 1.5 * (0.55 + 0.6 * h.x) / z;\n        let x = abs(fract(gx) - 0.5 - (h.y - 0.5) * 0.4) / z;\n        let v = (p.y - y0 + 0.01) / H;\n        let saw = fract(v * (7.0 + 3.0 * h.y) + x / H * 2.6);\n        let tier = hash(vec2<f32>(floor(v * (7.0 + 3.0 * h.y) + x / H * 2.6), h.x * 90.0));\n        let w = 0.2 * H * max(1.0 - v, 0.0) * (0.55 + 0.6 * (1.0 - saw)) * (0.8 + 0.35 * tier) * (1.0 + 0.0 * (1.0 - smoothstep(0.0, 0.45, v))) + 0.0012;\n        let b = (1.0 - smoothstep(-0.002, 0.002, x - w)) * step(0.0, v) * (1.0 - smoothstep(0.97, 1.0, v));\n        s = mix(s, smoothstep(0.2, 0.6, saw) * (1.0 - smoothstep(0.7, 1.0, saw)), b * step(m, 0.99));\n        m = max(m, b);\n    }\n    let body = mix(mix(c2 * 1.05, mix(c1, c2, 0.35), k), c5, s * 0.16);\n    col = mix(col, mix(body, c3 * 0.8, 0.6 * (1.0 - k) * (1.0 - smoothstep(0.0, 0.16, p.y - y0 + 0.05))), m);\n}\nlet q = p - vec2<f32>(0.34, -0.235);\nlet roof = max(abs(q.x) * 0.55 + q.y - 0.062, -q.y + 0.018);\nlet wall = sd_box(q - vec2<f32>(0.0, -0.012), vec2<f32>(0.062, 0.034));\ncol = mix(col, c1 * 0.9, 1.0 - smoothstep(-0.0015, 0.0015, wall));\ncol = mix(col, c5 * 0.62, 1.0 - smoothstep(-0.0015, 0.0015, roof));\nlet pane = sd_box(vec2<f32>(abs(q.x) - 0.026, q.y + 0.01), vec2<f32>(0.012, 0.013));\nlet flick = window * (0.94 + 0.06 * sin(t * 0.7));\nlet gy = -0.275 + 0.03 * noise(vec2<f32>(p.x * 2.4, 6.0));\nlet e = (p - vec2<f32>(0.34, -0.31)) * vec2<f32>(1.0, 2.6);\ncol = mix(col, mix(c3, c5, 0.18) * 0.62 + c4 * 0.55 * flick * exp(-dot(e, e) * 40.0), 1.0 - smoothstep(gy - 0.012, gy + 0.012, p.y));\ncol += c4 * flick * ((1.0 - smoothstep(-0.0015, 0.002, pane)) + 0.3 * exp(-length(q) * 11.0));\nvar snow = 0.0;\nfor (var i = 0; i < 6; i++) {\n    let k = f32(i) / f32(6 - 1);\n    let z = mix(30.0, 5.0, sqrt(k));\n    let v = 0.09 * fall * mix(0.25, 1.0, k * k);\n    var g = vec2<f32>(p.x - 0.25 * v * t, p.y + v * t) * z + vec2<f32>(k * 57.3 + 0.0, 0.0);\n    g.y += 11.0 * hash(vec2<f32>(floor(g.x), k * 40.0 + 3.0));\n    let h = hash2(floor(g) + k * 91.0);\n    let d = length(fract(g) - 0.5 - (h - 0.5) * 0.36 - vec2<f32>(0.07 * sin(t * (0.3 + 0.4 * h.y) + h.x * 40.0), 0.0));\n    let b = abs(k - 0.6) * 0.5;\n    let s = 0.11 * (0.5 + 0.7 * h.y);\n    snow += (1.0 - smoothstep(s * (0.6 - b), s * (1.3 + b), d)) * step(fract(h.x * 7.3 + h.y * 3.1), 0.36) * mix(0.35, 0.8, k) / (1.0 + 2.0 * b);\n}\ncol = mix(col, c5, clamp(snow, 0.0, 0.8));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-d807b3f0a294a038",
+        "name": "Cabin Light",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "fall",
+            "value": 1.0
+          },
+          {
+            "max": 1.6,
+            "min": 0.2,
+            "name": "window",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "One small warm window glows among dark pines on a snowy night.",
+    "id": "cabin-light",
+    "name": "Cabin Light",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "snow",
+      "winter"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f5c486",
+        "background": "#182333",
+        "buttonBackground": "#293446",
+        "buttonHover": "#394558",
+        "buttonText": "#f1f3f7"
+      },
+      "settings": {
+        "background": "#182333"
+      },
+      "shell": {
+        "accent": "#f5c486",
+        "accentHover": "#fed7a5",
+        "background": "#0e1828",
+        "backgroundSecondary": "#182333",
+        "border": "#394a62",
+        "buttonBackground": "#293446",
+        "paneDivider": {
+          "color": "#997f60",
+          "thickness": 2.0
+        },
+        "textDim": "#a7acb4",
+        "textMain": "#f1f3f7"
+      },
+      "statusBar": {
+        "background": "#182333",
+        "border": "#394a62",
+        "text": "#a7acb4",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0e1828",
+        "activeBorder": "#f5c486",
+        "background": "#182333",
+        "idleBackground": "#182333"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#8f9cb2",
+        "blue": "#b4ddff",
+        "brightBlack": "#afbfd8",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffded8",
+        "brightWhite": "#f8faff",
+        "brightYellow": "#fde3af",
+        "cyan": "#76e9ee",
+        "green": "#abe6a7",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc3",
+        "white": "#eceef2",
+        "yellow": "#fad486"
+      },
+      "background": "#0e1828",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f1f3f7",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0e1828",
+        "#0f1a2b",
+        "#1e2e47",
+        "#0e1828"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

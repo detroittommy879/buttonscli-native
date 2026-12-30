@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0f1b2e",
+        "#1d3350",
+        "#5fa0b8",
+        "#a88fd0",
+        "#e8f3f7"
+      ],
+      "custom": {
+        "expression": "var col = mix(c2 * 0.9, c1, smoothstep(-0.1, 0.45, abs(p.y - 0.12) * 1.3));\nlet hz = 0.2;\nfor (var i = 0; i < 24; i++) {\n    let k = f32(i) / 23.0;\n    let z = mix(9.0, 1.0, pow(k, 0.62));\n    let row = f32(i);\n    let sc = 1.0 / z;\n    let gx = p.x * z * 5.2 + 0.5 * fract(row * 0.5) * 2.0;\n    let id = floor(gx);\n    let wx = (id + 0.5) * 0.19;\n    let y = 0.1 * wave * (sin(wx * 2.1 + t * 0.16 * pace + z * 0.75) + 0.6 * sin(wx * 1.1 - t * 0.11 * pace + z * 1.3));\n    let py = hz - (0.56 - y) * sc * 1.25;\n    let dx = (fract(gx) - 0.5) / (z * 5.2);\n    let r = 0.017 * sc * (0.75 + 1.9 * y + 0.25);\n    let d = length(vec2<f32>(dx, p.y - py));\n    let e = 0.0012 + 0.006 * smoothstep(0.75, 1.0, k);\n    let tint = mix(mix(c3, c4, smoothstep(-0.12, 0.12, y)), c5, 0.3 * smoothstep(0.05, 0.16, y));\n    col = mix(col, tint, (1.0 - smoothstep(r - e, r + e, d)) * mix(0.3, 0.8, smoothstep(0.0, 0.6, k)));\n}\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-5b79b1b3739c2cca",
+        "name": "Dot Field",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "wave",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "pace",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Rows of small dots ride a slow wave out toward the horizon.",
+    "id": "dot-field",
+    "name": "Dot Field",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#8fcbe0",
+        "background": "#182434",
+        "buttonBackground": "#293547",
+        "buttonHover": "#3a4659",
+        "buttonText": "#edf4f8"
+      },
+      "settings": {
+        "background": "#182434"
+      },
+      "shell": {
+        "accent": "#8fcbe0",
+        "accentHover": "#9fdbf1",
+        "background": "#0e1929",
+        "backgroundSecondary": "#182434",
+        "border": "#484965",
+        "buttonBackground": "#293547",
+        "paneDivider": {
+          "color": "#5b8497",
+          "thickness": 2.0
+        },
+        "textDim": "#a5adb5",
+        "textMain": "#edf4f8"
+      },
+      "statusBar": {
+        "background": "#182434",
+        "border": "#484965",
+        "text": "#a5adb5",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0e1929",
+        "activeBorder": "#8fcbe0",
+        "background": "#182434",
+        "idleBackground": "#182434"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#627083",
+        "blue": "#79b7f1",
+        "brightBlack": "#95a6be",
+        "brightBlue": "#9bcdfc",
+        "brightCyan": "#83d7e5",
+        "brightGreen": "#96d9b6",
+        "brightMagenta": "#e1b6e9",
+        "brightRed": "#f9b1b8",
+        "brightWhite": "#f5fbff",
+        "brightYellow": "#d8c788",
+        "cyan": "#51c3d6",
+        "green": "#70c69b",
+        "magenta": "#d09bda",
+        "red": "#ec959e",
+        "white": "#d9e0e4",
+        "yellow": "#c6b05f"
+      },
+      "background": "#0e1929",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#edf4f8",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0e1929",
+        "#0f1b2e",
+        "#182a42",
+        "#0e1929"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

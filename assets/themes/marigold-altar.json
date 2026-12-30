@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2b1240",
+        "#ff8c1a",
+        "#ffc83d",
+        "#e8358a",
+        "#22a7b8"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c1, c2, 0.24), c1 * 0.62, smoothstep(-0.45, 0.25, p.y));\ncol += c3 * stars(p * 14.0, t) * 0.4;\n// papel picado: three strings of cut paper\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let w = 0.165 + 0.02 * k;\n    let x = p.x + k * 0.11 + 0.05;\n    let id = floor(x / w);\n    let sag = 0.02 * cos(x * 4.4 + k * 2.0);\n    let top = 0.47 - 0.15 * k - sag;\n    let wav = 0.012 * sin(t * 1.2 * flutter + id * 1.3 + k) * saturate((top - p.y) * 6.0);\n    let q = vec2<f32>((fract(x / w) - 0.5) * w + wav, top - p.y);\n    let H = 0.125 + 0.01 * k;\n    let sheet = max(abs(q.x) - w * 0.455, max(-q.y, q.y - H + 0.013 * abs(sin(q.x / w * 28.0))));\n    // cut-outs: a flower, diamonds and a border of dots\n    let f = q - vec2<f32>(0.0, H * 0.46);\n    let fr = length(f);\n    let fa = atan2(f.y, f.x);\n    let flower = abs(fr - 0.021) - 0.0105 * (0.45 + 0.55 * abs(cos(fa * 4.0)));\n    let heart = fr - 0.0065;\n    let dm = vec2<f32>(abs(f.x) - 0.052, abs(f.y) - 0.026);\n    let diamond = abs(dm.x) * 1.0 + abs(dm.y) - 0.0115;\n    let bx = vec2<f32>((fract(q.x / 0.0165) - 0.5) * 0.0165, abs(f.y) - 0.049);\n    let dots = length(bx) - 0.0042;\n    let hole = min(min(flower, heart), min(diamond, dots));\n    let paper = max(sheet, -hole);\n    let c = fract(id * 0.25 + k * 0.4 + 0.03);\n    let tint = mix(mix(c4, c5, step(0.25, c)), mix(c3, c2, step(0.75, c)), step(0.5, c));\n    let near = 0.52 + 0.16 * k;\n    let sheen = 0.8 + 0.25 * sin(q.x * 40.0 + t * 1.2 * flutter + id);\n    col = mix(col, tint * near * sheen, saturate(0.5 - paper * 500.0) * 0.96);\n    col = mix(col, c3 * 0.6, saturate(1.2 - abs(q.y) * 500.0));\n}\n// candles behind the flowers\nlet gx = p.x / 0.17 + 0.5;\nlet cid = floor(gx);\nlet ch = hash2(vec2<f32>(cid, 6.0));\nlet a = vec2<f32>((fract(gx) - 0.5) * 0.17, p.y + 0.3 - 0.07 * ch.x);\nlet wax = max(abs(a.x) - 0.02 - 0.006 * ch.y, a.y);\nlet glowc = exp(-abs(a.y + 0.02) * 9.0) * exp(-a.x * a.x * 260.0);\ncol = mix(col, mix(vec3<f32>(0.95, 0.88, 0.76), mix(c4, c5, step(0.5, ch.y)), 0.35) * (0.5 + 0.45 * smoothstep(-0.12, 0.0, a.y)), saturate(0.5 - wax * 500.0));\nlet sw = 0.004 * sin(t * 3.9 + ch.x * 40.0) + 0.002 * sin(t * 8.3 + ch.y * 20.0);\nlet f = a - vec2<f32>(sw * saturate(a.y * 40.0), 0.02);\nlet fl = length(f * vec2<f32>(1.0 + 24.0 * max(f.y, 0.0), 0.5)) - 0.0095;\ncol += mix(c2, c3, smoothstep(0.004, -0.007, fl)) * saturate(0.5 - fl * 450.0) * 1.3;\ncol += c2 * (exp(-length(f) * 24.0) * 0.45 * smoothstep(0.085, 0.05, abs(a.x)) + 0.16 * exp(-abs(f.y) * 5.0)) * candle_glow;\n// marigolds, back to front\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    let s = 13.0 - 2.1 * k;\n    let bank = -0.27 - 0.062 * k + 0.016 * sin(p.x * 5.0 + k * 2.0);\n    let g = vec2<f32>(p.x * s + 0.5 * fract(k * 0.5) * 2.0, (p.y - bank) * s);\n    let id = floor(g.x);\n    let h = hash2(vec2<f32>(id, 20.0 + k));\n    let q = vec2<f32>(fract(g.x) - 0.5, g.y + 0.2 * h.x);\n    let r = length(q);\n    let an = atan2(q.y, q.x);\n    let R = 0.54 + 0.022 * cos(an * 17.0 + h.x * 9.0);\n    let ruff = 0.5 + 0.5 * sin(r * 46.0 + 1.3 * cos(an * 14.0 + h.y * 20.0 + r * 9.0));\n    let tint = mix(c2, c3, step(0.55, h.y) * 0.8);\n    let head = tint * (0.56 + 0.42 * ruff) * (1.12 - 0.72 * r) * (0.62 + 0.13 * k);\n    let under = mix(c1, vec3<f32>(0.12, 0.28, 0.16), 0.6) * (0.35 + 0.08 * k);\n    col = mix(col, under, saturate(0.5 + (bank - 0.2 / s - p.y) * 500.0));\n    col = mix(col, head, saturate(0.5 - (r - R) * 420.0 / s));\n}\nlet pg = vec2<f32>(p.x * 11.0 + 0.4 * sin(t * 0.5 + p.y * 4.0), p.y * 11.0 + 0.3 * t);\nlet ph = hash2(floor(pg));\nlet pd = rotate(fract(pg) - 0.3 - 0.4 * ph, t * 0.7 + ph.x * 20.0);\ncol = mix(col, c2 * 0.95, saturate(0.5 - (length(pd * vec2<f32>(1.0, 2.0)) - 0.07) * 30.0) * step(ph.x, 0.14));\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-2cab705d8cf739a4",
+        "name": "Marigold Evening",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "flutter",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "candle_glow",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.3
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Día de los Muertos: cut-paper banners flutter over candles and a bank of marigolds.",
+    "id": "marigold-altar",
+    "name": "Marigold Evening",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "world-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:marigold-altar"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffa834",
+        "background": "#20132c",
+        "buttonBackground": "#32243e",
+        "buttonHover": "#423450",
+        "buttonText": "#fff2e2"
+      },
+      "settings": {
+        "background": "#20132c"
+      },
+      "shell": {
+        "accent": "#ffa834",
+        "accentHover": "#fdc07c",
+        "background": "#160921",
+        "backgroundSecondary": "#20132c",
+        "border": "#612f51",
+        "buttonBackground": "#32243e",
+        "paneDivider": {
+          "color": "#c5802f",
+          "thickness": 2.0
+        },
+        "textDim": "#b3a6a4",
+        "textMain": "#fff2e2"
+      },
+      "statusBar": {
+        "background": "#20132c",
+        "border": "#612f51",
+        "text": "#b3a6a4",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#160921",
+        "activeBorder": "#ffa834",
+        "background": "#20132c",
+        "idleBackground": "#20132c"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#c7bbd3",
+        "blue": "#f0f5ff",
+        "brightBlack": "#efe1fd",
+        "brightBlue": "#f0f5ff",
+        "brightCyan": "#d8feff",
+        "brightGreen": "#e2ffdf",
+        "brightMagenta": "#fff0fa",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#fdf9f4",
+        "brightYellow": "#fff4e0",
+        "cyan": "#d8feff",
+        "green": "#e1ffdf",
+        "magenta": "#fff0fa",
+        "red": "#fff2f0",
+        "white": "#fbf4ec",
+        "yellow": "#fff4e0"
+      },
+      "background": "#160921",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fff2e2",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#160921",
+        "#2b1240",
+        "#663000",
+        "#160921"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

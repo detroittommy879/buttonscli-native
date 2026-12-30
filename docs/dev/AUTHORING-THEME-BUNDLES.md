@@ -19,6 +19,10 @@ pending-slot behavior live in `src/app/theme_bundles.rs`.
   It replaces every `Pane Focus /` library entry and theme files; unrelated entries
   are preserved. Edit its palettes/bodies first when revising this collection.
 
+- `scripts/import-theme-set.py`: copies a folder of finished themes in as a
+  set (Quiet Hours, Cozy Seasons) and makes its bundles. `metadata.set` is the
+  Library section, `metadata.topics` the folders (`src/theme_topics.rs`); the
+  set's shaders are read from its themes.
 - `scripts/generate-everyday-library.py`: the Everyday themes, shaders and two
   bundles behind the Minimal, Moderate and Showoff looks (`src/app/looks.rs`).
   Same rules: edit the script, not the JSON. `everyday_themes_keep_text_readable`

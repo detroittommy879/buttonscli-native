@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0f211f",
+        "#2b4c48",
+        "#7d9c95",
+        "#a8bcb0",
+        "#dce8e2"
+      ],
+      "custom": {
+        "expression": "var col = mix(c3 * 0.62, c2 * 0.85, smoothstep(0.0, 0.5, p.y));\nfor (var i = 0; i < 5; i++) {\n    let k = f32(i) / f32(5 - 1);\n    let z = mix(11.0, 2.6, k);\n    let wx = p.x + t * 0.004 * (0.3 + k) + f32(i) * 3.7 + 0.0;\n    let y0 = -0.06 - 0.12 * f32(i) + 0.08 * (noise(vec2<f32>(wx * 1.6, f32(i) * 3.0)) - 0.5);\n    var m = smoothstep(-0.002, 0.002, y0 - p.y);\n    var s = m;\n    for (var j = 0; j < 3; j++) {\n        let gx = wx * z + f32(j) * 0.37;\n        let h = hash2(vec2<f32>(floor(gx), f32(i * 7 + j)));\n        let H = 2.4 * (0.55 + 0.6 * h.x) / z;\n        let x = abs(fract(gx) - 0.5 - (h.y - 0.5) * 0.4) / z;\n        let v = (p.y - y0 + 0.01) / H;\n        let saw = fract(v * (7.0 + 3.0 * h.y) + x / H * 2.6);\n        let tier = hash(vec2<f32>(floor(v * (7.0 + 3.0 * h.y) + x / H * 2.6), h.x * 90.0));\n        let w = 0.17 * H * max(1.0 - v, 0.0) * (0.55 + 0.6 * (1.0 - saw)) * (0.8 + 0.35 * tier) * (1.0 + 1.6 * (1.0 - smoothstep(0.0, 0.45, v))) + 0.0012;\n        let b = (1.0 - smoothstep(-0.002, 0.002, x - w)) * step(0.0, v) * (1.0 - smoothstep(0.97, 1.0, v));\n        s = mix(s, smoothstep(0.2, 0.6, saw) * (1.0 - smoothstep(0.7, 1.0, saw)), b * step(m, 0.99));\n        m = max(m, b);\n    }\n    let body = mix(mix(c3 * 0.48, c1 * 0.8, k), c5, s * 0.0);\n    col = mix(col, mix(body, c3 * 0.66, fog * (1.0 - k) * (1.0 - smoothstep(0.0, 0.16, p.y - y0 + 0.05))), m);\n}\nlet m = cloud(vec2<f32>(p.x * 1.3 + t * 0.015, p.y * 3.0));\ncol = mix(col, c4 * 0.55, fog * 0.4 * smoothstep(0.45, 0.8, m) * (1.0 - smoothstep(-0.3, 0.35, p.y)));\nvar rain = 0.0;\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i) / f32(4 - 1);\n    let z = mix(85.0, 20.0, k);\n    let gx = (p.x + 0.04 * p.y) * z + k * 37.0;\n    let h = hash2(vec2<f32>(floor(gx), k * 17.0 + 1.0));\n    let y = fract(p.y * mix(1.4, 0.8, k) + t * 0.8 * rain_fall * mix(0.6, 1.0, k) * (0.85 + 0.3 * h.x) + h.y * 9.0);\n    let x = (fract(gx) - 0.5 - (h.x - 0.5) * 0.5) / z;\n    let w = 0.0016 * mix(0.8, 1.7, k);\n    rain += exp(-x * x / (w * w)) * smoothstep(0.0, 0.02, y) * (1.0 - smoothstep(0.0, 0.22 * mix(0.6, 1.0, k), y)) * step(fract(h.x * 7.3 + h.y * 3.1), 0.5) * mix(0.18, 0.42, k);\n}\ncol += c5 * rain * 0.4;\ncol = mix(vec3<f32>(dot(col, vec3<f32>(0.3, 0.6, 0.1))), col, 1.25);\ncol = max((col - 0.28) * 1.1 + 0.28, vec3<f32>(0.0));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-6dc43b7bef34ee01",
+        "name": "Rain in the Pines",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "rain_fall",
+            "value": 1.0
+          },
+          {
+            "max": 1.0,
+            "min": 0.0,
+            "name": "fog",
+            "value": 0.8
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Fine rain falls through a deep green forest with fog between the rows.",
+    "id": "rain-in-the-pines",
+    "name": "Rain in the Pines",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "rain"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#98cdb9",
+        "background": "#192826",
+        "buttonBackground": "#2a3937",
+        "buttonHover": "#3a4b48",
+        "buttonText": "#ecf3ef"
+      },
+      "settings": {
+        "background": "#192826"
+      },
+      "shell": {
+        "accent": "#98cdb9",
+        "accentHover": "#a8ddc9",
+        "background": "#0e1d1b",
+        "backgroundSecondary": "#192826",
+        "border": "#495645",
+        "buttonBackground": "#2a3937",
+        "paneDivider": {
+          "color": "#61877a",
+          "thickness": 2.0
+        },
+        "textDim": "#a4aeab",
+        "textMain": "#ecf3ef"
+      },
+      "statusBar": {
+        "background": "#192826",
+        "border": "#495645",
+        "text": "#a4aeab",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0e1d1b",
+        "activeBorder": "#98cdb9",
+        "background": "#192826",
+        "idleBackground": "#192826"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#789692",
+        "blue": "#9ad2fe",
+        "brightBlack": "#95bab4",
+        "brightBlue": "#c8e6ff",
+        "brightCyan": "#99eff6",
+        "brightGreen": "#b2efc6",
+        "brightMagenta": "#f9dafe",
+        "brightRed": "#ffdbd4",
+        "brightWhite": "#f6fcf8",
+        "brightYellow": "#f6e4a4",
+        "cyan": "#68dce5",
+        "green": "#8fdca9",
+        "magenta": "#f1bbfb",
+        "red": "#fdbbaf",
+        "white": "#dfe6e2",
+        "yellow": "#e3cd7c"
+      },
+      "background": "#0e1d1b",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#ecf3ef",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0e1d1b",
+        "#0f211f",
+        "#213c38",
+        "#0e1d1b"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

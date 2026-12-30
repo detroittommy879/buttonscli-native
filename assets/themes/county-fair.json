@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2c2a66",
+        "#ff7a8a",
+        "#ffd166",
+        "#4fd1c5",
+        "#14163c"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c1, .5) * .72, c1 * .62, smoothstep(-.35, .25, p.y));\ncol = mix(col, c5 * .8, smoothstep(.1, .55, p.y));\ncol += vec3<f32>(.9) * stars(p * 15.0, t) * smoothstep(.0, .3, p.y) * .6;\nfor (var i = 0; i < 2; i++) {\n let g = p * (2.6 + 1.5 * f32(i)) + f32(i) * 5.0;\n let h = hash2(floor(g));\n let tint = mix(mix(c2, c3, step(.4, h.x)), c4, step(.72, h.x));\n col += tint * (1.0 - smoothstep(.17, .22, length(fract(g) - .3 - .4 * h))) * smoothstep(.1, -.4, p.y) * .13;\n}\nlet C = vec2<f32>(.1, .06);\nlet q = p - C;\nlet r = length(q);\nlet R = .32;\nlet spin = .09 * t * turn;\nlet a = atan2(q.y, q.x) / 6.28318 * 12.0;\nlet sp = a - spin * 1.90986;\nlet leg = max(abs(abs(q.x) + .42 * q.y) - .006, max(q.y, -.47 - q.y));\ncol = mix(col, c1 * 1.2, saturate(.5 - leg * 500.0));\nlet f = fract(sp) - .5;\nlet side = abs(f) * r * .5236;\nlet spoke = max(side - .0016, r - R);\nlet rims = min(abs(r - R), abs(r - R * .86)) - .0022;\nlet brace = max(abs(abs(f) * 2.0 - (r - R * .86) / (R * .14)) * .02 - .0016, abs(r - R * .93) - R * .07);\ncol = mix(col, mix(c1, c4, .35), saturate(.5 - min(min(spoke, rims), brace) * 600.0) * .9);\nlet ra = fract(sp * 6.0) - .5;\nlet bulb = length(vec2<f32>(ra * r * .08727, r - R));\nlet n = floor(sp * 6.0);\nlet chase = .35 + .65 * step(.5, fract(n / 6.0 - t * .6 * turn));\nlet rt = mix(mix(c2, c3, step(.33, fract(n / 18.0))), c4, step(.66, fract(n / 18.0)));\ncol += rt * (exp(-bulb * 260.0) * 1.7 + exp(-abs(r - R) * 42.0) * .16) * chase * lights;\nlet sb = fract(r * 26.0 - t * 1.1 * turn) - .5;\nlet sd = length(vec2<f32>(side, sb / 26.0));\nlet idx = floor(sp);\nlet st = mix(mix(c3, c2, step(.33, fract(idx / 3.0 + .01))), c4, step(.66, fract(idx / 3.0 + .01)));\ncol += st * exp(-sd * 210.0) * 1.1 * step(r, R * .98) * step(.03, r) * lights;\ncol += c3 * (exp(-r * 60.0) * 1.2 + exp(-r * 13.0) * .18) * lights;\nfor (var j = 0; j < 12; j++) {\n let k = f32(j);\n let an = (k + .5) * .5235988 + spin;\n let c = q - vec2<f32>(cos(an), sin(an)) * R + vec2<f32>(.004 * sin(t * .9 + k), .026);\n let cab = sd_box(c, vec2<f32>(.0145, .0105)) - .0055;\n let roof = max(abs(c.x) - .024 + .7 * (c.y - .013), max(.013 - c.y, c.y - .027));\n let ct = mix(mix(c2, c3, step(.5, fract(k * .333 + .1))), c4, step(.6, fract(k * .333 + .2)));\n col = mix(col, ct * .85, saturate(.5 - min(cab, roof) * 600.0));\n col = mix(col, c3 * 1.1, saturate(.5 - sd_box(c - vec2<f32>(.0, .003), vec2<f32>(.011, .0055)) * 700.0));\n}\nfor (var i = 0; i < 2; i++) {\n let k = f32(i);\n let s = 3.6 - .9 * k;\n let gx = p.x * s + .35 + k * .4;\n let h = hash2(vec2<f32>(floor(gx), 6.0 + k));\n let x = fract(gx) - .5;\n let y = (p.y + .36 + .09 * k) * s;\n let H = .16 + .05 * h.x;\n let slope = (y - H) / (.27 + .08 * h.y);\n let W = .42 * mix(1.0, pow(saturate(1.0 - slope), 1.5), step(H, y));\n let tent = max(abs(x) - W, y - H - .27 - .08 * h.y);\n let str = step(.5, fract(x / max(W, .01) * 3.5 + .25));\n let tt = mix(mix(c2, c4, step(.4, h.y)), c3, step(.75, h.y));\n var cloth = mix(vec3<f32>(.95, .9, .86), tt, str) * (.36 + .12 * k) * (1.0 - .45 * smoothstep(.0, .42, x + .1));\n let scal = y - H + .035 * abs(sin(x * 34.0));\n cloth = mix(cloth, tt * .62, step(.0, scal) * step(y, H + .012));\n cloth += c3 * exp(-length(vec2<f32>(x, y * .9)) * 5.5) * .42 * lights;\n let flag = max(abs(y - H - .33 - .08 * h.y) - .026 * (1.0 - saturate(x * 9.0)), max(-x, x - .11));\n col = mix(col, tt * .8, saturate(.5 - flag * 420.0 / s));\n col = mix(col, cloth, saturate(.5 - tent * 420.0 / s));\n}\nlet u = fract(p.x * 1.6) - .5;\nlet wy = -.29 + .2 * u * u;\nlet bx = (floor(p.x * 26.0) + .5) / 26.0;\nlet bu = fract(bx * 1.6) - .5;\nlet bd = length(p - vec2<f32>(bx, -.295 + .2 * bu * bu));\ncol = mix(col, c5, saturate(1.0 - abs(p.y - wy) * 700.0));\ncol += c3 * (exp(-bd * 190.0) * 1.5 + exp(-bd * 40.0) * .2) * lights * (.8 + .2 * sin(t * 1.7 + bx * 40.0));\nlet final_color = clamp(col, vec3<f32>(.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(.3, .6, .1)) - .36, .0) * 2.0), strength);",
+        "id": "shader-2ed91bef2ee1f453",
+        "name": "County Fair",
+        "variables": [
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "turn",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "lights",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "A Ferris wheel turns in colored lights above striped tents at dusk.",
+    "id": "county-fair",
+    "name": "County Fair",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "summer"
+    ],
+    "releasePickFrom": "personal:tom-1:county-fair"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffd166",
+        "background": "#191b3c",
+        "buttonBackground": "#292c4f",
+        "buttonHover": "#393d62",
+        "buttonText": "#f8f3ff"
+      },
+      "settings": {
+        "background": "#191b3c"
+      },
+      "shell": {
+        "accent": "#ffd166",
+        "accentHover": "#ffe5ae",
+        "background": "#0f1030",
+        "backgroundSecondary": "#191b3c",
+        "border": "#5c3b55",
+        "buttonBackground": "#292c4f",
+        "paneDivider": {
+          "color": "#c3a159",
+          "thickness": 2.0
+        },
+        "textDim": "#acaabd",
+        "textMain": "#f8f3ff"
+      },
+      "statusBar": {
+        "background": "#191b3c",
+        "border": "#5c3b55",
+        "text": "#acaabd",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0f1030",
+        "activeBorder": "#ffd166",
+        "background": "#191b3c",
+        "idleBackground": "#191b3c"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bec3db",
+        "blue": "#edf7ff",
+        "brightBlack": "#e6eafe",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d8feff",
+        "brightGreen": "#e2ffdf",
+        "brightMagenta": "#fff0fa",
+        "brightRed": "#fef2ef",
+        "brightWhite": "#fbf9ff",
+        "brightYellow": "#fff4de",
+        "cyan": "#d8feff",
+        "green": "#e1ffdf",
+        "magenta": "#fff0fa",
+        "red": "#fff2ef",
+        "white": "#f6f4fa",
+        "yellow": "#fff4de"
+      },
+      "background": "#0f1030",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f8f3ff",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0f1030",
+        "#2c2a66",
+        "#712039",
+        "#0f1030"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

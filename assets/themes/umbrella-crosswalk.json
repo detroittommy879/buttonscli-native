@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#33465c",
+        "#ff5d6c",
+        "#ffc94a",
+        "#35b6b4",
+        "#8a6ee0"
+      ],
+      "custom": {
+        "expression": "let q0 = p + vec2<f32>(0.0, 0.0);\n// wet paving with blurred light in the puddles\nlet tile = vec2<f32>(q0.x * 7.0 + 0.5 * floor(q0.y * 11.0), q0.y * 11.0);\nlet tf = 0.5 - abs(fract(tile) - 0.5);\nlet seam = smoothstep(0.0, 0.06, min(tf.x * 1.5, tf.y));\nlet pud = smoothstep(0.45, 0.62, cloud(p * 2.6 + 3.0));\nvar col = c1 * (0.42 + 0.14 * hash(floor(tile))) * (0.72 + 0.28 * seam);\nlet glow = noise(vec2<f32>(p.x * 3.4, p.y * 1.1 + 4.0));\nlet glow2 = noise(vec2<f32>(p.x * 4.1 + 7.0, p.y * 1.3));\ncol = mix(col, c1 * 0.62 + c3 * 0.34 * glow * glow + c4 * 0.3 * glow2 * glow2, pud * 0.8);\n// raindrop rings\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let z = 7.0 + 3.5 * k;\n    let g = p * z + k * 7.7;\n    let id = floor(g);\n    let h = hash2(id + 3.0);\n    let cyc = t * (0.75 + 0.5 * h.x) + h.y * 9.0;\n    let c = 0.5 + 0.36 * (hash2(id + floor(cyc) * 1.7) - 0.5);\n    let a = fract(cyc);\n    let r = length(fract(g) - c);\n    let ring = exp(-abs(r - 0.32 * a) * 46.0) + 0.6 * exp(-abs(r - 0.18 * a) * 46.0);\n    col += vec3<f32>(0.72, 0.84, 0.95) * ring * (1.0 - a) * (1.0 - a) * step(h.x, 0.8 * rain) * (0.13 + 0.2 * pud) * smoothstep(0.5, 0.4, r);\n}\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 3.3 - 0.45 * k;\n    let dir = 1.0 - 4.0 * fract(k * 0.5);\n    let row = floor(p.y * s + k * 0.33);\n    let gx = p.x * s + dir * 0.055 * t * walking * (0.8 + 0.5 * hash(vec2<f32>(row, k))) + k * 0.41 + 0.5 * fract(row * 0.5) * 2.0;\n    let id = vec2<f32>(floor(gx), row);\n    let h = hash2(id + k * 11.0);\n    let here = step(0.52, h.x);\n    let step_p = t * 2.4 * walking + h.y * 20.0;\n    let q = vec2<f32>(fract(gx) - 0.5, fract(p.y * s + k * 0.33) - 0.5) - vec2<f32>(0.012 * sin(step_p), 0.02 * sin(step_p * 0.5) + 0.1 * (h.y - 0.5));\n    let aa = 420.0 / s;\n    let R = 0.27 + 0.05 * h.y;\n    let sh = length(q - vec2<f32>(0.05, -0.065)) - R;\n    col *= 1.0 - 0.5 * smoothstep(0.06, -0.05, sh) * here;\n    let foot = length((q - vec2<f32>(0.075 * sign(sin(step_p)) , 0.0) - vec2<f32>(0.0, -R * dir * 0.0)) * vec2<f32>(1.0, 1.0)) - 0.02;\n    let r = length(q);\n    let turn = 0.12 * sin(t * 0.35 + h.x * 30.0) + h.y * 6.28;\n    let a = atan2(q.y, q.x) + turn;\n    let f = fract(a / 0.7853982) - 0.5;\n    let edge = R * (1.0 - 0.055 * (1.0 - 4.0 * f * f));\n    let pick = fract(h.x * 13.0);\n    let tint = select(select(select(c5, c4, pick < 0.75), c3, pick < 0.5), c2, pick < 0.25);\n    let pan = floor(a / 0.7853982);\n    let alt = step(0.55, h.y) * step(0.5, fract(pan * 0.5));\n    var cloth = mix(tint, vec3<f32>(0.95, 0.94, 0.9), alt * 0.85);\n    cloth = mix(cloth, vec3<f32>(0.95, 0.94, 0.9), step(h.y, 0.2) * smoothstep(0.012, 0.0, abs(r - R * 0.78) - 0.012));\n    let nrm = vec2<f32>(cos(a - turn), sin(a - turn));\n    let facet = (floor(a / 0.7853982) + 0.5) * 0.7853982 - turn;\n    let light = 0.6 + 0.3 * dot(vec2<f32>(cos(facet), sin(facet)), vec2<f32>(-0.55, 0.8)) * (r / R) + 0.12 * (1.0 - r / R);\n    cloth *= light * (1.0 - 0.28 * smoothstep(0.42, 0.5, abs(f)));\n    let gl = vec2<f32>(a * 5.0, r * 30.0);\n    cloth += vec3<f32>(0.8, 0.9, 1.0) * step(0.93, hash(floor(gl) + floor(t * 2.0 + h.x * 9.0))) * 0.13 * rain;\n    col = mix(col, cloth, saturate(0.5 - (r - edge) * aa) * here);\n    col = mix(col, vec3<f32>(0.9) * light, saturate(0.5 - (r - 0.016) * aa) * here);\n}\nlet rg = vec2<f32>(p.x * 42.0 + p.y * 5.0, p.y * 3.2 + t * 2.6);\nlet rh = hash2(vec2<f32>(floor(rg.x), floor(rg.y + 7.0 * hash(vec2<f32>(floor(rg.x), 1.0)))));\nlet ry = fract(rg.y + 7.0 * hash(vec2<f32>(floor(rg.x), 1.0)));\ncol += vec3<f32>(0.75, 0.86, 0.98) * smoothstep(0.12, 0.0, abs(fract(rg.x) - 0.5)) * smoothstep(0.0, 0.1, ry) * smoothstep(0.3, 0.1, ry) * step(rh.x, 0.4 * rain) * 0.2;\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-f88db95e0caa4b3e",
+        "name": "Umbrellas From Above",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "rain",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "walking",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.6
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Bright umbrellas wander over a wet street, seen from a window on a rainy day.",
+    "id": "umbrella-crosswalk",
+    "name": "Umbrellas From Above",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "rain"
+    ],
+    "releasePickFrom": "personal:tom-1:umbrella-crosswalk"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffc94a",
+        "background": "#1c2632",
+        "buttonBackground": "#2d3745",
+        "buttonHover": "#3e4856",
+        "buttonText": "#f3f7fb"
+      },
+      "settings": {
+        "background": "#1c2632"
+      },
+      "shell": {
+        "accent": "#ffc94a",
+        "accentHover": "#fede9c",
+        "background": "#121b27",
+        "backgroundSecondary": "#1c2632",
+        "border": "#30575e",
+        "buttonBackground": "#2d3745",
+        "paneDivider": {
+          "color": "#c49e41",
+          "thickness": 2.0
+        },
+        "textDim": "#aab0b7",
+        "textMain": "#f3f7fb"
+      },
+      "statusBar": {
+        "background": "#1c2632",
+        "border": "#30575e",
+        "text": "#aab0b7",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#121b27",
+        "activeBorder": "#ffc94a",
+        "background": "#1c2632",
+        "idleBackground": "#1c2632"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#afbfd5",
+        "blue": "#edf7ff",
+        "brightBlack": "#dae9fe",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d8feff",
+        "brightGreen": "#e2ffdf",
+        "brightMagenta": "#fff0fa",
+        "brightRed": "#fef2ef",
+        "brightWhite": "#f6fbff",
+        "brightYellow": "#fff4de",
+        "cyan": "#d8feff",
+        "green": "#e1ffdf",
+        "magenta": "#fff0fa",
+        "red": "#fff2ef",
+        "white": "#f3f5f7",
+        "yellow": "#fff4de"
+      },
+      "background": "#121b27",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f3f7fb",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#121b27",
+        "#2b3e54",
+        "#7a162c",
+        "#121b27"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

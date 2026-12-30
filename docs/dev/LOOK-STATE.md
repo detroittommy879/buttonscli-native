@@ -272,6 +272,12 @@ versions nothing uses move to `themes/archive/` and can be brought back with
 the same file name (so the same ID). The Library folds "Name", "Name v2", …
 into one entry (`theme_browser::fold_versions`).
 
+**Folders** (Weather, Seasons, Holidays…) are derived, never saved:
+`src/theme_topics.rs` reads a theme's `metadata.topics`, else its name, else
+its description. Shaders go by their set theme or name, bundles by their name
+or what half their panes share. `src/app/library_folders.rs` draws them.
+`metadata.set` gives a shipped set its own section.
+
 ## Shaders and names
 
 A theme stores its shader **by value** (`effects.shaderBackground.custom`),

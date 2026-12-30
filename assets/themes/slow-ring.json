@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#26303a",
+        "#6b7f86",
+        "#c98f78",
+        "#9fb3b0",
+        "#f1ebe2"
+      ],
+      "custom": {
+        "expression": "let c = p - vec2<f32>(0.26, 0.02);\nlet a1 = t * 0.09 * pace;\nlet a2 = 0.95 + 0.25 * sin(t * 0.05 * pace);\nlet back = mix(mix(c2, c4, 0.4) * 0.74, c1 * 0.95, smoothstep(0.0, 1.05, length(p - vec2<f32>(0.1, 0.15))));\nlet sq = (c - vec2<f32>(0.03, -0.36)) * vec2<f32>(1.0, 4.6);\nvar col = back * (1.0 - 0.42 * exp(-dot(sq, sq) * 7.0));\nlet ro = vec3<f32>(c * 2.9, -3.0);\nvar s = 1.6;\nvar d = 1.0;\nlet sa = sin(a1);\nlet ca = cos(a1);\nlet sb = sin(a2);\nlet cb = cos(a2);\nfor (var i = 0; i < 40; i++) {\n    let q = ro + vec3<f32>(0.0, 0.0, s);\n    let u = vec3<f32>(q.x * ca + q.z * sa, q.y, q.z * ca - q.x * sa);\n    let v = vec3<f32>(u.x, u.y * cb - u.z * sb, u.y * sb + u.z * cb);\n    d = length(vec2<f32>(length(v.xz) - 0.84, v.y)) - 0.15;\n    s += d;\n    if s > 5.0 { break; }\n}\nif d < 0.02 && s < 5.0 {\n    let q = ro + vec3<f32>(0.0, 0.0, s);\n    let u = vec3<f32>(q.x * ca + q.z * sa, q.y, q.z * ca - q.x * sa);\n    let v = vec3<f32>(u.x, u.y * cb - u.z * sb, u.y * sb + u.z * cb);\n    let ring = normalize(vec3<f32>(v.x, 0.0, v.z)) * 0.84;\n    let nv = normalize(v - ring);\n    let nu = vec3<f32>(nv.x, nv.y * cb + nv.z * sb, nv.z * cb - nv.y * sb);\n    let n = vec3<f32>(nu.x * ca - nu.z * sa, nu.y, nu.z * ca + nu.x * sa);\n    let key = clamp(dot(n, normalize(vec3<f32>(-0.6, 0.7, -0.55))) * 0.6 + 0.4, 0.0, 1.0);\n    let fillv = clamp(dot(n, normalize(vec3<f32>(0.8, -0.2, -0.4))), 0.0, 1.0);\n    let rim = pow(1.0 - clamp(-n.z, 0.0, 1.0), 3.0);\n    let gloss = pow(clamp(dot(n, normalize(vec3<f32>(-0.35, 0.55, -0.85))), 0.0, 1.0), 26.0);\n    let body = c3 * (0.2 + 0.78 * key * key) + c2 * 0.16 * fillv + c5 * (0.1 * rim + 0.26 * gloss * shine);\n    col = mix(body, col, smoothstep(0.006, 0.02, d));\n}\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-231e5bddaf28b427",
+        "name": "Slow Ring",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "pace",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "shine",
+            "value": 0.8
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "One smooth ring turns in soft studio light above a pale curved backdrop.",
+    "id": "slow-ring",
+    "name": "Slow Ring",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e0b09c",
+        "background": "#2a333a",
+        "buttonBackground": "#3c454d",
+        "buttonHover": "#4d575f",
+        "buttonText": "#f3f4f1"
+      },
+      "settings": {
+        "background": "#2a333a"
+      },
+      "shell": {
+        "accent": "#e0b09c",
+        "accentHover": "#f1c0ac",
+        "background": "#1f282f",
+        "backgroundSecondary": "#2a333a",
+        "border": "#4e5c5f",
+        "buttonBackground": "#3c454d",
+        "paneDivider": {
+          "color": "#937a70",
+          "thickness": 2.0
+        },
+        "textDim": "#afb2b3",
+        "textMain": "#f3f4f1"
+      },
+      "statusBar": {
+        "background": "#2a333a",
+        "border": "#4e5c5f",
+        "text": "#afb2b3",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1f282f",
+        "activeBorder": "#e0b09c",
+        "background": "#2a333a",
+        "idleBackground": "#2a333a"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#8fa5b6",
+        "blue": "#c5dafe",
+        "brightBlack": "#b1cbe0",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddda",
+        "brightWhite": "#f9fbf5",
+        "brightYellow": "#ffe2b4",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc6",
+        "white": "#eeefec",
+        "yellow": "#fed287"
+      },
+      "background": "#1f282f",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f3f4f1",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1f282f",
+        "#26303a",
+        "#304047",
+        "#1f282f"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

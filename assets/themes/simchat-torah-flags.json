@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2b1f5c",
+        "#ff6b57",
+        "#ffc94d",
+        "#37b8a5",
+        "#5e8dff"
+      ],
+      "custom": {
+        "expression": "let white = vec3<f32>(0.96, 0.94, 0.9);\nvar col = mix(mix(c1, c2, 0.28), c1 * 0.7, smoothstep(-0.55, 0.35, p.y));\nlet win = p * vec2<f32>(4.2, 2.6) + vec2<f32>(0.0, 0.1);\nlet wq = vec2<f32>(fract(win.x) - 0.5, win.y - 0.2);\nlet arch = select(abs(wq.x), length(vec2<f32>(wq.x, wq.y - 0.5)), wq.y > 0.5) - 0.24;\nlet pane = hash(floor(win * vec2<f32>(6.0, 5.0)));\nlet glass = mix(mix(c5, c4, step(0.4, pane)), c3, step(0.8, pane));\nlet lead = max(smoothstep(0.38, 0.46, abs(fract(win.x * 6.0) - 0.5)), smoothstep(0.38, 0.46, abs(fract(win.y * 5.0) - 0.5)));\ncol += glass * (1.0 - lead) * saturate(0.5 - arch * 90.0) * step(-0.75, wq.y) * 0.13;\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 6.2 - 1.45 * k;\n    let gx = p.x * s - t * (0.07 + 0.05 * k) * march + k * 0.37;\n    let id = floor(gx);\n    let h = hash2(vec2<f32>(id, 9.0 + k * 7.0));\n    let near = 0.5 + 0.25 * k;\n    let bob = 0.06 * abs(sin(t * 1.5 * march + id * 1.4 + k));\n    let topY = 0.09 - 0.13 * k + 0.13 * (h.x - 0.5);\n    var q = vec2<f32>(fract(gx) - 0.26, (p.y - topY) * s - bob);\n    q = rotate(q, 0.1 * sin(t * 1.1 * march + h.y * 20.0));\n    let aa = 420.0 / s;\n    let stick = max(abs(q.x) - 0.014, q.y);\n    col = mix(col, mix(c3, c1, 0.45) * near, saturate(0.5 - stick * aa));\n    let wave = 0.03 * sin(q.x * 9.0 - t * 2.4 + h.x * 9.0) * saturate(q.x * 3.0);\n    let f = vec2<f32>(q.x - 0.31, q.y + 0.27 - wave);\n    let kind = step(0.5, h.y);\n    let rect = max(abs(f.x) - 0.29, abs(f.y) - 0.19);\n    let pen = max(abs(f.x) - 0.29, abs(f.y) - 0.21 * (0.29 - f.x) / 0.58);\n    let d = mix(rect, pen, kind);\n    let c = fract(h.x * 3.0 + id * 0.41);\n    let tint = mix(mix(c2, c3, step(0.25, c)), mix(c4, c5, step(0.75, c)), step(0.5, c));\n    let ripple = 0.72 + 0.26 * cos(q.x * 9.0 - t * 2.4 + h.x * 9.0);\n    let u = f - vec2<f32>(-0.09 * kind, 0.0);\n    let R = 0.085 - 0.03 * kind;\n    let a = max(abs(u.x) * 0.866 + u.y * 0.5, -u.y) - R * 0.62;\n    let b = max(abs(u.x) * 0.866 - u.y * 0.5, u.y) - R * 0.62;\n    let star = min(abs(a), abs(b)) - 0.011;\n    var cloth = mix(tint, white, saturate(0.5 - (abs(d + 0.035) - 0.008) * aa) * 0.7);\n    cloth = mix(cloth, white, saturate(0.5 - star * aa));\n    col = mix(col, cloth * ripple * near, saturate(0.5 - d * aa));\n    let ap = q - vec2<f32>(0.0, 0.045);\n    let apple = length(ap * vec2<f32>(1.0, 1.1)) - 0.062;\n    col = mix(col, mix(c2, vec3<f32>(0.75, 0.08, 0.12), 0.5) * (0.7 + 6.0 * max(0.0, ap.y - ap.x)) * near, saturate(0.5 - apple * aa));\n}\nfor (var j = 0; j < 3; j++) {\n    let k = f32(j);\n    let z = 15.0 - 3.5 * k;\n    let g = vec2<f32>(p.x * z + 0.3 * sin(t * 0.5 + p.y * 3.0 + k), p.y * z + t * (0.45 + 0.2 * k)) + k * 11.3;\n    let h = hash2(floor(g));\n    let q = rotate(fract(g) - 0.3 - 0.4 * h, t * (h.x - 0.5) * 3.0 + h.y * 6.0);\n    let d = max(abs(q.x) - 0.1, abs(q.y) - 0.045 * abs(cos(t * 1.3 + h.x * 30.0)) - 0.01);\n    let tint = mix(mix(c2, c3, step(0.3, h.y)), mix(c4, c5, step(0.8, h.y)), step(0.55, h.y));\n    col = mix(col, tint, saturate(0.5 - d * 26.0) * step(h.x, 0.3 * confetti) * (0.45 + 0.2 * k));\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-9a2f8e7530034ac8",
+        "name": "Simchat Torah Flags",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "march",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "confetti",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Children's paper flags, topped with apples, bob along in a happy procession.",
+    "id": "simchat-torah-flags",
+    "name": "Simchat Torah Flags",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "jewish-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:simchat-torah-flags"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffc94d",
+        "background": "#1e1a3a",
+        "buttonBackground": "#2f2b4d",
+        "buttonHover": "#3f3c5f",
+        "buttonText": "#f7f4ff"
+      },
+      "settings": {
+        "background": "#1e1a3a"
+      },
+      "shell": {
+        "accent": "#ffc94d",
+        "accentHover": "#fede9d",
+        "background": "#140f2e",
+        "backgroundSecondary": "#1e1a3a",
+        "border": "#314f5f",
+        "buttonBackground": "#2f2b4d",
+        "paneDivider": {
+          "color": "#c49a45",
+          "thickness": 2.0
+        },
+        "textDim": "#adaabc",
+        "textMain": "#f7f4ff"
+      },
+      "statusBar": {
+        "background": "#1e1a3a",
+        "border": "#314f5f",
+        "text": "#adaabc",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#140f2e",
+        "activeBorder": "#ffc94d",
+        "background": "#1e1a3a",
+        "idleBackground": "#1e1a3a"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9c9cb4",
+        "blue": "#bae0ff",
+        "brightBlack": "#bebeda",
+        "brightBlue": "#e1f1fe",
+        "brightCyan": "#acfcff",
+        "brightGreen": "#b8fdb3",
+        "brightMagenta": "#fee7f6",
+        "brightRed": "#fee9e5",
+        "brightWhite": "#fbf9ff",
+        "brightYellow": "#ffedc6",
+        "cyan": "#3bf3fa",
+        "green": "#9af195",
+        "magenta": "#ffd2ef",
+        "red": "#fed2ca",
+        "white": "#f6f4fa",
+        "yellow": "#fdd98c"
+      },
+      "background": "#140f2e",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f7f4ff",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#140f2e",
+        "#2b1f5c",
+        "#78191e",
+        "#140f2e"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

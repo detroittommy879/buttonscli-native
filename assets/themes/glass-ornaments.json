@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0f3b34",
+        "#c22f3f",
+        "#e9b44c",
+        "#2f8f8a",
+        "#e8e4da"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 0.3, c1 * 0.95, smoothstep(-0.6, 0.5, p.y + 0.1 * sin(p.x * 2.0)));\nlet bk = p * 3.2 + vec2<f32>(0.02 * t, 0.0);\nlet bh = hash2(floor(bk));\ncol += mix(c3, c4, bh.x) * (1.0 - smoothstep(0.17, 0.27, length(fract(bk) - 0.3 - 0.4 * bh))) * 0.1;\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 6.6 - 1.9 * k;\n    let gx = p.x * s + k * 3.7 + 0.5;\n    let id = floor(gx);\n    let h = hash2(vec2<f32>(id, k * 5.0 + 2.0));\n    let r = 0.27 + 0.1 * h.y;\n    let len = 0.14 + 0.66 * fract(h.x * 1.7 + id * 0.382);\n    let swing = 0.09 * sway * sin(t * (0.45 + 0.25 * h.y) + h.x * 20.0);\n    let c = vec2<f32>(id + 0.5 + swing, (0.5 - len) * s);\n    let q = vec2<f32>(gx, p.y * s) - c;\n    let near = 0.42 + 0.29 * k;\n    let up = q.y / (len * s);\n    let thread = abs(q.x + swing * up) - 0.006;\n    col = mix(col, c3 * 0.55 * near, saturate(0.5 - thread * 140.0) * step(0.0, q.y) * 0.8);\n    let n = q / r;\n    let e = dot(n, n);\n    let mask = saturate((r - length(q)) * 130.0);\n    let pick = fract(h.y * 3.0 + id * 0.27 + k * 0.33);\n    var tint = mix(mix(c2, c3, step(0.3, pick)), mix(c4, c5 * 0.75, step(0.8, pick)), step(0.55, pick));\n    let bend = n.y + 0.22 * n.x * n.x + 0.1 * sin(t * 0.25 + h.x * 9.0);\n    let bands = smoothstep(0.03, 0.06, abs(abs(bend) - 0.22)) ;\n    let zig = smoothstep(0.02, 0.06, abs(bend - 0.07 * abs(fract(n.x * 2.6 + 0.15 * t * sway * 0.3) * 2.0 - 1.0) + 0.035));\n    let deco = step(0.45, h.x);\n    tint = mix(mix(c3, c5, 0.5) * 0.85, tint, mix(1.0, min(bands, zig), deco));\n    let light = 0.22 + 0.62 * saturate(0.55 + dot(n, vec2<f32>(-0.42, 0.5))) - 0.2 * e;\n    var ball = tint * light + mix(c4, c5, 0.4) * smoothstep(0.62, 1.0, e) * 0.2;\n    let hi = n - vec2<f32>(-0.36, 0.42);\n    ball += vec3<f32>(0.95, 0.95, 0.9) * exp(-dot(hi, hi) * 26.0) * 0.6 * shine;\n    ball += c3 * exp(-dot(n - vec2<f32>(0.45, -0.5), n - vec2<f32>(0.45, -0.5)) * 9.0) * 0.16 * shine;\n    col = mix(col, ball * near, mask);\n    let cap = max(abs(q.x) - 0.06, abs(q.y - r - 0.025) - 0.045);\n    col = mix(col, c3 * (0.55 + 0.35 * step(0.0, sin(q.x * 170.0))) * near, saturate(0.5 - cap * 130.0));\n}\nlet nd = p.y - 0.455 + 0.055 * noise(vec2<f32>(p.x * 46.0 + p.y * 30.0, 2.0)) + 0.03 * sin(p.x * 4.0);\nlet pine = c1 * (0.35 + 0.8 * noise(vec2<f32>(p.x * 60.0 + p.y * 40.0, p.y * 9.0)));\ncol = mix(col, pine, saturate(0.5 + nd * 260.0));\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-29cef0fdfdf34fd1",
+        "name": "Glass Ornaments",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "sway",
+            "value": 1.0
+          },
+          {
+            "max": 1.6,
+            "min": 0.2,
+            "name": "shine",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Shiny glass balls in three depths hanging from a pine branch, turning on their threads.",
+    "id": "glass-ornaments",
+    "name": "Glass Ornaments",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "christmas",
+      "winter"
+    ],
+    "releasePickFrom": "personal:tom-1:glass-ornaments"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e9c46a",
+        "background": "#102521",
+        "buttonBackground": "#223633",
+        "buttonHover": "#324743",
+        "buttonText": "#f4efe2"
+      },
+      "settings": {
+        "background": "#102521"
+      },
+      "shell": {
+        "accent": "#e9c46a",
+        "accentHover": "#fad47a",
+        "background": "#061a17",
+        "backgroundSecondary": "#102521",
+        "border": "#563f3d",
+        "buttonBackground": "#223633",
+        "paneDivider": {
+          "color": "#b09a55",
+          "thickness": 2.0
+        },
+        "textDim": "#a6aaa0",
+        "textMain": "#f4efe2"
+      },
+      "statusBar": {
+        "background": "#102521",
+        "border": "#563f3d",
+        "text": "#a6aaa0",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#061a17",
+        "activeBorder": "#e9c46a",
+        "background": "#102521",
+        "idleBackground": "#102521"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#67847f",
+        "blue": "#6fbcf8",
+        "brightBlack": "#8aada7",
+        "brightBlue": "#99d1fe",
+        "brightCyan": "#79dade",
+        "brightGreen": "#a4d7a0",
+        "brightMagenta": "#fabae5",
+        "brightRed": "#febbae",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#e5c784",
+        "cyan": "#3cc7cd",
+        "green": "#84c480",
+        "magenta": "#eb9dd3",
+        "red": "#f89b8a",
+        "white": "#e0dbce",
+        "yellow": "#d5af57"
+      },
+      "background": "#061a17",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f4efe2",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#061a17",
+        "#0f3b34",
+        "#761f29",
+        "#061a17"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

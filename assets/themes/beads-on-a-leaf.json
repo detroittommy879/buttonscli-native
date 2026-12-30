@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#10291c",
+        "#235238",
+        "#4f8a55",
+        "#a7cf8f",
+        "#eff8ea"
+      ],
+      "custom": {
+        "expression": "var off = vec2<f32>(0.0);\nvar drop = 0.0;\nvar shine = 0.0;\nfor (var i = 0; i < 3; i++) {\n    let z = 5.0 * (1.0 + 1.3 * f32(i));\n    var g = p * vec2<f32>(z, z * 0.7) + f32(i) * 5.3;\n    let hc = hash(vec2<f32>(floor(g.x), f32(i) + 2.0));\n    let run = t * 0.0 * z * hc * hc / (1.0 + f32(i));\n    g.y += run + hc * 9.0 + 0.12 * sin(run * 3.0 + hc * 20.0);\n    let h = hash2(floor(g) + f32(i) * 31.0);\n    let q = (fract(g) - 0.5 - (h - 0.5) * 0.45) / vec2<f32>(1.0, 0.7);\n    let r = 1.05 * (0.07 + 0.17 * h.x * h.x) * step(fract(h.x * 7.3 + h.y * 3.1), 0.5) + 0.001;\n    let l = length(q * vec2<f32>(1.0, 0.86)) / r;\n    let m = 1.0 - smoothstep(0.86, 1.0, l);\n    off -= q / z * m * 1.6;\n    drop = max(drop, m * (0.35 + 0.65 * smoothstep(0.35, 1.0, l)));\n    shine = max(shine, m * exp(-length(q / r - vec2<f32>(-0.35, 0.45)) * 5.0));\n}\nlet s = p + off * lens + vec2<f32>(0.002 * sin(t * 0.4), 0.0);\nlet q = rotate(s, 0.42) + vec2<f32>(0.0, 0.06);\nlet side = abs(q.y);\nlet v = fract((q.x - side * 0.8 - 0.35 * side * side) * 4.2) - 0.5;\nlet vein = exp(-abs(v) * 34.0) * (1.0 - 0.6 * side);\nlet fine = noise(vec2<f32>(q.x * 60.0 + side * 40.0, side * 34.0));\nlet puff = 1.0 - 4.0 * v * v;\nvar col = mix(c1, c2, 0.35 + 0.5 * puff + 0.15 * fine);\ncol = mix(col, c3 * 0.72, 0.35 * smoothstep(-0.7, 0.7, q.x * sign(q.y + 0.0001) * 0.4 + 0.3 * puff));\ncol += c3 * (vein * 0.25 + 0.5 * exp(-side * 90.0) + 0.1 * exp(-side * 14.0));\ncol += c4 * 0.12 * light * smoothstep(0.35, 0.9, noise(p * 1.7 + vec2<f32>(t * 0.05, t * 0.03)));\ncol = col * (1.0 - 0.4 * drop) + c5 * shine * 0.7 * light;\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-cafb05b007e4d41a",
+        "name": "Beads on a Leaf",
+        "variables": [
+          {
+            "max": 1.6,
+            "min": 0.0,
+            "name": "light",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "lens",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Clear beads of water rest on a broad dark leaf and magnify its veins.",
+    "id": "beads-on-a-leaf",
+    "name": "Beads on a Leaf",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "rain"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#a9dc97",
+        "background": "#192f23",
+        "buttonBackground": "#2b4134",
+        "buttonHover": "#3c5345",
+        "buttonText": "#eef6ea"
+      },
+      "settings": {
+        "background": "#192f23"
+      },
+      "shell": {
+        "accent": "#a9dc97",
+        "accentHover": "#b9eda7",
+        "background": "#0e2418",
+        "backgroundSecondary": "#192f23",
+        "border": "#525d42",
+        "buttonBackground": "#2b4134",
+        "paneDivider": {
+          "color": "#6b9264",
+          "thickness": 2.0
+        },
+        "textDim": "#a6b2a6",
+        "textMain": "#eef6ea"
+      },
+      "statusBar": {
+        "background": "#192f23",
+        "border": "#525d42",
+        "text": "#a6b2a6",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0e2418",
+        "activeBorder": "#a9dc97",
+        "background": "#192f23",
+        "idleBackground": "#192f23"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#99b2a3",
+        "blue": "#b8defe",
+        "brightBlack": "#b9d6c4",
+        "brightBlue": "#d1eafe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#bff7c9",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffded7",
+        "brightWhite": "#f8fbf6",
+        "brightYellow": "#f9e6a6",
+        "cyan": "#7beef3",
+        "green": "#a7edb4",
+        "magenta": "#fdc6ea",
+        "red": "#feccc2",
+        "white": "#e9f1e5",
+        "yellow": "#f0d887"
+      },
+      "background": "#0e2418",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#eef6ea",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0e2418",
+        "#10291c",
+        "#1c422d",
+        "#0e2418"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

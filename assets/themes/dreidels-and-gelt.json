@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#173a7a",
+        "#6fb1ff",
+        "#f3c65b",
+        "#eaf2ff",
+        "#7a5bd0"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 0.45, c1 * 0.95, smoothstep(-0.55, 0.5, p.y + 0.12 * sin(p.x * 2.0 + 1.0)));\ncol += c2 * exp(-length(p - vec2<f32>(-0.45, 0.4)) * 2.6) * 0.18;\ncol += c4 * (stars(p * 12.0 + vec2<f32>(0.0, t * 0.1), t * 1.5) + 0.6 * stars(p * 21.0 + vec2<f32>(4.0, t * 0.12), t)) * 0.7;\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 5.4 - 1.45 * k;\n    let near = 0.45 + 0.27 * k;\n    let gx = p.x * s + k * 2.3;\n    let lane = hash(vec2<f32>(floor(gx), k + 5.0));\n    let g = vec2<f32>(gx, p.y * s * 0.82 + t * (0.1 + 0.05 * k + 0.05 * lane) * fall + lane * 7.0);\n    let id = floor(g);\n    let h = hash2(id + k * 17.0);\n    var q = fract(g) - 0.5 - (h - 0.5) * 0.12;\n    let aa = 420.0 / s;\n    let keep = step(0.2, hash(id + 31.0 + k));\n    if h.x > 0.42 {\n        q = rotate(q, 0.3 * sin(t * 0.9 + h.y * 20.0) + (h.y - 0.5) * 0.7);\n        let W = 0.155;\n        let tip = W * (1.0 + (q.y + 0.13) / 0.2);\n        let body = max(abs(q.x) - min(W, tip), max(q.y - 0.13, -q.y - 0.33));\n        let knob = max(abs(q.x) - 0.022, abs(q.y - 0.2) - 0.08);\n        let turn = fract(t * 0.35 * spin * (0.6 + 0.8 * h.y) + h.x * 7.0);\n        let e = mix(-W, W, turn);\n        let left = step(q.x, e);\n        let cx = mix((e + W) * 0.5, (e - W) * 0.5, left);\n        let wd = mix(W - e, e + W, left) / (2.0 * W);\n        let base = mix(mix(c2, c5, step(0.72, h.x)), c3, step(0.88, h.x));\n        var paint = base * mix(0.55 + 0.35 * (1.0 - turn), 0.55 + 0.35 * turn, left);\n        let u = vec2<f32>((q.x - cx) / max(wd, 0.05), q.y);\n        let a = max(abs(u.x) * 0.866 + u.y * 0.5, -u.y) - 0.045;\n        let b = max(abs(u.x) * 0.866 - u.y * 0.5, u.y) - 0.045;\n        let star = min(abs(a), abs(b)) - 0.008;\n        paint = mix(paint, c4 * 0.95, saturate(0.5 - star * aa * 0.8) * step(q.y, 0.12));\n        paint += c4 * 0.12 * step(abs(q.y + 0.13), 0.008);\n        col = mix(col, paint * near, saturate(0.5 - body * aa) * keep);\n        col = mix(col, base * 0.8 * near, saturate(0.5 - knob * aa) * keep);\n    } else {\n        let flip = 0.35 + 0.65 * abs(cos(t * 0.7 * spin + h.y * 30.0));\n        q = rotate(q, h.y * 3.0) * vec2<f32>(1.0 / flip, 1.0);\n        let r = length(q);\n        let rim = smoothstep(0.02, 0.012, abs(r - 0.135));\n        let a = max(abs(q.x) * 0.866 + q.y * 0.5, -q.y) - 0.045;\n        let b = max(abs(q.x) * 0.866 - q.y * 0.5, q.y) - 0.045;\n        let em = saturate(0.5 - (min(abs(a), abs(b)) - 0.01) * aa * 0.8);\n        let sheen = 0.5 + 0.35 * flip + 0.25 * smoothstep(0.2, 0.0, abs(q.x + q.y - 0.1 * sin(t * 0.8 + h.y * 9.0)));\n        col = mix(col, c3 * (sheen - 0.22 * rim - 0.25 * em) * near, saturate(0.5 - (r - 0.17) * aa) * keep);\n    }\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-dce786f02c5316cd",
+        "name": "Dreidels and Gelt",
+        "variables": [
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "spin",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "fall",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Spinning dreidels and golden chocolate coins tumble slowly through a blue sky of sparkles.",
+    "id": "dreidels-and-gelt",
+    "name": "Dreidels and Gelt",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "jewish-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:dreidels-and-gelt"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f3c65b",
+        "background": "#142549",
+        "buttonBackground": "#25385d",
+        "buttonHover": "#354970",
+        "buttonText": "#eef4ff"
+      },
+      "settings": {
+        "background": "#142549"
+      },
+      "shell": {
+        "accent": "#f3c65b",
+        "accentHover": "#ffd87f",
+        "background": "#0a1a3d",
+        "backgroundSecondary": "#142549",
+        "border": "#354f7b",
+        "buttonBackground": "#25385d",
+        "paneDivider": {
+          "color": "#b99b54",
+          "thickness": 2.0
+        },
+        "textDim": "#a4aec1",
+        "textMain": "#eef4ff"
+      },
+      "statusBar": {
+        "background": "#142549",
+        "border": "#354f7b",
+        "text": "#a4aec1",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0a1a3d",
+        "activeBorder": "#f3c65b",
+        "background": "#142549",
+        "idleBackground": "#142549"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#acb8cf",
+        "blue": "#edf7ff",
+        "brightBlack": "#d0dff9",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#f8faff",
+        "brightYellow": "#fff4dd",
+        "cyan": "#d9fdff",
+        "green": "#e2fee0",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#f2f5fb",
+        "yellow": "#fff4dd"
+      },
+      "background": "#0a1a3d",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#eef4ff",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0a1a3d",
+        "#173a7a",
+        "#0b3c76",
+        "#0a1a3d"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

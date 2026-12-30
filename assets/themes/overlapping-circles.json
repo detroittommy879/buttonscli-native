@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#22333a",
+        "#d08a5c",
+        "#5f9490",
+        "#d9b96c",
+        "#f2e8d8"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1, c1 * 0.8 + c3 * 0.08, smoothstep(-0.8, 0.8, p.x + p.y));\nfor (var i = 0; i < 9; i++) {\n    let h = hash2(vec2<f32>(f32(i) * 1.7, 2.0));\n    let g = hash2(vec2<f32>(5.0, f32(i) * 2.9));\n    let a = t * 0.022 * motion * (0.6 + h.y) + h.x * 6.283;\n    let c = vec2<f32>(-0.85 + 1.7 * fract(f32(i) * 0.618 + 0.13), (g.x - 0.5) * 0.85) + 0.12 * vec2<f32>(cos(a), sin(a));\n    let r = 0.13 + 0.2 * h.y;\n    let d = length(p - c) - r;\n    let tint = mix(mix(c2, c3, step(0.34, g.y)), mix(c4, c5, step(0.85, g.y)), step(0.62, g.y));\n    let m = 1.0 - smoothstep(-0.0012, 0.0012, d);\n    let grain = 0.94 + 0.12 * noise(p * 150.0 + f32(i) * 5.0);\n    let edge = 0.88 + 0.16 * smoothstep(-r, 0.0, d);\n    col = mix(col, mix(col * (0.35 + tint * 0.95), tint * 0.62, 0.55) * grain * edge, m * 0.72 * tint_strength);\n}\ncol = mix(vec3<f32>(dot(col, vec3<f32>(0.3, 0.6, 0.1))), col, 1.35);\ncol = max((col - 0.28) * 1.15 + 0.28, vec3<f32>(0.0));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-b968cb1374942c35",
+        "name": "Overlapping Circles",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "motion",
+            "value": 1.0
+          },
+          {
+            "max": 1.4,
+            "min": 0.2,
+            "name": "tint_strength",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Large sheer discs in muted mid-century colors pass across each other.",
+    "id": "overlapping-circles",
+    "name": "Overlapping Circles",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "shapes"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e3a980",
+        "background": "#29383f",
+        "buttonBackground": "#3b4b51",
+        "buttonHover": "#4c5d64",
+        "buttonText": "#f6f3ec"
+      },
+      "settings": {
+        "background": "#29383f"
+      },
+      "shell": {
+        "accent": "#e3a980",
+        "accentHover": "#f4b98f",
+        "background": "#1e2d33",
+        "backgroundSecondary": "#29383f",
+        "border": "#445d5f",
+        "buttonBackground": "#3b4b51",
+        "paneDivider": {
+          "color": "#947761",
+          "thickness": 2.0
+        },
+        "textDim": "#b0b3b1",
+        "textMain": "#f6f3ec"
+      },
+      "statusBar": {
+        "background": "#29383f",
+        "border": "#445d5f",
+        "text": "#b0b3b1",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1e2d33",
+        "activeBorder": "#e3a980",
+        "background": "#29383f",
+        "idleBackground": "#29383f"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#7f9aa6",
+        "blue": "#bdd5ff",
+        "brightBlack": "#9dbdcb",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#9ff6fa",
+        "brightGreen": "#c4f4c1",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddd9",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#ffe2af",
+        "cyan": "#6fe3e8",
+        "green": "#a5e0a1",
+        "magenta": "#fec2ea",
+        "red": "#fec4bc",
+        "white": "#ece9e2",
+        "yellow": "#f7ce82"
+      },
+      "background": "#1e2d33",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f6f3ec",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1e2d33",
+        "#22333a",
+        "#59341a",
+        "#1e2d33"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

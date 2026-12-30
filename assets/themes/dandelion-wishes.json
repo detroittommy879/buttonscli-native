@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#3f6b62",
+        "#f6c98a",
+        "#fff7e2",
+        "#7fb08a",
+        "#20403f"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c1, 0.62) * 0.55, c5 * 0.85, smoothstep(-0.45, 0.45, p.y - 0.3 * p.x));\nlet sd = length(p - vec2<f32>(0.62, 0.14));\ncol += c2 * exp(-sd * 2.8) * 0.34;\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let g = p * (2.2 + 1.3 * k) + vec2<f32>(-0.015 * t + 5.0 * k, 0.4 + 3.0 * k);\n    let h = hash2(floor(g));\n    let d = length(fract(g) - 0.3 - 0.4 * h);\n    col += mix(c2, c4, h.x) * (0.7 + 0.5 * smoothstep(0.1, 0.2, d)) * (1.0 - smoothstep(0.17, 0.22, d)) * 0.065;\n}\nlet gx = p.x * 34.0 + 0.7 * sin(t * 0.7 * breeze + p.x * 3.0) * (p.y + 0.5) * 3.0;\nlet gh = hash(vec2<f32>(floor(gx), 2.0));\nlet blade = -0.47 + 0.15 * gh * (1.0 - pow(abs(fract(gx) - 0.5) * 2.0, 1.6));\ncol = mix(col, c5 * (0.75 + 0.5 * gh), saturate(0.5 + (blade - p.y) * 400.0));\n// dandelion clocks on tall stems\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    let sw = 0.02 * sin(t * 0.55 * breeze + k * 1.8);\n    let c = vec2<f32>(-0.66 + 0.4 * k - 0.05 * sin(k * 5.0) + sw, 0.03 + 0.12 * sin(k * 2.3 + 0.7));\n    let R = 0.105 + 0.025 * sin(k * 3.1);\n    let dy = c.y - p.y;\n    let stem = abs(p.x - c.x + sw * dy * 2.2 + 0.05 * sin(k + 1.0) * dy * dy * 4.0) - 0.0038;\n    col = mix(col, mix(c4, c5, 0.45) * 0.8, saturate(0.5 - stem * 500.0) * step(0.0, dy));\n    let q = p - c;\n    let r = length(q);\n    let a = atan2(q.y, q.x) / 6.28318;\n    let n1 = 26.0;\n    let f1 = fract(a * n1 + k * 0.3) - 0.5;\n    let f2 = fract(a * n1 + k * 0.3 + 0.5) - 0.5;\n    let gone = step(0.2 + 0.1 * sin(k * 2.0), hash(vec2<f32>(floor(a * n1 + k * 0.3), k)) + 0.55 * step(q.x, 0.0));\n    let ray1 = exp(-abs(f1) * r * 900.0 / n1 * 6.0) * step(r, R * 0.8);\n    let tuft1 = exp(-pow((r - R * 0.93) * 78.0 / (R * 10.0), 2.0) * 6.0 - f1 * f1 * 9.0);\n    let ray2 = exp(-abs(f2) * r * 900.0 / n1 * 6.0) * step(r, R * 0.52);\n    let tuft2 = exp(-pow((r - R * 0.64) * 78.0 / (R * 10.0), 2.0) * 6.0 - f2 * f2 * 9.0);\n    let fine = 0.6 + 0.4 * sin(a * 6.28318 * n1 * 7.0);\n    col += c3 * ((ray1 * 0.3 + tuft1 * fine * 0.72) * gone + ray2 * 0.24 + tuft2 * fine * 0.55);\n    col += c3 * exp(-pow(r / R, 2.0) * 1.6) * 0.17;\n    let core = r - 0.0125;\n    col = mix(col, mix(c2, c5, 0.55) * 0.8, saturate(0.5 - core * 500.0));\n}\n// seeds drifting off with their parachutes\nfor (var j = 0; j < 3; j++) {\n    let k = f32(j);\n    let z = 7.2 - 1.6 * k;\n    let g = vec2<f32>(p.x * z - t * (0.2 + 0.07 * k) * breeze, p.y * z - 0.07 * t + 0.4 * sin(t * 0.35 + p.x * 2.4 + k * 2.0)) + k * 6.7;\n    let h = hash2(floor(g));\n    let q = rotate(fract(g) - 0.34 - 0.32 * h, 0.4 * sin(t * 0.7 + h.x * 20.0) - 0.35);\n    let r = length(q);\n    let a = atan2(q.x, q.y);\n    let fan = smoothstep(0.2, 0.0, abs(r - 0.15) * 7.0) * step(abs(a), 1.15) * (0.45 + 0.55 * step(0.0, cos(a * 19.0)));\n    let spokes = step(r, 0.15) * step(abs(a), 1.15) * exp(-abs(sin(a * 5.0)) * r * 60.0) * 0.6;\n    let thread = saturate(0.5 - (abs(q.x) - 0.0035) * 90.0) * step(-0.17, q.y) * step(q.y, 0.0);\n    let grain = saturate(0.5 - (length((q + vec2<f32>(0.0, 0.185)) * vec2<f32>(2.6, 1.0)) - 0.028) * 60.0);\n    let on = step(h.x, 0.32 * seeds) * (0.6 + 0.3 * k);\n    col += c3 * (fan * 0.75 + spokes * 0.6 + thread * 0.5) * on;\n    col = mix(col, mix(c2, c5, 0.45), grain * on);\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-d4044fea600052ac",
+        "name": "Dandelion Wishes",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "seeds",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Dandelion seeds lift off on a warm evening breeze.",
+    "id": "dandelion-wishes",
+    "name": "Dandelion Wishes",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "spring"
+    ],
+    "releasePickFrom": "personal:tom-1:dandelion-wishes"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f6d08e",
+        "background": "#1b2e2a",
+        "buttonBackground": "#2c403c",
+        "buttonHover": "#3d524d",
+        "buttonText": "#fbf8ec"
+      },
+      "settings": {
+        "background": "#1b2e2a"
+      },
+      "shell": {
+        "accent": "#f6d08e",
+        "accentHover": "#ffe2b2",
+        "background": "#10231f",
+        "backgroundSecondary": "#1b2e2a",
+        "border": "#405d4f",
+        "buttonBackground": "#2c403c",
+        "paneDivider": {
+          "color": "#bca572",
+          "thickness": 2.0
+        },
+        "textDim": "#afb3aa",
+        "textMain": "#fbf8ec"
+      },
+      "statusBar": {
+        "background": "#1b2e2a",
+        "border": "#405d4f",
+        "text": "#afb3aa",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#10231f",
+        "activeBorder": "#f6d08e",
+        "background": "#1b2e2a",
+        "idleBackground": "#1b2e2a"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#a0bfb8",
+        "blue": "#edf7ff",
+        "brightBlack": "#c3e7de",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#dcfdfe",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fef0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#fcfaf4",
+        "brightYellow": "#fff4de",
+        "cyan": "#dafdfe",
+        "green": "#e5fde3",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#f7f5ef",
+        "yellow": "#fff4de"
+      },
+      "background": "#10231f",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbf8ec",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#10231f",
+        "#17443c",
+        "#4e3a0f",
+        "#10231f"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

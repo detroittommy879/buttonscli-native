@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0c1a3f",
+        "#35549a",
+        "#ffcf70",
+        "#e9efff",
+        "#131a35"
+      ],
+      "custom": {
+        "expression": "var col = mix(c2 * 0.85, c1 * 0.8, smoothstep(-0.35, 0.4, p.y));\ncol += c4 * (stars(p * 15.0, t) + 0.5 * stars(p * 27.0 + 9.0, t)) * 0.75;\nlet m = p - vec2<f32>(0.2, 0.2);\nlet md = length(m);\nlet crater = noise(m * 17.0 + 3.0) * 0.6 + noise(m * 34.0) * 0.4;\ncol = mix(col, mix(c4, c3, 0.22) * (0.66 + 0.12 * crater), saturate(0.5 - (md - 0.165) * 500.0));\ncol += mix(c4, c3, 0.3) * exp(-max(md - 0.165, 0.0) * 8.0) * 0.2 * step(0.165, md);\n// sleigh and reindeer\nlet run = fract(t * 0.028 * sleigh_speed + 0.02);\nlet sx = -1.35 + 2.7 * run;\nlet q = rotate(p - vec2<f32>(sx, 0.17 + 0.05 * sin(run * 9.0)), -0.1 * cos(run * 9.0) - 0.06);\nvar d = sd_segment(q, vec2<f32>(-0.036, -0.004), vec2<f32>(0.018, -0.006)) - 0.012;\nd = min(d, length(q - vec2<f32>(-0.034, 0.02)) - 0.017);\nd = min(d, length(q - vec2<f32>(0.0, 0.017)) - 0.011);\nd = min(d, sd_segment(q, vec2<f32>(0.0, 0.026), vec2<f32>(-0.011, 0.04)) - 0.0035);\nd = min(d, sd_segment(q, vec2<f32>(-0.05, -0.025), vec2<f32>(0.038, -0.025)) - 0.002);\nd = min(d, sd_segment(q, vec2<f32>(0.01, 0.008), vec2<f32>(0.27, 0.012)) - 0.0009);\nfor (var j = 0; j < 4; j++) {\n    let f = f32(j);\n    let a = q - vec2<f32>(0.075 + 0.058 * f, 0.004 * sin(t * 3.0 + f * 1.7));\n    let g = 0.012 * sin(t * 6.0 + f * 2.1);\n    d = min(d, sd_segment(a, vec2<f32>(-0.015, 0.0), vec2<f32>(0.013, 0.002)) - 0.007);\n    d = min(d, sd_segment(a, vec2<f32>(0.013, 0.002), vec2<f32>(0.023, 0.021)) - 0.0036);\n    d = min(d, sd_segment(a, vec2<f32>(0.023, 0.021), vec2<f32>(0.032, 0.018)) - 0.0032);\n    d = min(d, sd_segment(a, vec2<f32>(0.021, 0.022), vec2<f32>(0.015, 0.037)) - 0.0012);\n    d = min(d, sd_segment(a, vec2<f32>(-0.013, 0.0), vec2<f32>(-0.022 + g, -0.025)) - 0.002);\n    d = min(d, sd_segment(a, vec2<f32>(0.011, 0.0), vec2<f32>(0.021 - g, -0.024)) - 0.002);\n}\ncol = mix(col, c5 * 0.35, saturate(0.5 - d * 700.0));\nlet tr = p - vec2<f32>(sx - 0.08, 0.17 + 0.05 * sin((run - max(sx - p.x, 0.0) / 2.7) * 9.0));\nlet tg = p * 46.0;\nlet spark = step(0.72, hash(floor(tg))) * exp(-length(fract(tg) - 0.5) * 7.0) * (0.5 + 0.5 * sin(t * 4.0 + hash(floor(tg) + 3.0) * 40.0));\ncol += c3 * spark * exp(-abs(tr.y) * 45.0) * exp(min(tr.x, 0.0) * 4.5) * step(tr.x, 0.0) * 2.2;\n// rooftops\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 7.5 - 1.9 * k;\n    let gx = (p.x + 0.13 * k) * s;\n    let id = floor(gx);\n    let h = hash2(vec2<f32>(id, k * 11.0 + 4.0));\n    let x = fract(gx) - 0.5;\n    let base = -0.2 - 0.085 * k + 0.07 * h.x;\n    let roof = base - abs(x) * (0.55 + 0.5 * h.y) / s;\n    let chim = step(abs(x - 0.2), 0.05) * step(p.y, base + 0.035) * step(0.4, h.y);\n    let m2 = max(saturate(0.5 + (roof - p.y) * 500.0), chim);\n    let tone = mix(c2 * 0.5, c5 * 0.6, (k + 1.0) / 3.0);\n    let cap = smoothstep(0.022, 0.0, roof - p.y) * 0.5;\n    var wall = mix(tone, c4 * 0.75, cap);\n    let w = vec2<f32>(x * 4.0, (p.y - base) * s * 3.2);\n    let on = step(0.45, hash(floor(w) + id * 3.1 + k * 17.0)) * step(roof - 0.05, base) * step(p.y, roof - 0.04);\n    let pane = saturate((0.27 - max(abs(fract(w.x) - 0.5), abs(fract(w.y) - 0.5) * 0.8)) * 14.0);\n    wall += c3 * on * pane * (0.62 + 0.15 * k);\n    col = mix(col, wall, m2);\n}\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let z = 19.0 - 4.5 * k;\n    let g = vec2<f32>(p.x * z + 0.4 * sin(t * 0.35 + k * 2.0 + p.y * 2.0), p.y * z + t * (0.5 + 0.25 * k)) + k * 21.3;\n    let h = hash2(floor(g));\n    col += c4 * (1.0 - smoothstep(0.02, 0.1, length(fract(g) - 0.3 - 0.4 * h))) * step(h.x, 0.45 * snow) * (0.25 + 0.15 * k);\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-75c2df735cebde24",
+        "name": "Sleigh Over Town",
+        "variables": [
+          {
+            "max": 2.5,
+            "min": 0.2,
+            "name": "sleigh_speed",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "snow",
+            "value": 0.8
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.45
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Santa's sleigh crosses a big moon above a sleepy town with lit windows.",
+    "id": "sleigh-over-town",
+    "name": "Sleigh Over Town",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "christmas",
+      "winter"
+    ],
+    "releasePickFrom": "personal:tom-1:sleigh-over-town"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffcf70",
+        "background": "#101932",
+        "buttonBackground": "#202a44",
+        "buttonHover": "#303a56",
+        "buttonText": "#eef3ff"
+      },
+      "settings": {
+        "background": "#101932"
+      },
+      "shell": {
+        "accent": "#ffcf70",
+        "accentHover": "#fee4b2",
+        "background": "#070e26",
+        "backgroundSecondary": "#101932",
+        "border": "#33436b",
+        "buttonBackground": "#202a44",
+        "paneDivider": {
+          "color": "#c19f5e",
+          "thickness": 2.0
+        },
+        "textDim": "#a3a9b9",
+        "textMain": "#eef3ff"
+      },
+      "statusBar": {
+        "background": "#101932",
+        "border": "#33436b",
+        "text": "#a3a9b9",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#070e26",
+        "activeBorder": "#ffcf70",
+        "background": "#101932",
+        "idleBackground": "#101932"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#98a1b8",
+        "blue": "#c9e6fd",
+        "brightBlack": "#bcc7e2",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#cafdff",
+        "brightGreen": "#d8ffd4",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#f8faff",
+        "brightYellow": "#fff4dd",
+        "cyan": "#73f5fb",
+        "green": "#b1f2ac",
+        "magenta": "#ffd7f1",
+        "red": "#fddcd5",
+        "white": "#f2f5fb",
+        "yellow": "#ffe1a2"
+      },
+      "background": "#070e26",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#eef3ff",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#070e26",
+        "#0c1a3f",
+        "#253c71",
+        "#070e26"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

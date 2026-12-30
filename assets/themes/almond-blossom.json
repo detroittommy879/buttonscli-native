@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2f5f8a",
+        "#f7dfe6",
+        "#e07a9d",
+        "#4a3436",
+        "#f2c14e"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c1, c2, 0.16) * 0.78, c1 * 0.55, smoothstep(-0.45, 0.45, p.y));\nlet mist = noise(vec2<f32>(p.x * 1.7 - t * 0.015, p.y * 3.2));\ncol = mix(col, mix(c1, c2, 0.4) * 0.8, smoothstep(0.45, 0.9, mist) * 0.4);\nfor (var i = 0; i < 2; i++) {\n    let g = p * (2.6 + 1.7 * f32(i)) + f32(i) * 7.0;\n    let h = hash2(floor(g));\n    col += c2 * (1.0 - smoothstep(0.1, 0.26, length(fract(g) - 0.3 - 0.4 * h))) * 0.05;\n}\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    let far = k / 3.0;\n    let dir = 1.0 - 2.0 * step(0.5, fract(k * 0.5));\n    let sway = 0.008 * sin(t * 0.6 * breeze + k * 1.7 + p.x * 1.5);\n    let mid = 0.36 - 0.25 * k + 0.02 * k * k;\n    // the curved twig, and small side shoots\n    let yb = mid + dir * 0.17 * p.x + 0.045 * sin(p.x * 4.3 + k * 2.6) + 0.013 * sin(p.x * 13.0 + k) + sway;\n    let thick = 0.0045 + 0.0035 * far + 0.002 * sin(p.x * 31.0);\n    let near = 0.55 + 0.45 * far;\n    col = mix(col, c4 * (0.45 + 0.75 * smoothstep(-0.006, 0.006, p.y - yb)) * near, saturate(0.5 - (abs(p.y - yb) * 0.97 - thick) * 500.0));\n    let sp = 0.082 - 0.012 * k + 0.012 * far;\n    for (var m = 0; m < 2; m++) {\n        let id = floor(p.x / sp - 0.5) + f32(m);\n        let h = hash2(vec2<f32>(id, 21.0 + k * 6.0));\n        let x = (id + 0.5 + 0.35 * (h.x - 0.5)) * sp;\n        let y = mid + dir * 0.17 * x + 0.045 * sin(x * 4.3 + k * 2.6) + 0.013 * sin(x * 13.0 + k) + sway + 0.05 * (h.y - 0.45);\n        let q = p - vec2<f32>(x, y);\n        let r = length(q);\n        let R = (0.022 + 0.017 * far) * (0.75 + 0.5 * h.x) * step(0.14, h.y);\n        let a = atan2(q.y, q.x) / 6.28318 * 5.0 + h.x * 5.0 + 0.1 * sin(t * 0.5 * breeze + id);\n        let f = abs(fract(a) - 0.5) * 2.0;\n        let edge = R * (0.62 + 0.42 * sqrt(max(1.0 - f * f, 0.0)) - 0.12 * exp(-f * 14.0));\n        let petal = mix(c3, c2, smoothstep(0.0, 0.55, r / max(R, 0.001)));\n        let shade = (0.62 + 0.3 * r / max(R, 0.001)) * (1.0 - 0.22 * f * f);\n        col = mix(col, petal * shade * near, saturate(0.5 - (r - edge) * 600.0));\n        let st = abs(fract(a * 3.0) - 0.5);\n        col = mix(col, c5 * near, saturate(1.0 - abs(r - R * 0.34) * 380.0) * step(st, 0.2) + saturate(0.5 - (r - R * 0.1) * 600.0));\n    }\n}\nfor (var j = 0; j < 3; j++) {\n    let k = f32(j);\n    let z = 11.0 - 2.3 * k;\n    let g = vec2<f32>(p.x * z + t * 0.12 * breeze + 0.5 * sin(t * 0.5 + p.y * 3.0 + k * 2.0), p.y * z + t * (0.22 + 0.1 * k)) + k * 9.1;\n    let h = hash2(floor(g));\n    let q = rotate(fract(g) - 0.3 - 0.4 * h, t * 0.6 + h.x * 20.0);\n    let d = length(q * vec2<f32>(1.0, 1.7 + 0.6 * sin(t + h.y * 9.0))) - 0.055;\n    col = mix(col, mix(c2, c3, 0.25 * h.y) * 0.8, saturate(0.5 - d * 30.0) * step(h.x, 0.2 * petals) * (0.5 + 0.2 * k));\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-b508ee8b437f0aa7",
+        "name": "Almond Blossom",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "petals",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.3
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "White and pink almond blossoms, the first to open for Tu BiShvat, on dark twigs.",
+    "id": "almond-blossom",
+    "name": "Almond Blossom",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "jewish-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:almond-blossom"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f2a6be",
+        "background": "#1c3146",
+        "buttonBackground": "#2e4459",
+        "buttonHover": "#3f556c",
+        "buttonText": "#f4f8fb"
+      },
+      "settings": {
+        "background": "#1c3146"
+      },
+      "shell": {
+        "accent": "#f2a6be",
+        "accentHover": "#fdbace",
+        "background": "#11263a",
+        "backgroundSecondary": "#1c3146",
+        "border": "#595c4c",
+        "buttonBackground": "#2e4459",
+        "paneDivider": {
+          "color": "#ba869d",
+          "thickness": 2.0
+        },
+        "textDim": "#abb4bd",
+        "textMain": "#f4f8fb"
+      },
+      "statusBar": {
+        "background": "#1c3146",
+        "border": "#595c4c",
+        "text": "#abb4bd",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#11263a",
+        "activeBorder": "#f2a6be",
+        "background": "#1c3146",
+        "idleBackground": "#1c3146"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9db0c4",
+        "blue": "#ebf2ff",
+        "brightBlack": "#c1d7ee",
+        "brightBlue": "#f0f5ff",
+        "brightCyan": "#e6f9ff",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fff0fb",
+        "brightRed": "#fff2f1",
+        "brightWhite": "#f5fbff",
+        "brightYellow": "#fff3e3",
+        "cyan": "#ddf7ff",
+        "green": "#cefeca",
+        "magenta": "#fef0fb",
+        "red": "#feeded",
+        "white": "#f3f5f7",
+        "yellow": "#fff0da"
+      },
+      "background": "#11263a",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f4f8fb",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#11263a",
+        "#0d4069",
+        "#413a44",
+        "#11263a"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

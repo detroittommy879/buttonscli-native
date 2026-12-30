@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0f2430",
+        "#1f4656",
+        "#5d8b98",
+        "#38606d",
+        "#eef7f7"
+      ],
+      "custom": {
+        "expression": "let c = p - vec2<f32>(0.12 + 0.03 * sin(t * 0.07), 0.06);\nvar col = mix(c2, c1, smoothstep(0.0, 0.95, length(c)));\ncol = mix(col, c4, 0.3 * smoothstep(0.4, 0.8, cloud(p * 1.3 + t * 0.01)));\nvar snow = 0.0;\nfor (var i = 0; i < 9; i++) {\n    let f = fract(f32(i) / 9.0 + t * 0.022 * pace);\n    let z = 1.3 * pow(15.0, 1.0 - f);\n    let g = rotate(c, f32(i) * 1.7 + 0.25 * f) * z + f32(i) * 13.7;\n    let h = hash2(floor(g));\n    let d = length(fract(g) - 0.5 - (h - 0.5) * 0.4);\n    let s = 0.05 + 0.06 * h.y;\n    let b = 0.35 + 0.6 * smoothstep(0.55, 1.0, f);\n    snow += (1.0 - smoothstep(s * (1.0 - b), s * (1.0 + b), d)) * step(fract(h.x * 7.3 + h.y * 3.1), amount) * smoothstep(0.0, 0.35, f) * (1.0 - smoothstep(0.75, 1.0, f));\n}\ncol = mix(col, c5, clamp(snow, 0.0, 1.0) * 0.8);\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-c2017fc42a1d4665",
+        "name": "Looking Up at Snow",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "pace",
+            "value": 1.0
+          },
+          {
+            "max": 0.8,
+            "min": 0.1,
+            "name": "amount",
+            "value": 0.5
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Flakes drift slowly toward you out of a deep teal sky, as if you were lying on your back.",
+    "id": "looking-up-at-snow",
+    "name": "Looking Up at Snow",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "snow",
+      "winter"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#8fd0d8",
+        "background": "#192c37",
+        "buttonBackground": "#2a3e4a",
+        "buttonHover": "#3b4f5c",
+        "buttonText": "#ecf5f6"
+      },
+      "settings": {
+        "background": "#192c37"
+      },
+      "shell": {
+        "accent": "#8fd0d8",
+        "accentHover": "#9fe0e8",
+        "background": "#0e212c",
+        "backgroundSecondary": "#192c37",
+        "border": "#455668",
+        "buttonBackground": "#2a3e4a",
+        "paneDivider": {
+          "color": "#5b8a93",
+          "thickness": 2.0
+        },
+        "textDim": "#a4b1b5",
+        "textMain": "#ecf5f6"
+      },
+      "statusBar": {
+        "background": "#192c37",
+        "border": "#455668",
+        "text": "#a4b1b5",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0e212c",
+        "activeBorder": "#8fd0d8",
+        "background": "#192c37",
+        "idleBackground": "#192c37"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#728a99",
+        "blue": "#82c5fd",
+        "brightBlack": "#8da9bb",
+        "brightBlue": "#b0dafe",
+        "brightCyan": "#8ce1ed",
+        "brightGreen": "#a1e3bf",
+        "brightMagenta": "#f5c9fd",
+        "brightRed": "#ffcbd0",
+        "brightWhite": "#f4fcfd",
+        "brightYellow": "#e5d494",
+        "cyan": "#5bcddd",
+        "green": "#7bd0a3",
+        "magenta": "#e4aeee",
+        "red": "#fcaab2",
+        "white": "#d8e1e2",
+        "yellow": "#d3bd6c"
+      },
+      "background": "#0e212c",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#ecf5f6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0e212c",
+        "#0f2430",
+        "#193947",
+        "#0e212c"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

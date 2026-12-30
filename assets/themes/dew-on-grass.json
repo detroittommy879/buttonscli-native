@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#12291f",
+        "#2f6a45",
+        "#8cc07a",
+        "#a8d0c8",
+        "#f5fbee"
+      ],
+      "custom": {
+        "expression": "var col = mix(c2 * 0.62, c1, smoothstep(-0.6, 0.5, p.y));\nfor (var i = 0; i < 12; i++) {\n    let h = hash2(vec2<f32>(f32(i) * 1.7, 8.0));\n    let g = hash2(vec2<f32>(8.0 + 3.0, f32(i) * 2.3));\n    let c = vec2<f32>((h.x * 2.0 - 1.0) * 0.95, (g.x * 2.0 - 1.0) * 0.5) + 0.03 * vec2<f32>(sin(t * 0.01 * 9.0 + h.y * 6.3), cos(t * 0.01 * 7.0 + h.x * 6.3));\n    let r = 0.1 * (0.45 + 0.9 * g.y);\n    let d = length(p - c) / r;\n    col += mix(c3, c4, h.y) * (1.0 - smoothstep(1.0 - 0.4, 1.0 + 0.4, d)) * (0.65 + 0.35 * smoothstep(0.3, 1.0, d)) * 0.11 * (0.6 + 0.4 * sin(t * 0.25 + h.x * 20.0));\n}\nfor (var i = 0; i < 7; i++) {\n    let k = f32(i) / 6.0;\n    let h = hash2(vec2<f32>(f32(i) * 1.7, 6.0));\n    let bx = -0.95 + 1.9 * fract(f32(i) * 0.618 + 0.05);\n    let H = 0.62 + 0.45 * h.y;\n    let v = clamp((p.y + 0.55) / H, 0.0, 1.05);\n    let dir = select(-1.0, 1.0, h.x > 0.45);\n    let arc = dir * (0.2 + 0.3 * h.y);\n    let sw = 0.02 * breeze * sin(t * (0.35 + 0.1 * h.x) + bx * 4.0);\n    let cx = bx + (arc + sw) * v * v;\n    let slope = 2.0 * (arc + sw) * v / H;\n    let x = (p.x - cx) / sqrt(1.0 + slope * slope);\n    let w = (0.012 + 0.018 * k) * (1.0 - pow(v, 3.0)) + 0.0005;\n    let e = 0.0015 + 0.014 * (1.0 - k);\n    let m = (1.0 - smoothstep(w - e * 0.5, w + e, abs(x))) * step(v, 1.0);\n    let blade = mix(c2 * 0.6, mix(c2, c3, 0.55), k) * (0.72 + 0.35 * smoothstep(-w, w, x * dir) - 0.25 * exp(-abs(x) * 900.0));\n    col = mix(col, blade, m * mix(0.55, 1.0, k));\n    if k > 0.35 {\n        for (var j = 0; j < 3; j++) {\n            let g = hash2(vec2<f32>(f32(j), f32(i) + 20.0));\n            let dv = 0.3 + 0.2 * f32(j) + 0.1 * g.x;\n            let r = 0.01 + 0.02 * g.y * k;\n            let dc = vec2<f32>(bx + (arc + sw) * dv * dv + r * 0.35 * dir, -0.55 + dv * H - r * 0.4);\n            let q = (p - dc) / r;\n            let l = length(q);\n            let dm = 1.0 - smoothstep(0.88, 1.02, l);\n            let lens = mix(mix(c4, c3, 0.4) * 0.72, c1 * 0.8, smoothstep(-0.9, 0.8, q.y));\n            col = mix(col, lens, dm * 0.8);\n            col += c5 * sparkle * dm * (0.85 * exp(-length(q - vec2<f32>(-0.35, 0.42)) * 5.5) + 0.22 * smoothstep(0.7, 1.0, l) * step(q.y, 0.0));\n        }\n    }\n}\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-2b19ee7acb929e0c",
+        "name": "Dew on Grass",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 1.5,
+            "min": 0.0,
+            "name": "sparkle",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Round drops cling to bending blades of grass in cool morning light.",
+    "id": "dew-on-grass",
+    "name": "Dew on Grass",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "spring"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#aedb9b",
+        "background": "#1b2f26",
+        "buttonBackground": "#2c4137",
+        "buttonHover": "#3d5348",
+        "buttonText": "#eff8f0"
+      },
+      "settings": {
+        "background": "#1b2f26"
+      },
+      "shell": {
+        "accent": "#aedb9b",
+        "accentHover": "#beecab",
+        "background": "#10241b",
+        "backgroundSecondary": "#1b2f26",
+        "border": "#3f5e57",
+        "buttonBackground": "#2c4137",
+        "paneDivider": {
+          "color": "#6f9268",
+          "thickness": 2.0
+        },
+        "textDim": "#a7b4ab",
+        "textMain": "#eff8f0"
+      },
+      "statusBar": {
+        "background": "#1b2f26",
+        "border": "#3f5e57",
+        "text": "#a7b4ab",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#10241b",
+        "activeBorder": "#aedb9b",
+        "background": "#1b2f26",
+        "idleBackground": "#1b2f26"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#688174",
+        "blue": "#73b9ef",
+        "brightBlack": "#8fad9e",
+        "brightBlue": "#98cefa",
+        "brightCyan": "#81d8dc",
+        "brightGreen": "#a1d7aa",
+        "brightMagenta": "#f3b9e0",
+        "brightRed": "#fdbbaf",
+        "brightWhite": "#f7fcf7",
+        "brightYellow": "#ddca8b",
+        "cyan": "#4fc5ca",
+        "green": "#7fc48d",
+        "magenta": "#e49dce",
+        "red": "#f39e8e",
+        "white": "#dbe4dc",
+        "yellow": "#cbb362"
+      },
+      "background": "#10241b",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#eff8f0",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#10241b",
+        "#12291f",
+        "#18472c",
+        "#10241b"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

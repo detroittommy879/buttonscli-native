@@ -1,0 +1,233 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#3a2140",
+        "#7fb4d8",
+        "#f2f6fb",
+        "#d2433f",
+        "#f0b35a"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 0.75, c1 * 0.35, smoothstep(-0.3, 0.6, length(p)));\nfor (var i = 0; i < 2; i++) {\n    let k = f32(i);\n    let g = p * (2.4 + 1.7 * k) + vec2<f32>(0.015 * t + k * 3.0, 0.4);\n    let h = hash2(floor(g) + k * 5.0);\n    let d = length(fract(g) - 0.3 - 0.4 * h);\n    col += mix(c5, c4, step(0.6, h.x)) * (1.0 - smoothstep(0.18, 0.24, d)) * (0.1 + 0.05 * sin(t * 0.6 + h.y * 20.0)) * bokeh;\n}\n// table\nlet wood = mix(c4, c5, 0.35) * 0.3 * (0.65 + 0.5 * noise(vec2<f32>(p.x * 3.0, p.y * 70.0)));\ncol = mix(col, wood, saturate(0.5 + (-0.34 - p.y) * 300.0));\nlet g0 = vec2<f32>(0.0, 0.02);\nlet q = p - g0;\nlet r = length(q);\nlet R = 0.33;\ncol *= 1.0 - 0.55 * exp(-length((p - vec2<f32>(0.03, -0.42)) * vec2<f32>(1.0, 4.0)) * 7.0);\n// base\nlet by = p.y + 0.36;\nlet bw = 0.235 - 0.35 * by;\nlet base = max(abs(p.x) - bw, abs(by) - 0.066);\nlet gold = step(abs(by - 0.035), 0.007) + step(abs(by + 0.045), 0.006);\nlet sheen = 0.45 + 0.55 * exp(-pow((p.x + 0.09) * 9.0, 2.0));\ncol = mix(col, mix(c4 * 0.5, c5 * 0.9, min(gold, 1.0)) * sheen, saturate(0.5 - base * 500.0));\n// inside the glass\nvar g = mix(c2 * 0.72, c1 * 0.9, smoothstep(-0.2, 0.33, q.y));\nlet far = -0.09 + 0.035 * sin(q.x * 8.0 + 1.0);\ng = mix(g, mix(c2, c3, 0.45) * 0.62, saturate(0.5 + (far - q.y) * 400.0));\nfor (var j = 0; j < 3; j++) {\n    let k = f32(j);\n    let c = vec2<f32>(-0.185 + 0.33 * k - 0.24 * step(1.5, k), -0.135 - 0.012 * k);\n    let h = 0.2 - 0.05 * k;\n    let v = (q.y - c.y) / h;\n    let saw = fract(v * 4.0);\n    let hw = 0.075 * (1.0 - v) * (0.6 + 0.5 * (1.0 - saw)) * h * 5.0;\n    let tree = saturate(0.5 - (abs(q.x - c.x) - hw) * 400.0) * step(0.0, v) * step(v, 1.0);\n    g = mix(g, mix(vec3<f32>(0.12, 0.3, 0.25), c3 * 0.8, smoothstep(0.55, 0.9, saw + 0.3 * v)), tree);\n}\nlet hq = q - vec2<f32>(0.015, -0.13);\nlet wall = sd_box(hq - vec2<f32>(0.0, 0.03), vec2<f32>(0.068, 0.05));\ng = mix(g, c4 * 0.72, saturate(0.5 - wall * 500.0));\nlet roof = max(abs(hq.x) - (0.155 - hq.y) * 1.25, 0.078 - hq.y);\ng = mix(g, c3 * 0.85, saturate(0.5 - roof * 500.0));\nlet win = sd_box(vec2<f32>(abs(hq.x) - 0.037, hq.y - 0.04), vec2<f32>(0.013, 0.016));\ng += c5 * (saturate(0.5 - win * 600.0) * 0.9 + exp(-max(win, 0.0) * 40.0) * 0.22);\ng = mix(g, c5 * 0.35, saturate(0.5 - sd_box(hq - vec2<f32>(0.0, 0.0), vec2<f32>(0.012, 0.027)) * 600.0));\nlet near = -0.14 + 0.02 * sin(q.x * 11.0) - 0.25 * q.x * q.x;\ng = mix(g, c3 * (0.72 - 1.1 * max(near - q.y, 0.0)), saturate(0.5 + (near - q.y) * 500.0));\nfor (var j = 0; j < 3; j++) {\n    let k = f32(j);\n    let w = rotate(q, 0.25 * sin(t * 0.3 + k) * swirl) * (17.0 - 3.5 * k) + vec2<f32>(sin(t * 0.5 + k * 2.0) * swirl, t * (0.55 + 0.2 * k)) + k * 7.7;\n    let h = hash2(floor(w));\n    g += c3 * (1.0 - smoothstep(0.04, 0.12, length(fract(w) - 0.3 - 0.4 * h))) * step(h.x, 0.42) * 0.6;\n}\n// glass\nlet e = r / R;\ng = mix(g, c2 * 0.55, smoothstep(0.75, 1.0, e) * 0.55);\ng += c3 * exp(-pow(abs(length(q - vec2<f32>(0.02, -0.02)) - R * 0.86) * 42.0, 2.0)) * smoothstep(0.1, 0.9, dot(q / max(r, 0.001), vec2<f32>(-0.7, 0.71))) * 0.5;\ng += c3 * exp(-dot(q - vec2<f32>(-0.14, 0.18), q - vec2<f32>(-0.14, 0.18)) * 420.0) * 0.35;\ncol = mix(col, g, saturate(0.5 - (r - R) * 500.0) * step(-0.302, q.y));\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-67f12e5a1bf13340",
+        "name": "Snow Globe",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "swirl",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "bokeh",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "A snow globe on a wooden table: a red cottage, two pines and snow that never settles.",
+    "id": "snow-globe",
+    "name": "Snow Globe",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "christmas",
+      "winter",
+      "snow"
+    ],
+    "releasePickFrom": "personal:tom-1:snow-globe"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f0b35a",
+        "background": "#231727",
+        "buttonBackground": "#342839",
+        "buttonHover": "#45384a",
+        "buttonText": "#f7f1f3"
+      },
+      "settings": {
+        "background": "#231727"
+      },
+      "shell": {
+        "accent": "#f0b35a",
+        "accentHover": "#fec474",
+        "background": "#180d1c",
+        "backgroundSecondary": "#231727",
+        "border": "#434a5d",
+        "buttonBackground": "#342839",
+        "paneDivider": {
+          "color": "#ba894a",
+          "thickness": 2.0
+        },
+        "textDim": "#afa7ae",
+        "textMain": "#f7f1f3"
+      },
+      "statusBar": {
+        "background": "#231727",
+        "border": "#434a5d",
+        "text": "#afa7ae",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#180d1c",
+        "activeBorder": "#f0b35a",
+        "background": "#231727",
+        "idleBackground": "#231727"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#b4a4ba",
+        "blue": "#daeeff",
+        "brightBlack": "#dcc9e3",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#fff8fa",
+        "brightYellow": "#fff4df",
+        "cyan": "#affbfe",
+        "green": "#bafcb6",
+        "magenta": "#ffe6f6",
+        "red": "#ffe9e5",
+        "white": "#f7f4f5",
+        "yellow": "#fee9be"
+      },
+      "background": "#180d1c",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f7f1f3",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#180d1c",
+        "#3a2140",
+        "#223f58",
+        "#180d1c"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,230 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2c2030",
+        "#8f4a2e",
+        "#d6934f",
+        "#7f7a94",
+        "#f7e0bd"
+      ],
+      "custom": {
+        "expression": "let ro = vec3<f32>(0.3, 1.75, t * 0.05 * travel);\nlet rd = normalize(vec3<f32>(p.x, p.y - 0.12, 1.15));\nvar s = 0.6;\nfor (var i = 0; i < 44; i++) {\n    let q = ro + rd * s;\n    let h = 0.75 * sin(q.x * 0.55 + 0.7 * sin(q.z * 0.32)) * sin(q.z * 0.62) + 0.3 * sin(q.x * 1.25 + q.z * 0.7);\n    s += (q.y - h) * 0.55;\n}\nlet pos = ro + rd * s;\nlet e = 0.02;\nlet hx = 0.75 * sin((pos.x + e) * 0.55 + 0.7 * sin(pos.z * 0.32)) * sin(pos.z * 0.62) + 0.3 * sin((pos.x + e) * 1.25 + pos.z * 0.7);\nlet hz = 0.75 * sin(pos.x * 0.55 + 0.7 * sin((pos.z + e) * 0.32)) * sin((pos.z + e) * 0.62) + 0.3 * sin(pos.x * 1.25 + (pos.z + e) * 0.7);\nlet h0 = 0.75 * sin(pos.x * 0.55 + 0.7 * sin(pos.z * 0.32)) * sin(pos.z * 0.62) + 0.3 * sin(pos.x * 1.25 + pos.z * 0.7);\nlet n = normalize(vec3<f32>(h0 - hx, e, h0 - hz));\nlet sun = clamp(dot(n, normalize(vec3<f32>(-0.75, 0.42, 0.35))), 0.0, 1.0);\nlet sh = shadows * smoothstep(0.42, 0.68, noise(pos.xz * 0.35 + vec2<f32>(t * 0.03, 3.0)));\nlet grass = 0.9 + 0.2 * noise(pos.xz * vec2<f32>(9.0, 9.0));\nvar land = mix(mix(c1, c2, 0.45), c3, sun * (1.0 - 0.7 * sh)) * grass * 0.92;\nlet sky = mix(mix(c5, c3, 0.35) * 0.84, mix(c4, c1, 0.3) * 0.86, smoothstep(0.02, 0.42, p.y - 0.0));\nland = mix(land, mix(c5, c3, 0.4) * 0.72, 1.0 - exp(-s * s * 0.0032));\nlet col = mix(land, sky, smoothstep(17.0, 22.0, s));\nlet final_color = (col) * 0.80;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-351e25fa42b57181",
+        "name": "Copper Hills",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "travel",
+            "value": 1.0
+          },
+          {
+            "max": 1.4,
+            "min": 0.0,
+            "name": "shadows",
+            "value": 0.9
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Smooth rounded hills turn copper as cloud shadows cross them.",
+    "id": "copper-hills",
+    "name": "Copper Hills",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "fall"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#e2a566",
+        "background": "#2f2533",
+        "buttonBackground": "#413646",
+        "buttonHover": "#534757",
+        "buttonText": "#faf3ea"
+      },
+      "settings": {
+        "background": "#2f2533"
+      },
+      "shell": {
+        "accent": "#e2a566",
+        "accentHover": "#f3b576",
+        "background": "#241a28",
+        "backgroundSecondary": "#2f2533",
+        "border": "#52495e",
+        "buttonBackground": "#413646",
+        "paneDivider": {
+          "color": "#966d4d",
+          "thickness": 2.0
+        },
+        "textDim": "#b5adac",
+        "textMain": "#faf3ea"
+      },
+      "statusBar": {
+        "background": "#2f2533",
+        "border": "#52495e",
+        "text": "#b5adac",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#241a28",
+        "activeBorder": "#e2a566",
+        "background": "#2f2533",
+        "idleBackground": "#2f2533"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bdaec4",
+        "blue": "#c5dafe",
+        "brightBlack": "#e4d2eb",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddd8",
+        "brightWhite": "#fdf9f4",
+        "brightYellow": "#fee3af",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc3",
+        "white": "#f4ede4",
+        "yellow": "#fbd387"
+      },
+      "background": "#241a28",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#faf3ea",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#241a28",
+        "#2c2030",
+        "#613124",
+        "#241a28"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

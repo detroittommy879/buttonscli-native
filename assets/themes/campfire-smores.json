@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#101d3c",
+        "#ff8a34",
+        "#ffd878",
+        "#3d6b5c",
+        "#7a4a2c"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c1, c4, .35) * .9, c1 * .62, smoothstep(-.15, .35, p.y));\nlet mw = p.y - .18 + .42 * p.x;\nlet dust = cloud(p * 3.4 + 2.0);\ncol += mix(c1, vec3<f32>(.62, .55, .85), .55) * exp(-mw * mw * 24.0) * dust * .55;\ncol += vec3<f32>(.92, .94, 1.0) * (stars(p * 13.0, t) + .7 * stars(p * 23.0 + 5.0, t) + .5 * stars(p * 38.0 + 9.0, t)) * smoothstep(-.15, .05, p.y) * .95;\nlet flick = .9 + .06 * sin(t * 5.7) + .05 * sin(t * 9.1 + 1.0);\nlet F = vec2<f32>(.0, -.33);\nlet lit = exp(-length((p - F) * vec2<f32>(.75, 1.0)) * 3.1) * flick * fire;\nfor (var i = 0; i < 3; i++) {\n let k = f32(i);\n let s = 13.0 - 3.6 * k;\n let gx = p.x * s + k * .37;\n let h = hash2(vec2<f32>(floor(gx), 4.0 + k * 3.0));\n let base = -.13 - .045 * k;\n let H = (.13 + .09 * k) * (.6 + .65 * h.x) * (.55 + .75 * smoothstep(.12, .6, abs(p.x)));\n let v = (p.y - base) / H;\n let x = abs(fract(gx) - .5 + .14 * (h.y - .5));\n let tier = fract(-v * 5.0);\n let tree = saturate(.5 - (x - .42 * (1.0 - v) * (.62 + .38 * tier)) * 420.0 / s) * step(v, 1.0);\n let tone = mix(mix(c1, c4, .3) * .62, c1 * .34, k * .5) + c2 * lit * .24 * (.4 + .6 * tier);\n col = mix(col, tone, max(tree, step(p.y, base)));\n}\nlet gd = -.235 + .012 * sin(p.x * 5.0) - p.y;\nlet soil = mix(c5, c4, .4) * (.16 + .1 * noise(vec2<f32>(p.x * 34.0, p.y * 80.0)));\ncol = mix(col, soil + c2 * lit * (.42 + .3 * noise(vec2<f32>(p.x * 22.0, p.y * 50.0))), saturate(.5 + gd * 450.0));\nlet T = p - vec2<f32>(.47, -.27);\nlet tent = max(abs(T.x) * .86 + T.y * .62 - .142, -T.y);\nlet flap = max(abs(T.x) * 1.5 + T.y * .62 - .095, -T.y);\nlet fabric = mix(vec3<f32>(.86, .5, .28), c3, exp(-length(T - vec2<f32>(.0, .05)) * 9.0) * .8) * (.52 + .24 * step(T.x, .0) + lit * .5);\ncol += c3 * exp(-max(tent, .0) * 14.0) * .1;\ncol = mix(col, fabric, saturate(.5 - tent * 450.0));\ncol = mix(col, c3 * (.95 - 2.4 * T.y), saturate(.5 - flap * 450.0));\ncol = mix(col, fabric * .7, saturate(.5 - (abs(T.x) - .0022) * 500.0) * step(flap, .0));\nlet q = p - F;\nlet ra = atan2(q.y * 2.6 + .12, q.x) / 6.28318 * 17.0;\nlet rr = length(vec2<f32>(q.x, q.y * 2.6 + .12)) - .17;\nlet stone = max(abs(rr) - .03, (abs(fract(ra) - .5) - .42) * .06);\nlet rock = mix(vec3<f32>(.3, .3, .34), c2, .35 * lit) * (.5 + .35 * hash(vec2<f32>(floor(ra), 1.0)) + .5 * lit);\ncol = mix(col, rock, saturate(.5 - stone * 300.0));\nlet log1 = min(sd_segment(q, vec2<f32>(-.1, -.035), vec2<f32>(.085, .005)), sd_segment(q, vec2<f32>(.1, -.035), vec2<f32>(-.085, .005))) - .0155;\nlet fy = (q.y + .03) / .3;\nlet n = cloud(vec2<f32>(q.x * 8.0, q.y * 5.5 - t * 1.0));\nlet n2 = noise(vec2<f32>(q.x * 19.0 + 3.0, q.y * 13.0 - t * 1.9));\nlet lean = q.x + .1 * (n - .45) * fy;\nlet f = (.72 - fy * .95 - abs(lean) * (6.2 + 4.0 * fy) + (n - .4) * 1.05 + (n2 - .5) * .35) * smoothstep(-.06, .06, fy) * (.6 + .4 * fire);\nvar flame = mix(vec3<f32>(.85, .2, .08), c2, smoothstep(.08, .38, f));\nflame = mix(flame, c3, smoothstep(.36, .72, f));\ncol = mix(col, flame * 1.1, smoothstep(.03, .22, f));\ncol = mix(col, mix(c5 * .4, c2 * .8, smoothstep(-.004, -.014, log1) * .35 + .3 * noise(q * 70.0)), saturate(.5 - log1 * 450.0));\nlet m = vec2<f32>(abs(q.x), q.y);\nlet st = sd_segment(m, vec2<f32>(.33, -.05), vec2<f32>(.105, .075)) - .0028;\ncol = mix(col, c5 * .95, saturate(.5 - st * 500.0));\nlet mq = rotate(m - vec2<f32>(.118, .068), .5);\nlet mm = sd_box(mq, vec2<f32>(.013, .0095)) - .0055;\ncol = mix(col, mix(vec3<f32>(.98, .93, .85), c5, .5 * smoothstep(.005, -.018, mq.x) + .12) * .95, saturate(.5 - mm * 500.0));\nfor (var j = 0; j < 3; j++) {\n let k = f32(j);\n let g = vec2<f32>((q.x + .03 * sin(q.y * 9.0 + t * .8 + k * 2.0)) * (17.0 - 3.0 * k), q.y * (10.0 - 2.0 * k) - t * (.75 + .2 * k)) + k * 5.0;\n let h = hash2(floor(g));\n let r = length(fract(g) - .25 - .5 * h);\n col += mix(c2, c3, h.y) * exp(-r * 17.0) * step(h.x, .42) * exp(-abs(q.x) * (6.0 - 5.0 * saturate(q.y))) * smoothstep(.04, .16, q.y) * exp(-q.y * 1.6) * sparks * 1.2;\n}\nlet final_color = tonemap(col * 1.22);\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(.3, .6, .1)) - .36, .0) * 2.0), strength);",
+        "id": "shader-3e93ab65f9984f20",
+        "name": "Campfire and S'mores",
+        "variables": [
+          {
+            "max": 1.6,
+            "min": 0.3,
+            "name": "fire",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "sparks",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "A crackling campfire, a glowing tent and marshmallows on sticks under a sky full of stars.",
+    "id": "campfire-smores",
+    "name": "Campfire and S'mores",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "summer"
+    ],
+    "releasePickFrom": "personal:tom-1:campfire-smores"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffab5c",
+        "background": "#141b2d",
+        "buttonBackground": "#242c3f",
+        "buttonHover": "#343d51",
+        "buttonText": "#f8f1e6"
+      },
+      "settings": {
+        "background": "#141b2d"
+      },
+      "shell": {
+        "accent": "#ffab5c",
+        "accentHover": "#fec38f",
+        "background": "#0a1122",
+        "backgroundSecondary": "#141b2d",
+        "border": "#394e52",
+        "buttonBackground": "#242c3f",
+        "paneDivider": {
+          "color": "#c2844e",
+          "thickness": 2.0
+        },
+        "textDim": "#aaa8a7",
+        "textMain": "#f8f1e6"
+      },
+      "statusBar": {
+        "background": "#141b2d",
+        "border": "#394e52",
+        "text": "#aaa8a7",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0a1122",
+        "activeBorder": "#ffab5c",
+        "background": "#141b2d",
+        "idleBackground": "#141b2d"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#9aa5bb",
+        "blue": "#d7e5fd",
+        "brightBlack": "#bbc7e2",
+        "brightBlue": "#f0f5fe",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#d8ffd4",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#fdfaf4",
+        "brightYellow": "#fff4e1",
+        "cyan": "#77f9fe",
+        "green": "#b4f5af",
+        "magenta": "#ffdcf3",
+        "red": "#fedcd6",
+        "white": "#f8f5ef",
+        "yellow": "#fde1ac"
+      },
+      "background": "#0a1122",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f8f1e6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0a1122",
+        "#101d3c",
+        "#653004",
+        "#0a1122"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

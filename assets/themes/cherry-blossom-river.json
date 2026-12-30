@@ -1,0 +1,233 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#4a5a96",
+        "#ffb7cf",
+        "#ffe6ea",
+        "#c9434f",
+        "#2f5f73"
+      ],
+      "custom": {
+        "expression": "let hz = -0.14;\nlet water = step(p.y, hz);\nlet y = mix(p.y, 2.0 * hz - p.y, water);\nlet x = p.x + water * 0.007 * sin(p.y * 170.0 + t * 1.1 + 3.0 * sin(p.x * 5.0));\nvar col = mix(mix(c2, c1, 0.42) * 0.85, c1 * 0.72, smoothstep(hz, 0.42, y));\n// one snow-capped mountain and soft hills\nlet mx = abs(x - 0.12);\nlet mt = 0.24 - 0.78 * pow(mx, 0.82) + 0.012 * sin(x * 50.0);\nlet snow = smoothstep(0.0, 0.02, y - 0.11 - 0.022 * sin(x * 42.0) - 0.012 * sin(x * 97.0));\ncol = mix(col, mix(mix(c1, c2, 0.24) * 0.78, c3 * 0.82, snow), saturate(0.5 + (mt - y) * 450.0));\nlet h1 = -0.045 + 0.04 * sin(x * 4.0 + 1.0) + 0.014 * noise(vec2<f32>(x * 34.0, 1.0));\ncol = mix(col, mix(c1, c2, 0.35) * 0.6, saturate(0.5 + (h1 - y) * 450.0));\nlet h2 = -0.095 + 0.022 * sin(x * 6.0 + 3.0) + 0.03 * noise(vec2<f32>(x * 17.0, 5.0));\ncol = mix(col, mix(c2, c4, 0.22) * (0.42 + 0.35 * noise(vec2<f32>(x * 46.0, y * 46.0))), saturate(0.5 + (h2 - y) * 450.0));\n// bridge\nlet b = vec2<f32>(x + 0.12, y - hz);\nlet deck = 0.075 - 0.42 * b.x * b.x;\nvar br = max(abs(b.y - deck) - 0.009, abs(b.x) - 0.42);\nbr = min(br, max(abs(b.y - deck - 0.046) - 0.0045, abs(b.x) - 0.42));\nbr = min(br, max(abs(fract(b.x * 15.0 + 0.5) - 0.5) / 15.0 - 0.0036, max(deck - b.y, b.y - deck - 0.05)));\nbr = min(br, max(abs(abs(b.x) - 0.2) - 0.008, max(b.y - deck, -b.y - 0.01)));\nbr = max(br, abs(b.x) - 0.42);\ncol = mix(col, c4 * (0.62 + 0.25 * step(deck, b.y)), saturate(0.5 - br * 500.0));\n// river\nlet d = hz - p.y;\nlet rip = noise(vec2<f32>(p.x * 5.0 - 0.05 * t, p.y * 70.0 / (1.0 + d * 3.0) + t * 0.12));\ncol = mix(col, mix(col * 0.74, c5 * 0.75, 0.3 + 0.35 * saturate(d * 2.6)) + c3 * pow(rip, 5.0) * 0.4, water);\nlet fl = vec2<f32>(p.x * 13.0 - 0.22 * t * breeze + 1.4 * sin(p.y * 6.0), d * 34.0 / (0.35 + d * 1.6));\nlet fh = hash2(floor(fl));\nlet fq = (fract(fl) - 0.3 - 0.4 * fh) * vec2<f32>(1.0, 0.9);\ncol = mix(col, mix(c2, c3, fh.y) * 0.9, saturate(0.5 - (length(fq) - 0.13) * 14.0) * water * step(fh.x, 0.34 * petals) * smoothstep(0.0, 0.05, d));\n// blossom boughs reaching in from the top\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let sw = 0.006 * sin(t * 0.7 * breeze + k * 2.0 + p.x * 2.0);\n    let yb = 0.41 - 0.055 * k + 0.05 * sin(p.x * (3.4 + k) + k * 2.4) + 0.02 * sin(p.x * 12.0 + k * 4.0) + sw;\n    let bark = abs(p.y - yb) - 0.005 - 0.002 * k;\n    col = mix(col, vec3<f32>(0.2, 0.13, 0.17), saturate(0.5 - bark * 500.0));\n    for (var j = 0; j < 2; j++) {\n        let m = f32(j);\n        let g = vec2<f32>(p.x * (25.0 - 6.0 * m) + k * 3.3, (p.y - yb) * (25.0 - 6.0 * m) + 20.0 * k);\n        let id = floor(g);\n        let h = hash2(id + k * 5.0 + m * 31.0);\n        let q = fract(g) - 0.32 - 0.36 * h;\n        let r = length(q);\n        let f = abs(fract(atan2(q.y, q.x) / 6.28318 * 5.0 + h.x * 4.0) - 0.5) * 2.0;\n        let edge = 0.3 * (0.72 + 0.32 * sqrt(saturate(1.0 - f * f)));\n        let dens = exp(-pow((p.y - yb + 0.012) * 19.0, 2.0)) * (0.55 + 0.75 * noise(vec2<f32>(p.x * 8.0 + k * 5.0, k)));\n        let pet = mix(c4, mix(c2, c3, h.y), smoothstep(0.02, 0.17, r)) * (0.72 + 0.12 * m + 0.05 * k);\n        col = mix(col, pet, saturate(0.5 - (r - edge) * 18.0) * step(h.x, dens));\n    }\n}\nfor (var j = 0; j < 3; j++) {\n    let k = f32(j);\n    let z = 13.0 - 2.8 * k;\n    let g = vec2<f32>(p.x * z - 0.3 * t * breeze + 0.6 * sin(t * 0.6 + p.y * 4.0 + k), p.y * z + t * (0.32 + 0.12 * k)) + k * 7.1;\n    let h = hash2(floor(g));\n    let q = rotate(fract(g) - 0.3 - 0.4 * h, t * 0.9 + h.x * 30.0);\n    let dd = length(q * vec2<f32>(1.0, 1.6 + 0.6 * sin(t * 1.4 + h.y * 20.0))) - 0.07;\n    col = mix(col, mix(c2, c3, h.y) * 0.95, saturate(0.5 - dd * 26.0) * step(h.x, 0.22 * petals) * (1.0 - water * 0.6));\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-ec80e8d20f46d8e2",
+        "name": "Cherry Blossom River",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "petals",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.45
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Petals fall past a red footbridge and float away on a slow river.",
+    "id": "cherry-blossom-river",
+    "name": "Cherry Blossom River",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "spring",
+      "water",
+      "land"
+    ],
+    "releasePickFrom": "personal:tom-1:cherry-blossom-river"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffb7cf",
+        "background": "#212744",
+        "buttonBackground": "#323958",
+        "buttonHover": "#434a6a",
+        "buttonText": "#fdf5f7"
+      },
+      "settings": {
+        "background": "#212744"
+      },
+      "shell": {
+        "accent": "#ffb7cf",
+        "accentHover": "#fed1df",
+        "background": "#171c38",
+        "backgroundSecondary": "#212744",
+        "border": "#43566d",
+        "buttonBackground": "#323958",
+        "paneDivider": {
+          "color": "#c590a9",
+          "thickness": 2.0
+        },
+        "textDim": "#b2afba",
+        "textMain": "#fdf5f7"
+      },
+      "statusBar": {
+        "background": "#212744",
+        "border": "#43566d",
+        "text": "#b2afba",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#171c38",
+        "activeBorder": "#ffb7cf",
+        "background": "#212744",
+        "idleBackground": "#212744"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#bdc3db",
+        "blue": "#f0f5fe",
+        "brightBlack": "#e9eefe",
+        "brightBlue": "#f0f5ff",
+        "brightCyan": "#e6f9ff",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fff0fb",
+        "brightRed": "#fff2f1",
+        "brightWhite": "#fff8fa",
+        "brightYellow": "#fff3e3",
+        "cyan": "#e5f9ff",
+        "green": "#e5fde3",
+        "magenta": "#fff0fb",
+        "red": "#fff2f1",
+        "white": "#f8f4f5",
+        "yellow": "#fef3e4"
+      },
+      "background": "#171c38",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fdf5f7",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#171c38",
+        "#2e3b74",
+        "#593249",
+        "#171c38"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

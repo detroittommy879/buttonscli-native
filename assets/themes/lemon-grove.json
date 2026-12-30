@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#17427a",
+        "#ffd23f",
+        "#3f8f4f",
+        "#f7f8f2",
+        "#2f6fb5"
+      ],
+      "custom": {
+        "expression": "// painted tiles\nlet tg = p * 5.2;\nlet ti = floor(tg);\nlet tq = fract(tg) - 0.5;\nlet ta = abs(tq);\nlet grout = smoothstep(0.485, 0.47, max(ta.x, ta.y));\nlet arcs = abs(length(0.5 - ta) - 0.36) - 0.02;\nlet flower = length(tq) - 0.13 - 0.06 * cos(atan2(tq.y, tq.x) * 8.0);\nlet dia = abs(ta.x + ta.y - 0.36) - 0.013;\nvar tile = c1 * (0.62 + 0.1 * hash(ti));\ntile = mix(tile, mix(c5, c4, 0.24) * 0.62, saturate(0.5 - min(arcs, dia) * 80.0));\ntile = mix(tile, mix(c5, c4, 0.35) * 0.62, saturate(0.5 - flower * 80.0));\ntile = mix(tile, c2 * 0.55, saturate(0.5 - (length(tq) - 0.05) * 80.0));\nvar col = mix(c1 * 0.38, tile, grout) * (1.02 - 0.35 * min(dot(p, p), 0.8));\ncol *= 0.82;\nfor (var i = 0; i < 2; i++) {\n    let k = f32(i);\n    let s = 2.75 - 0.6 * k;\n    let g = vec2<f32>(p.x * s + 0.5 * k, p.y * s + 0.35 + 0.5 * k);\n    let id = floor(g);\n    let h = hash2(id + 7.0 + k * 13.0);\n    let sway = 0.045 * sin(t * 0.55 * breeze + h.x * 20.0);\n    let c = fract(g) - 0.5 - (h - 0.5) * 0.16;\n    let aa = 420.0 / s;\n    let near = 0.72 + 0.26 * k;\n    let base = h.y * 6.28318;\n    let here = step(0.24, h.x);\n    // drop shadow keeps the fruit lifted off the wall\n    col *= 1.0 - 0.36 * exp(-max(length(c - vec2<f32>(0.03, -0.05)) - 0.2, 0.0) * 11.0) * here;\n    for (var j = 0; j < 5; j++) {\n        let m = f32(j);\n        let a = base + m * 1.2566 + 0.35 * sin(m * 4.0 + h.x * 9.0) + sway * (1.0 + 0.4 * m);\n        let q = rotate(c, -a) - vec2<f32>(0.235, 0.0);\n        let v = (q.x + 0.19) / 0.38;\n        let w = 0.082 * sqrt(saturate(v * (1.0 - v) * 4.0)) * (1.12 - 0.45 * v);\n        let leaf = max(abs(q.y) - w, abs(q.x) - 0.19);\n        let rib = exp(-abs(q.y) * 130.0) + 0.5 * smoothstep(0.4, 0.5, abs(fract(q.x * 22.0 - abs(q.y) * 13.0) - 0.5));\n        let tone = c3 * (0.52 + 0.3 * step(0.0, q.y) + 0.24 * rib) + c4 * 0.16 * shine * exp(-pow((q.y - 0.028) * 48.0, 2.0)) * v;\n        col = mix(col, tone * near, saturate(0.5 - leaf * aa) * here);\n    }\n    // two lemons, sometimes one, and a blossom\n    for (var j = 0; j < 2; j++) {\n        let m = f32(j);\n        let off = vec2<f32>(cos(base + 0.8 + m * 2.5), sin(base + 0.8 + m * 2.5)) * 0.115;\n        let q = rotate(c - off, 1.3 * (h.x - 0.5) + m * 1.1 + base * 0.4 + sway * 2.0);\n        let e = q / vec2<f32>(0.162, 0.124);\n        let r = length(e);\n        let nip = length((q - vec2<f32>(0.165, 0.0)) * vec2<f32>(0.75, 1.0)) - 0.027;\n        let d = smin((r - 1.0) * 0.124, nip, 0.045);\n        let li = rotate(e, -(1.3 * (h.x - 0.5) + m * 1.1 + base * 0.4 + sway * 2.0));\n        var peel = mix(c2, vec3<f32>(0.86, 0.52, 0.1), 0.45 * saturate(0.35 * r * r - 0.42 * dot(li, vec2<f32>(-0.55, 0.7)) + 0.12));\n        peel *= 0.72 + 0.3 * saturate(0.6 + dot(li, vec2<f32>(-0.4, 0.5))) - 0.05 * step(0.62, noise(q * 120.0));\n        let hi = li - vec2<f32>(-0.32, 0.42);\n        peel += c4 * exp(-dot(hi, hi) * 11.0) * 0.26 * shine;\n        col = mix(col, peel * near, saturate(0.5 - d * aa) * here * step(0.42 * m, h.y));\n    }\n    let bq = c + vec2<f32>(cos(base + 1.9), sin(base + 1.9)) * 0.15;\n    let br = length(bq);\n    let f = abs(fract(atan2(bq.y, bq.x) / 6.28318 * 5.0 + h.x) - 0.5) * 2.0;\n    let pet = br - 0.082 * (1.0 - 0.52 * f * f);\n    col = mix(col, c4 * (0.62 + 3.4 * br) * (1.0 - 0.2 * exp(-(1.0 - f) * 5.0)) * near * 0.92, saturate(0.5 - pet * aa) * here);\n    col = mix(col, c2 * near, saturate(0.5 - (abs(br - 0.02) - 0.008) * aa) * here);\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-4ead61d739d5be0d",
+        "name": "Lemon Grove",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "breeze",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "shine",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.45
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Plump lemons, white blossoms and glossy leaves over Mediterranean blue tile.",
+    "id": "lemon-grove",
+    "name": "Lemon Grove",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "cozy"
+    ],
+    "releasePickFrom": "personal:tom-1:lemon-grove"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffdb5c",
+        "background": "#152a48",
+        "buttonBackground": "#263d5c",
+        "buttonHover": "#374e6f",
+        "buttonText": "#f9faf0"
+      },
+      "settings": {
+        "background": "#152a48"
+      },
+      "shell": {
+        "accent": "#ffdb5c",
+        "accentHover": "#feeeb8",
+        "background": "#0a1f3c",
+        "backgroundSecondary": "#152a48",
+        "border": "#35547a",
+        "buttonBackground": "#263d5c",
+        "paneDivider": {
+          "color": "#c2ac54",
+          "thickness": 2.0
+        },
+        "textDim": "#abb3b7",
+        "textMain": "#f9faf0"
+      },
+      "statusBar": {
+        "background": "#152a48",
+        "border": "#35547a",
+        "text": "#abb3b7",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0a1f3c",
+        "activeBorder": "#ffdb5c",
+        "background": "#152a48",
+        "idleBackground": "#152a48"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#b3c2d8",
+        "blue": "#edf7ff",
+        "brightBlack": "#dbe9fe",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#d9fdff",
+        "brightGreen": "#e4fee2",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#fafbf5",
+        "brightYellow": "#fef4dd",
+        "cyan": "#d9fdff",
+        "green": "#e2fee0",
+        "magenta": "#fff0f9",
+        "red": "#fff2ef",
+        "white": "#f5f6f1",
+        "yellow": "#fef4dd"
+      },
+      "background": "#0a1f3c",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f9faf0",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0a1f3c",
+        "#113c74",
+        "#4b3e00",
+        "#0a1f3c"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#233048",
+        "#5a6b8c",
+        "#f0b48c",
+        "#a78fa0",
+        "#fbe9d6"
+      ],
+      "custom": {
+        "expression": "let hz = -0.08;\nlet d = max(hz - p.y, 0.0);\nlet mir = step(p.y, hz);\nlet rz = 0.12 / (d + 0.01);\nlet rip = mir * ripple * (noise(vec2<f32>(p.x * 4.0, rz * 6.0 + t * 0.2)) - 0.5) * smoothstep(0.0, 0.3, d);\nlet s = vec2<f32>(p.x + rip * 0.03, abs(p.y - hz) + rip * 0.05);\nvar col = mix(mix(c3, c5, 0.2) * 0.84, mix(c4, c2, 0.45) * 0.84, smoothstep(0.0, 0.3, s.y));\ncol = mix(col, c1 * 1.05, smoothstep(0.25, 0.62, s.y));\ncol += c3 * 0.3 * exp(-length((s - vec2<f32>(0.3, 0.1)) * vec2<f32>(1.0, 1.4)) * 5.0);\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i) / 2.0;\n    let x = s.x * (1.6 - 0.4 * k) + f32(i) * 4.1 + 1.0;\n    let y = 0.17 - 0.06 * f32(i) + (0.15 - 0.03 * k) * (noise(vec2<f32>(x * 1.7, f32(i))) - 0.5) + 0.02 * k * noise(vec2<f32>(x * 24.0, 2.0));\n    let body = mix(mix(c4, c3, 0.3) * 0.72, c1 * 0.85, k * 0.85);\n    col = mix(col, mix(body, mix(c3, c4, 0.5) * 0.78, 0.5 * mist * exp(-s.y * 15.0)), 1.0 - smoothstep(y - 0.002, y + 0.002, s.y));\n}\ncol = mix(col, col * 0.7 + c1 * 0.1, mir);\nlet f = cloud(vec2<f32>(p.x * 1.7 + t * 0.028, p.y * 9.0 + t * 0.006));\ncol = mix(col, mix(c5, c3, 0.4) * 0.74, mist * 0.62 * smoothstep(0.35, 0.75, f) * exp(-pow(abs((p.y - hz - 0.005) * 11.0), 2.0)));\nlet final_color = col;\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-3475a1dbc290eb70",
+        "name": "Lake at Sunrise",
+        "variables": [
+          {
+            "max": 1.4,
+            "min": 0.0,
+            "name": "mist",
+            "value": 0.9
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "ripple",
+            "value": 0.7
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.4
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-26T00:45:00.000Z",
+    "description": "Mist lifts off a mirror-still lake as the hills turn apricot.",
+    "id": "lake-at-sunrise",
+    "name": "Lake at Sunrise",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-26T00:45:00.000Z",
+    "set": "Quiet Hours",
+    "topics": [
+      "summer",
+      "water"
+    ]
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f3c4a2",
+        "background": "#283349",
+        "buttonBackground": "#3a465d",
+        "buttonHover": "#4b586f",
+        "buttonText": "#f9f4ef"
+      },
+      "settings": {
+        "background": "#283349"
+      },
+      "shell": {
+        "accent": "#f3c4a2",
+        "accentHover": "#fdd7bb",
+        "background": "#1d283d",
+        "backgroundSecondary": "#283349",
+        "border": "#4c5974",
+        "buttonBackground": "#3a465d",
+        "paneDivider": {
+          "color": "#9d867a",
+          "thickness": 2.0
+        },
+        "textDim": "#b2b2b7",
+        "textMain": "#f9f4ef"
+      },
+      "statusBar": {
+        "background": "#283349",
+        "border": "#4c5974",
+        "text": "#b2b2b7",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#1d283d",
+        "activeBorder": "#f3c4a2",
+        "background": "#283349",
+        "idleBackground": "#283349"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#a5b2c8",
+        "blue": "#c5dafe",
+        "brightBlack": "#cad8f3",
+        "brightBlue": "#d9e7fe",
+        "brightCyan": "#a1f8fb",
+        "brightGreen": "#c6f5c2",
+        "brightMagenta": "#fedaf2",
+        "brightRed": "#ffddd9",
+        "brightWhite": "#fef9f5",
+        "brightYellow": "#ffe2af",
+        "cyan": "#7beef3",
+        "green": "#b0ebac",
+        "magenta": "#fdc6ea",
+        "red": "#fecbc4",
+        "white": "#f2ede8",
+        "yellow": "#fcd387"
+      },
+      "background": "#1d283d",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f9f4ef",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#1d283d",
+        "#233048",
+        "#303e59",
+        "#1d283d"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

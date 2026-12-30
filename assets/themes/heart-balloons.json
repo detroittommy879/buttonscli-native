@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#7a2f55",
+        "#ff5c7f",
+        "#ffb3c4",
+        "#fff0ee",
+        "#c23b6a"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c1, c3, 0.26), c1 * 0.62, smoothstep(-0.5, 0.45, p.y));\nlet n = cloud(vec2<f32>(p.x * 1.7 + 0.02 * t, p.y * 3.4 - 0.015 * t));\ncol = mix(col, mix(c3, c1, 0.42) * 0.85, smoothstep(0.46, 0.76, n) * 0.55);\nlet bk = p * 3.0 + vec2<f32>(0.0, -0.03 * t);\nlet bh = hash2(floor(bk));\ncol += c3 * (1.0 - smoothstep(0.12, 0.26, length(fract(bk) - 0.3 - 0.4 * bh))) * 0.07;\nfor (var i = 0; i < 4; i++) {\n    let k = f32(i);\n    let s = 5.4 - 1.05 * k;\n    let near = 0.42 + 0.19 * k;\n    let gx = p.x * s + k * 0.41 + 0.5;\n    let lane = hash(vec2<f32>(floor(gx), 7.0 + k));\n    let g = vec2<f32>(gx, p.y * s * 0.62 - t * (0.055 + 0.022 * k + 0.02 * lane) * rise + lane * 9.0);\n    let id = floor(g);\n    let h = hash2(id + k * 13.0);\n    let here = step(0.3, h.x);\n    let sway = 0.05 * sin(t * 0.6 + h.y * 20.0);\n    var q = vec2<f32>(fract(g.x) - 0.5 - sway - 0.1 * (h.y - 0.5), (fract(g.y) - 0.66) / 0.62);\n    let aa = 420.0 / s;\n    let cord = abs(q.x + 0.022 * sin(q.y * 11.0 + t * 0.9 + h.x * 9.0) * saturate(-q.y - 0.22)) - 0.004;\n    col = mix(col, c4 * 0.6 * near, saturate(0.5 - cord * aa) * step(-0.95, q.y) * step(q.y, -0.2) * here * 0.7);\n    q = rotate(q, 0.13 * sin(t * 0.6 + h.y * 20.0 + 0.7) + 0.25 * (h.x - 0.65));\n    let u = vec2<f32>(abs(q.x), q.y + 0.24) / 0.43;\n    // heart distance\n    let d1 = length(u - vec2<f32>(0.25, 0.75)) - 0.35355;\n    let w = u - 0.5 * max(u.x + u.y, 0.0);\n    let d2 = sqrt(min(dot(u - vec2<f32>(0.0, 1.0), u - vec2<f32>(0.0, 1.0)), dot(w, w))) * sign(u.x - u.y);\n    let d = select(d2, d1, u.y + u.x > 1.0) * 0.43;\n    let pick = fract(h.y * 3.0 + id.x * 0.37);\n    let tint = mix(mix(c2, c5, step(0.42, pick)), mix(c3, c4, 0.25), step(0.74, pick));\n    let depth = saturate(-d * 9.0);\n    let v = q - vec2<f32>(0.0, 0.02);\n    var foil = tint * (0.5 + 0.42 * sqrt(depth)) * (0.86 + 0.5 * dot(v, vec2<f32>(-0.55, 0.95)));\n    let hi = rotate(v - vec2<f32>(-0.095, 0.09), 0.7) * vec2<f32>(1.0, 2.3);\n    foil += c4 * exp(-dot(hi, hi) * 330.0) * 0.6 * shine;\n    foil += c4 * smoothstep(0.022, 0.0, abs(d + 0.024)) * smoothstep(0.0, 0.2, v.x - v.y) * 0.16 * shine;\n    foil += c3 * exp(-dot(v - vec2<f32>(0.09, -0.02), v - vec2<f32>(0.09, -0.02)) * 90.0) * 0.12;\n    let knot = max(abs(q.x) - 0.014 - 0.5 * max(-q.y - 0.24, 0.0), abs(q.y + 0.25) - 0.017);\n    col = mix(col, tint * 0.6 * near, saturate(0.5 - knot * aa) * here);\n    col = mix(col, foil * near, saturate(0.5 - d * aa) * here);\n}\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-7c9885196ed17749",
+        "name": "Heart Balloons",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "rise",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "shine",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Shiny heart balloons rise slowly through rose-colored clouds.",
+    "id": "heart-balloons",
+    "name": "Heart Balloons",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "valentines"
+    ],
+    "releasePickFrom": "personal:tom-1:heart-balloons"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ff8ea6",
+        "background": "#361a2b",
+        "buttonBackground": "#492b3d",
+        "buttonHover": "#5b3c4e",
+        "buttonText": "#fff3f3"
+      },
+      "settings": {
+        "background": "#361a2b"
+      },
+      "shell": {
+        "accent": "#ff8ea6",
+        "accentHover": "#fcacba",
+        "background": "#2a0f20",
+        "backgroundSecondary": "#361a2b",
+        "border": "#6e4b4c",
+        "buttonBackground": "#492b3d",
+        "paneDivider": {
+          "color": "#ca6e84",
+          "thickness": 2.0
+        },
+        "textDim": "#bba9af",
+        "textMain": "#fff3f3"
+      },
+      "statusBar": {
+        "background": "#361a2b",
+        "border": "#6e4b4c",
+        "text": "#bba9af",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#2a0f20",
+        "activeBorder": "#ff8ea6",
+        "background": "#361a2b",
+        "idleBackground": "#361a2b"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#c8afbd",
+        "blue": "#f0f5fe",
+        "brightBlack": "#f2d4e5",
+        "brightBlue": "#f0f5ff",
+        "brightCyan": "#e6f9ff",
+        "brightGreen": "#e8fce7",
+        "brightMagenta": "#fff0fb",
+        "brightRed": "#fff2f1",
+        "brightWhite": "#fff8f8",
+        "brightYellow": "#fff3e3",
+        "cyan": "#e5f9ff",
+        "green": "#e5fde3",
+        "magenta": "#fff0fb",
+        "red": "#fff2f1",
+        "white": "#f9f3f3",
+        "yellow": "#fef3e4"
+      },
+      "background": "#2a0f20",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fff3f3",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#2a0f20",
+        "#6a2147",
+        "#7e0433",
+        "#2a0f20"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

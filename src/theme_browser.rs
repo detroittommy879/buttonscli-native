@@ -9,12 +9,16 @@ pub(crate) enum ThemeSort {
     NameDescending,
     FavoritesFirst,
     NativeVersion,
+    NewestFirst,
+    OldestFirst,
 }
 
 impl ThemeSort {
-    pub(crate) const ALL: [Self; 4] = [
+    pub(crate) const ALL: [Self; 6] = [
         Self::Name,
         Self::NameDescending,
+        Self::NewestFirst,
+        Self::OldestFirst,
         Self::FavoritesFirst,
         Self::NativeVersion,
     ];
@@ -23,6 +27,8 @@ impl ThemeSort {
         match self {
             Self::Name => crate::i18n::key("Name A–Z"),
             Self::NameDescending => crate::i18n::key("Name Z–A"),
+            Self::NewestFirst => crate::i18n::key("Newest first"),
+            Self::OldestFirst => crate::i18n::key("Oldest first"),
             Self::FavoritesFirst => crate::i18n::key("Favorites first"),
             Self::NativeVersion => crate::i18n::key("Native version (newest first)"),
         }
@@ -143,6 +149,14 @@ pub(crate) fn matches(
         match sort {
             ThemeSort::Name => name_order(),
             ThemeSort::NameDescending => name_order().reverse(),
+            ThemeSort::NewestFirst => b.saved_at.cmp(&a.saved_at).then_with(name_order),
+            // Themes without a date go last in both directions.
+            ThemeSort::OldestFirst => a
+                .saved_at
+                .is_none()
+                .cmp(&b.saved_at.is_none())
+                .then_with(|| a.saved_at.cmp(&b.saved_at))
+                .then_with(name_order),
             ThemeSort::FavoritesFirst => favorites
                 .contains(&b.id)
                 .cmp(&favorites.contains(&a.id))
@@ -237,5 +251,12 @@ mod tests {
             &[],
         );
         assert_eq!(ascending.into_iter().rev().collect::<Vec<_>>(), descending);
+        let mut dated = themes[..3].to_vec();
+        dated[0].saved_at = Some("2026-10-07T19:10:00.000Z".into());
+        dated[1].saved_at = None;
+        dated[2].saved_at = Some("2026-12-26T00:45:00.000Z".into());
+        let by = |sort| matches(&dated, "", ThemeCollection::All, sort, &[]);
+        assert_eq!(by(ThemeSort::NewestFirst), [2, 0, 1]);
+        assert_eq!(by(ThemeSort::OldestFirst), [0, 2, 1]);
     }
 }

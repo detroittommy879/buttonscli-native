@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2f7d43",
+        "#3f9a52",
+        "#f4f7ee",
+        "#1d2430",
+        "#ffb347"
+      ],
+      "custom": {
+        "expression": "// mown stripes, blades of grass and a few worn patches\nlet band = p.x * 5.5 + 0.5;\nlet soft = smoothstep(-0.12, 0.12, sin(band * 3.14159));\nlet blades = noise(vec2<f32>(p.x * 150.0, p.y * 46.0)) * 0.6 + noise(vec2<f32>(p.x * 60.0 + 9.0, p.y * 210.0)) * 0.4;\nlet lush = cloud(p * 3.0 + 4.0);\nvar col = mix(c1, c2, 0.5 + (soft - 0.5) * 0.9 * stripes) * (0.5 + 0.17 * blades + 0.18 * lush);\nlet worn = smoothstep(0.62, 0.78, cloud(p * vec2<f32>(2.2, 3.0) + 11.0));\ncol = mix(col, vec3<f32>(0.5, 0.42, 0.26) * (0.5 + 0.3 * blades), worn * 0.32);\nlet shade = smoothstep(0.4, 0.75, cloud(vec2<f32>(p.x * 1.1 - 0.02 * t, p.y * 1.3 + 0.01 * t)));\ncol *= 1.0 - 0.24 * shade;\n// chalk: halfway line, center circle, boxes and corner arcs\nlet chalk = 0.74 + 0.3 * noise(p * 95.0) - 0.22 * worn;\nlet W = 0.0058;\nvar ln = abs(p.x) - W;\nln = min(ln, abs(length(p) - 0.165) - W);\nln = min(ln, length(p) - 0.0125);\nln = min(ln, abs(abs(p.y) - 0.455) - W);\nlet bx = abs(p.x) - 0.92;\nln = min(ln, max(abs(sd_box(vec2<f32>(bx, p.y), vec2<f32>(0.25, 0.25))) - W, -0.0 - 1.0));\nln = min(ln, max(abs(sd_box(vec2<f32>(bx, p.y), vec2<f32>(0.12, 0.13))) - W, -1.0));\nln = min(ln, max(abs(length(vec2<f32>(bx + 0.17, p.y)) - 0.13) - W, abs(p.x) - 0.67));\nln = max(ln, abs(p.y) - 0.455 - W);\ncol = mix(col, c3 * chalk, saturate(0.5 - ln * 420.0) * 0.86);\n// orange cones in a zigzag drill\nfor (var i = 0; i < 6; i++) {\n    let k = f32(i);\n    let c = vec2<f32>(-0.55 + 0.22 * k, -0.3 + 0.055 * (1.0 - 4.0 * fract(k * 0.5)));\n    let q = p - c;\n    let sh = length((q - vec2<f32>(0.012, -0.012)) * vec2<f32>(0.9, 1.0)) - 0.022;\n    col *= 1.0 - 0.4 * saturate(0.5 - sh * 90.0);\n    let r = length(q);\n    let cone = c5 * (0.72 + 0.35 * dot(q / 0.022, vec2<f32>(-0.5, 0.6))) * (1.0 - 0.25 * step(abs(r - 0.013), 0.002));\n    col = mix(col, cone, saturate(0.5 - (r - 0.021) * 500.0));\n    col = mix(col, c1 * 0.4, saturate(0.5 - (r - 0.0055) * 500.0));\n}\n// the ball follows a lazy loop and really rolls\nlet s = t * 0.17 * play;\nlet b = vec2<f32>(0.52 * sin(s), 0.24 * sin(s * 2.0 + 0.4) + 0.05);\nlet vel = vec2<f32>(0.52 * cos(s), 0.48 * cos(s * 2.0 + 0.4));\nlet dir = vel / max(length(vel), 0.001);\nlet q = p - b;\nlet R = 0.056;\nlet shd = length((q - vec2<f32>(0.022, -0.026)) * vec2<f32>(0.95, 1.05)) - R;\ncol *= 1.0 - 0.5 * smoothstep(0.02, -0.02, shd);\nlet e = q / R;\nlet r2 = dot(e, e);\nlet z = sqrt(saturate(1.0 - r2));\nlet al = dot(e, dir);\nlet ac = dot(e, vec2<f32>(-dir.y, dir.x));\nlet roll = s * 9.0;\nlet n = vec3<f32>(al * cos(roll) - z * sin(roll), ac, al * sin(roll) + z * cos(roll));\n// dark patches around the twelve corners of an icosahedron\nlet g = 0.5257;\nlet h = 0.8507;\nlet m = abs(n);\nlet near = max(max(m.x * g + m.y * h, m.y * g + m.z * h), m.z * g + m.x * h);\nlet patch_d = 0.925 - near;\nlet seam = abs(near - 0.862) - 0.004;\nlet hx = max(max(m.x, m.y), max(m.z, (m.x + m.y + m.z) * 0.57735));\nvar ball = mix(c3, c4, saturate(0.5 - patch_d * 42.0));\nball = mix(ball, c4 * 1.6, saturate(0.5 - seam * 42.0) * step(0.0, patch_d) * 0.4 * smoothstep(0.98, 0.9, hx));\nball *= 0.5 + 0.55 * saturate(dot(vec3<f32>(e, z), vec3<f32>(-0.42, 0.52, 0.74)));\ncol = mix(col, ball, saturate(0.5 - (length(q) - R) * 500.0));\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-ed4679123bf516b7",
+        "name": "Soccer Saturday",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "play",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "stripes",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.3
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "A striped green field from above, with a ball rolling between the chalk lines.",
+    "id": "soccer-saturday",
+    "name": "Soccer Saturday",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "cozy"
+    ],
+    "releasePickFrom": "personal:tom-1:soccer-saturday"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ffc45e",
+        "background": "#192f22",
+        "buttonBackground": "#2b4133",
+        "buttonHover": "#3c5344",
+        "buttonText": "#f7fbef"
+      },
+      "settings": {
+        "background": "#192f22"
+      },
+      "shell": {
+        "accent": "#ffc45e",
+        "accentHover": "#fddaa2",
+        "background": "#0e2417",
+        "backgroundSecondary": "#192f22",
+        "border": "#376043",
+        "buttonBackground": "#2b4133",
+        "paneDivider": {
+          "color": "#c39c4c",
+          "thickness": 2.0
+        },
+        "textDim": "#acb6a9",
+        "textMain": "#f7fbef"
+      },
+      "statusBar": {
+        "background": "#192f22",
+        "border": "#376043",
+        "text": "#acb6a9",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#0e2417",
+        "activeBorder": "#ffc45e",
+        "background": "#192f22",
+        "idleBackground": "#192f22"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#91a898",
+        "blue": "#c9e6fd",
+        "brightBlack": "#b0ccb9",
+        "brightBlue": "#edf7ff",
+        "brightCyan": "#cafdff",
+        "brightGreen": "#d8ffd4",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2ef",
+        "brightWhite": "#f9fbf5",
+        "brightYellow": "#fef4df",
+        "cyan": "#77f9fe",
+        "green": "#b4f5af",
+        "magenta": "#ffd7f1",
+        "red": "#fedcd5",
+        "white": "#f4f6f0",
+        "yellow": "#fde1a7"
+      },
+      "background": "#0e2417",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f7fbef",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#0e2417",
+        "#004a1b",
+        "#02481a",
+        "#0e2417"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

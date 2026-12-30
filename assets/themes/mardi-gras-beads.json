@@ -1,0 +1,231 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#3b1666",
+        "#8a3fd1",
+        "#23a05a",
+        "#f2bd3a",
+        "#1a0b33"
+      ],
+      "custom": {
+        "expression": "var col = mix(c1 * 0.95, c5, smoothstep(-0.1, 0.75, length(p * vec2<f32>(0.7, 1.0))));\n// fleur-de-lis repeat\nlet g = p * 4.4;\nlet row = floor(g.y);\nlet gx = g.x + 0.5 * fract(row * 0.5) * 2.0;\nlet q = vec2<f32>(abs(fract(gx) - 0.5), fract(g.y) - 0.5);\nlet v = (q.y + 0.1) / 0.42;\nvar lis = q.x - 0.075 * sin(saturate(v) * 3.14159) * (1.15 - 0.5 * v);\nlis = max(lis, max(-q.y - 0.1, q.y - 0.32));\nlet curl = abs(length(q - vec2<f32>(0.135, 0.035)) - 0.075) - 0.03 * (0.5 + 0.9 * smoothstep(-0.1, 0.12, q.y));\nlis = min(lis, max(curl, 0.02 - q.y - 0.5 * max(0.1 - q.x, 0.0)));\nlis = min(lis, max(q.x - 0.13, abs(q.y + 0.07) - 0.018));\nlis = min(lis, max(q.x - 0.03 - 0.2 * max(-q.y - 0.1, 0.0), abs(q.y + 0.17) - 0.09));\nlet sheen = 0.5 + 0.5 * sin(p.x * 3.0 + p.y * 2.0 - 0.3 * t);\ncol = mix(col, mix(c1, c4, 0.24 + 0.14 * sheen) * 0.85, saturate(0.5 - lis * 90.0));\n// draped strings of beads\nfor (var i = 0; i < 9; i++) {\n    let k = f32(i);\n    let near = 0.5 + 0.5 * k / 8.0;\n    let cx = (fract(k * 0.618 + 0.13) - 0.5) * 1.5;\n    let wd = 0.3 + 0.2 * fract(k * 0.37);\n    let depth = 0.42 + 0.5 * fract(k * 0.73 + 0.2);\n    let sw = 0.018 * swing * sin(t * 0.55 + k * 1.9);\n    let x = (p.x - cx - sw * (0.6 - p.y)) / wd;\n    let xx = fract(x * 0.25 + 0.5) * 4.0 - 2.0;\n    // a hanging loop: solve for the angle around it\n    let y = (0.56 - p.y) / depth;\n    let e = vec2<f32>(xx, y);\n    let rr = length(e);\n    let th = atan2(e.x, e.y);\n    let size = 0.0125 + 0.0065 * fract(k * 0.29) + 0.002 * k * 0.5;\n    let per = 0.78 * (wd + depth);\n    let n = floor(per * 1.57 / (size * 2.1));\n    let u = th / 1.5708 * n;\n    let id = floor(u);\n    let bt = (id + 0.5) / n * 1.5708;\n    let c = vec2<f32>(sin(bt) * wd, cos(bt) * depth);\n    let d = vec2<f32>(xx * wd, y * depth) - c;\n    let r = length(d) / size;\n    let nn = d / size * vec2<f32>(1.0, -1.0);\n    let c3k = fract(k * 0.334 + 0.05);\n    let alt = step(0.5, fract(id * 0.5)) * step(0.72, fract(k * 0.41));\n    let tint = mix(mix(mix(c2, c3, step(0.33, c3k)), c4, step(0.66, c3k)), c4, alt);\n    var bead = tint * (0.34 + 0.6 * saturate(0.55 + dot(nn, vec2<f32>(-0.45, 0.5)))) * (1.0 - 0.35 * r * r);\n    let hi = nn - vec2<f32>(-0.36, 0.4);\n    bead += vec3<f32>(1.0, 0.97, 0.92) * exp(-dot(hi, hi) * 16.0) * 0.72 * shine;\n    bead += tint * 0.3 * exp(-dot(nn + hi * 0.0 - vec2<f32>(0.42, -0.45), nn - vec2<f32>(0.42, -0.45)) * 9.0);\n    let on = step(0.0, y) * saturate((1.0 - r) * size * 500.0 + 0.5);\n    let shadow = exp(-abs(rr - 1.0) * 26.0) * step(0.0, y);\n    col *= 1.0 - 0.28 * shadow * (1.0 - on);\n    col = mix(col, bead * near, on);\n}\nlet sg = p * 15.0;\nlet sh = hash2(floor(sg));\ncol += c4 * exp(-length(fract(sg) - 0.25 - 0.5 * sh) * 24.0) * step(sh.x, 0.14) * pow(0.5 + 0.5 * sin(t * 1.5 + sh.y * 40.0), 4.0) * shine;\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-b2a271d5ed184a0c",
+        "name": "Mardi Gras Beads",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "swing",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.2,
+            "name": "shine",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Shiny purple, green and gold beads drape over a fleur-de-lis wallpaper.",
+    "id": "mardi-gras-beads",
+    "name": "Mardi Gras Beads",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "world-holidays"
+    ],
+    "releasePickFrom": "personal:tom-1:mardi-gras-beads"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#f5c451",
+        "background": "#201536",
+        "buttonBackground": "#312649",
+        "buttonHover": "#42375b",
+        "buttonText": "#faf3ff"
+      },
+      "settings": {
+        "background": "#201536"
+      },
+      "shell": {
+        "accent": "#f5c451",
+        "accentHover": "#fed681",
+        "background": "#160a2a",
+        "backgroundSecondary": "#201536",
+        "border": "#324c4e",
+        "buttonBackground": "#312649",
+        "paneDivider": {
+          "color": "#bd9647",
+          "thickness": 2.0
+        },
+        "textDim": "#b0a8bb",
+        "textMain": "#faf3ff"
+      },
+      "statusBar": {
+        "background": "#201536",
+        "border": "#324c4e",
+        "text": "#b0a8bb",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#160a2a",
+        "activeBorder": "#f5c451",
+        "background": "#201536",
+        "idleBackground": "#201536"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#918ba2",
+        "blue": "#93cffe",
+        "brightBlack": "#b3acc8",
+        "brightBlue": "#c2e3fe",
+        "brightCyan": "#68f3f9",
+        "brightGreen": "#abf0a7",
+        "brightMagenta": "#fed7f1",
+        "brightRed": "#fedbd4",
+        "brightWhite": "#fcf9fe",
+        "brightYellow": "#fedd96",
+        "cyan": "#00dfe6",
+        "green": "#86dd82",
+        "magenta": "#ffb1e6",
+        "red": "#fdbbaf",
+        "white": "#e6dfeb",
+        "yellow": "#f6c243"
+      },
+      "background": "#160a2a",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#faf3ff",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#160a2a",
+        "#3b1666",
+        "#561e8a",
+        "#160a2a"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

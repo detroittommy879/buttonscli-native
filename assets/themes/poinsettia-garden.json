@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#0d2b20",
+        "#c4263a",
+        "#ff6a5e",
+        "#2f7350",
+        "#f5c451"
+      ],
+      "custom": {
+        "expression": "var col = c1 * (0.5 + 0.5 * noise(p * 5.0));\nfor (var i = 0; i < 3; i++) {\n    let k = f32(i);\n    let s = 3.1 - 0.62 * k;\n    let g = p * s + vec2<f32>(k * 0.5 + 0.03 * sin(t * 0.1 + k), k * 0.46 + 7.0 * k);\n    let id = floor(g);\n    let h = hash2(id + k * 13.0);\n    let q = fract(g) - 0.5 - (h - 0.5) * 0.16;\n    let r = length(q) / bloom;\n    let a0 = atan2(q.y, q.x) / 6.28318 + h.x + 0.012 * sway * sin(t * 0.5 + h.y * 20.0);\n    let near = 0.3 + 0.3 * k;\n    // leaves, back petals, front petals\n    for (var j = 0; j < 3; j++) {\n        let m = f32(j);\n        let n = 7.0 - m;\n        let a = fract((a0 + m * 0.081) * n) - 0.5;\n        let f = abs(a) * 2.0;\n        let R = 0.44 - 0.085 * m;\n        let edge = R * (1.0 - 0.7 * pow(f, 0.85));\n        let mask = saturate((edge - r) * 90.0) * step(0.3, h.y + 0.35 * k);\n        let along = r / R;\n        let vein = 1.0 - 0.35 * exp(-f * 22.0) + 0.12 * sin(along * 38.0 - f * 22.0);\n        let base = mix(c4 * 0.62, mix(c2, c3, 0.3 * m * along), min(m, 1.0));\n        let shade = (0.42 + 0.5 * along + 0.12 * m) * (1.0 - 0.45 * f);\n        col = mix(col, base * vein * shade * (0.55 + near * 0.6), mask);\n    }\n    let dots = q * 30.0;\n    let dh = hash2(floor(dots) + id);\n    let bead = exp(-dot(fract(dots) - 0.3 - 0.4 * dh, fract(dots) - 0.3 - 0.4 * dh) * 16.0) * step(r, 0.06) * step(0.3, h.y + 0.35 * k);\n    col += mix(c5, c4, step(0.75, dh.x)) * bead * (0.4 + near * 0.6);\n    col *= 1.0 - 0.24 * step(k, 1.5);\n}\nlet mote = stars(p * 9.0 + vec2<f32>(0.05 * t, -0.08 * t), t);\ncol += c5 * mote * 0.4;\nlet final_color = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));\nreturn mix(bg, final_color / (1.0 + soften * max(dot(final_color, vec3<f32>(0.3, 0.6, 0.1)) - 0.36, 0.0) * 2.0), strength);",
+        "id": "shader-481bf4af2993dbab",
+        "name": "Poinsettia Garden",
+        "variables": [
+          {
+            "max": 1.4,
+            "min": 0.5,
+            "name": "bloom",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "sway",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Red poinsettias with golden centers, layered over deep green leaves.",
+    "id": "poinsettia-garden",
+    "name": "Poinsettia Garden",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "christmas",
+      "winter"
+    ],
+    "releasePickFrom": "personal:tom-1:poinsettia-garden"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ff8a7a",
+        "background": "#112219",
+        "buttonBackground": "#22332a",
+        "buttonHover": "#32443a",
+        "buttonText": "#f8f0e6"
+      },
+      "settings": {
+        "background": "#112219"
+      },
+      "shell": {
+        "accent": "#ff8a7a",
+        "accentHover": "#ffa598",
+        "background": "#07170f",
+        "backgroundSecondary": "#112219",
+        "border": "#335340",
+        "buttonBackground": "#22332a",
+        "paneDivider": {
+          "color": "#c16d5f",
+          "thickness": 2.0
+        },
+        "textDim": "#a9aaa0",
+        "textMain": "#f8f0e6"
+      },
+      "statusBar": {
+        "background": "#112219",
+        "border": "#335340",
+        "text": "#a9aaa0",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#07170f",
+        "activeBorder": "#ff8a7a",
+        "background": "#112219",
+        "idleBackground": "#112219"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#89a294",
+        "blue": "#ccdfff",
+        "brightBlack": "#a8c6b5",
+        "brightBlue": "#e6efff",
+        "brightCyan": "#b0fbfe",
+        "brightGreen": "#c7fcc3",
+        "brightMagenta": "#ffe6f6",
+        "brightRed": "#ffe8e7",
+        "brightWhite": "#fdf9f4",
+        "brightYellow": "#feecd0",
+        "cyan": "#6ceff4",
+        "green": "#adefa9",
+        "magenta": "#fecded",
+        "red": "#ffd1ce",
+        "white": "#fbf3e9",
+        "yellow": "#fed79d"
+      },
+      "background": "#07170f",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#f8f0e6",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#07170f",
+        "#0d2b20",
+        "#781723",
+        "#07170f"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}

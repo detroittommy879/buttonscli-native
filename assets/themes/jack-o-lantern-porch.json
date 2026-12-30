@@ -1,0 +1,232 @@
+{
+  "effects": {
+    "masterDisabled": false,
+    "rowBandingColor": "#00ff44",
+    "rowBandingEnabled": false,
+    "rowBandingOpacity": 6.0,
+    "scanlinesEnabled": false,
+    "scanlinesPeriod": 4.0,
+    "scanlinesStrength": 0.0,
+    "shaderBackground": {
+      "animated": true,
+      "colors": [
+        "#2a1846",
+        "#ff8b2e",
+        "#ffd76a",
+        "#5b3a7e",
+        "#141024"
+      ],
+      "custom": {
+        "expression": "var col = mix(mix(c2, c4, .62)*.8, c1*.75, smoothstep(-.25, .4, p.y));\ncol += c3*stars(p*14.0, t)*smoothstep(.0, .3, p.y)*.5;\nlet m = p - vec2<f32>(.24, .2);\nlet md = length(m);\ncol += c2*exp(-max(md - .15, .0)*6.0)*.28;\ncol = mix(col, mix(c3, c2, .3)*(.72 + .16*noise(m*15.0)), saturate(.5 - (md - .15)*500.0));\nlet cl = noise(vec2<f32>(p.x*2.0 - .02*t, p.y*10.0));\ncol = mix(col, c4*.55, smoothstep(.62, .95, cl)*.7*smoothstep(-.1, .1, p.y));\nfor (var i = 0; i < 5; i++) {\n let k = f32(i);\n let run = fract(t*(.018 + .006*fract(k*.7)) + k*.23);\n let c = vec2<f32>(1.2 - 2.4*run, .12 + .3*fract(k*.618) + .035*sin(t*.9 + k*2.0));\n let z = .032 + .018*fract(k*.37);\n let q = (p - c)/z;\n let ax = abs(q.x);\n let flap = .75*sin(t*7.0 + k*1.7);\n let wy = q.y - flap*ax*.6;\n let wing = max(ax - 1.45, max(wy - .1 - .34*sin(ax*2.1), -wy - .42 + .3*ax + .34*abs(sin(ax*4.4))));\n let ear = max(abs(ax - .12) - .1 + .4*max(q.y - .2, .0), abs(q.y - .33) - .15);\n let bat = min(min(wing, length(q*vec2<f32>(1.2, .75)) - .27), ear);\n col = mix(col, c5*.6, saturate(.5 - bat*z*600.0)*step(k, 5.0*bats - .1));\n}\nlet hx = p.x*3.2 + .3;\nlet hid = floor(hx);\nlet hh = hash2(vec2<f32>(hid, 8.0));\nlet hq = vec2<f32>(fract(hx) - .5, (p.y + .24)*3.2);\nlet wallH = .3 + .2*hh.x;\nlet gable = max(abs(hq.x) - .33*saturate(1.0 - (hq.y - wallH)/.42) - .05*step(hq.y, wallH + .03), hq.y - wallH - .42);\nlet house = min(max(abs(hq.x) - .3, hq.y - wallH), max(gable, wallH - hq.y));\nvar dark = mix(c1, c4, .25)*.42;\nlet wq = vec2<f32>(abs(hq.x) - .14, hq.y - wallH*.55);\nlet win = max(abs(wq.x) - .055, abs(wq.y) - .08);\ndark = mix(dark, mix(c2, c3, .6)*.95, saturate(.5 - win*130.0)*smoothstep(.004, .012, min(abs(wq.x), abs(wq.y))));\nlet attic = length(hq - vec2<f32>(.0, wallH + .15)) - .045;\ndark = mix(dark, mix(c2, c3, .5), saturate(.5 - attic*130.0)*step(.5, hh.y));\ncol = mix(col, dark, saturate(.5 - house*130.0));\nlet st = -.22 - p.y;\nlet tread = floor(max(st, .0)/.095);\nlet tf = fract(max(st, .0)/.095);\nlet plank = mix(c4, c2, .16)*(.36 + .05*tread)*(.75 + .35*step(tf, .35))*(.9 + .2*noise(vec2<f32>(p.x*5.0 + tread*3.0, p.y*90.0)));\ncol = mix(col, plank, saturate(.5 + st*500.0));\nfor (var i = 0; i < 3; i++) {\n let k = f32(i);\n let s = 6.6 - 1.35*k;\n let gx = p.x*s + k*.45;\n let h = hash2(vec2<f32>(floor(gx), 3.0 + k*5.0));\n let here = step(.3, h.x);\n let size = .3 + .09*h.y;\n let base = -.235 - .095*k;\n var q = vec2<f32>(fract(gx) - .5 + .12*(h.y - .5), (p.y - base)*s - size*.72)/size;\n let aa = 420.0*size/s;\n let fl = .85 + (.1*sin(t*5.3 + h.x*40.0) + .09*sin(t*8.9 + h.y*30.0))*flicker;\n col += c2*exp(-length(q*vec2<f32>(.8, 1.2))*1.6)*.35*fl*here;\n let stem = max(abs(q.x - .12*max(q.y - .7, .0)) - .09, abs(q.y - .86) - .16);\n col = mix(col, mix(vec3<f32>(.3, .4, .18), c2, .15)*.8, saturate(.5 - stem*aa)*here);\n let r = length(q*vec2<f32>(.86, 1.14)) + .03*cos(q.x*9.0)*step(.0, q.y);\n let th = asin(clamp(q.x*.86/sqrt(max(1.0 - pow(q.y*1.14, 2.0), .05)), -1.0, 1.0));\n let rib = .62 + .38*abs(cos(th*3.5));\n var skin = mix(c2, vec3<f32>(.75, .22, .05), .35 + .35*r)*rib*(.95 - .38*r*r + .15*q.y);\n let ax = abs(q.x);\n let eye = max(abs(ax - .34) - .17 + .62*abs(q.y - .05)*step(.05, q.y) , abs(q.y - .16) - .14);\n let eyeT = max(abs(ax - .34) + (q.y - .02)*.62 - .19, .03 - q.y);\n let nose = max(ax + (q.y + .1)*.7 - .07, -.13 - q.y);\n let curve = q.y + .42 - .42*q.x*q.x;\n let teeth = .1 - .075*step(.55, fract(q.x*2.6 + .2))*step(.0, curve) - .07*step(.6, fract(q.x*2.6 + .7))*step(curve, .0);\n let mouth = max(abs(curve) - teeth, ax - .6);\n let cut = min(min(mix(eyeT, eye, step(.7, h.y)), nose), mouth);\n skin += c2*exp(-max(cut, .0)*13.0)*.4*fl;\n let inner = mix(c2, c3, saturate(.75 - .5*length(q + vec2<f32>(.0, .35))))*1.15*fl;\n skin = mix(skin, inner, saturate(.5 - cut*aa));\n col = mix(col, skin*(.72 + .14*k), saturate(.5 - (r - .93)*aa)*here);\n}\nlet final_color = clamp(col, vec3<f32>(.0), vec3<f32>(1.0));\nreturn mix(bg, final_color/(1.0 + soften*max(dot(final_color, vec3<f32>(.3, .6, .1)) - .36, .0)*2.0), strength);",
+        "id": "shader-938092a5418d2d49",
+        "name": "Pumpkin Porch",
+        "variables": [
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "flicker",
+            "value": 1.0
+          },
+          {
+            "max": 2.0,
+            "min": 0.0,
+            "name": "bats",
+            "value": 1.0
+          },
+          {
+            "max": 3.0,
+            "min": 0.0,
+            "name": "soften",
+            "value": 0.15
+          }
+        ],
+        "y_up": true
+      },
+      "preset": "aurora",
+      "scale": 1.0,
+      "speed": 1.0,
+      "strength": 1.0,
+      "theme_colors": false,
+      "version": 1
+    },
+    "simpleNoiseAmount": 24.0,
+    "simpleNoiseEnabled": false,
+    "simpleNoiseFps": 24,
+    "simpleNoiseIdleAmount": 50.0,
+    "simpleNoiseIdleDelaySeconds": 60.0,
+    "simpleNoiseIdleEnabled": false,
+    "simpleNoiseIdleRampSeconds": 6.0,
+    "simpleNoiseMaxBrightness": 68.0,
+    "simpleNoiseMinBrightness": 32.0,
+    "simpleNoiseResolution": 50.0,
+    "staticAmplitude": 50.0,
+    "staticBrightness": 42.0,
+    "staticDensity": 0.20000000298023224,
+    "staticEnabled": false,
+    "staticIntensity": 50.0,
+    "staticOpacity": 0.0
+  },
+  "metadata": {
+    "createdAt": "2026-12-25T23:15:00.000Z",
+    "description": "Smiling jack-o'-lanterns flicker on the porch steps while bats cross a big harvest moon.",
+    "id": "jack-o-lantern-porch",
+    "name": "Pumpkin Porch",
+    "nativeThemeVersion": 1,
+    "updatedAt": "2026-12-25T23:15:00.000Z",
+    "set": "Cozy Seasons",
+    "topics": [
+      "halloween",
+      "fall"
+    ],
+    "releasePickFrom": "personal:tom-1:jack-o-lantern-porch"
+  },
+  "nativeAppearance": {
+    "advanced_effects": true,
+    "calm_mode": false,
+    "chrome_corner_radius": 7,
+    "dock_opacity": 0.30000001192092896,
+    "effects_focused_pane_only": false,
+    "pane_divider": {
+      "color_override": null,
+      "thickness_override": null
+    },
+    "pane_hover_label": {
+      "enabled": true,
+      "font": {
+        "family": "Go Noto Current Bundled",
+        "letter_spacing": 0.0,
+        "size": 28.0,
+        "weight": 400
+      },
+      "opacity": 0.44999998807907104
+    },
+    "row_banding_brightness": 0,
+    "shader_backgrounds_enabled": true,
+    "window_opacity": 1.0
+  },
+  "theme": {
+    "app": {
+      "presetDock": {
+        "accent": "#ff9d45",
+        "background": "#1c142d",
+        "buttonBackground": "#2d2540",
+        "buttonHover": "#3d3651",
+        "buttonText": "#fbf1e4"
+      },
+      "settings": {
+        "background": "#1c142d"
+      },
+      "shell": {
+        "accent": "#ff9d45",
+        "accentHover": "#fcb780",
+        "background": "#120a22",
+        "backgroundSecondary": "#1c142d",
+        "border": "#473861",
+        "buttonBackground": "#2d2540",
+        "paneDivider": {
+          "color": "#c4783c",
+          "thickness": 2.0
+        },
+        "textDim": "#afa6a6",
+        "textMain": "#fbf1e4"
+      },
+      "statusBar": {
+        "background": "#1c142d",
+        "border": "#473861",
+        "text": "#afa6a6",
+        "warning": "#ffc76b"
+      },
+      "tabs": {
+        "activeBackground": "#120a22",
+        "activeBorder": "#ff9d45",
+        "background": "#1c142d",
+        "idleBackground": "#1c142d"
+      }
+    },
+    "mode": "dark",
+    "terminal": {
+      "ansiColors": {
+        "black": "#a6a1b9",
+        "blue": "#d7e5fd",
+        "brightBlack": "#c9c3df",
+        "brightBlue": "#f0f5fe",
+        "brightCyan": "#cafdff",
+        "brightGreen": "#d8ffd4",
+        "brightMagenta": "#fff0f9",
+        "brightRed": "#fff2f0",
+        "brightWhite": "#fdf9f4",
+        "brightYellow": "#fff4e1",
+        "cyan": "#73f5fb",
+        "green": "#b1f2ac",
+        "magenta": "#ffd7f1",
+        "red": "#fedbd7",
+        "white": "#f9f4ee",
+        "yellow": "#fee1ac"
+      },
+      "background": "#120a22",
+      "drawBoldTextInBrightColors": true,
+      "fontFamily": "JetBrains Mono Bundled",
+      "fontSize": 15.0,
+      "fontWeight": 400,
+      "fontWeightBold": 400,
+      "foreground": "#fbf1e4",
+      "gradientAngle": 180.0,
+      "gradientAnimation": false,
+      "gradientColors": [
+        "#120a22",
+        "#2a1846",
+        "#672e00",
+        "#120a22"
+      ],
+      "gradientRadialPosition": "center",
+      "gradientType": "linear",
+      "letterSpacing": 0.0,
+      "useGradient": true
+    },
+    "typography": {
+      "assistant": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.0
+      },
+      "presetDock": {
+        "fontFamily": "Recursive Sans Csl St Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.3
+      },
+      "settings": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 14.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "shell": {
+        "fontFamily": "Recursive Sans Lnr St Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.2
+      },
+      "statusBar": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 12.0,
+        "fontWeight": 300,
+        "letterSpacing": 0.6
+      },
+      "tabs": {
+        "fontFamily": "Roboto Bundled",
+        "fontSize": 16.0,
+        "fontWeight": 500,
+        "letterSpacing": 0.5
+      },
+      "terminal": {
+        "fontFamily": "JetBrains Mono Bundled",
+        "fontSize": 15.0,
+        "fontWeight": 400,
+        "letterSpacing": 0.0
+      }
+    }
+  },
+  "version": 1
+}
