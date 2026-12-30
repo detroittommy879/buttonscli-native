@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Paste next to the mouse.** Right-clicking a terminal now opens two menus:
+  the usual one, and a small one with **Paste** just left of the mouse.
 - **Shuffle button** in the status bar: one click fades to the next theme, the
   same as Look → Shuffle → Next. It uses the settings there.
 - **New defaults.** Auto contrast is on at 15:1, text backing has the softest
